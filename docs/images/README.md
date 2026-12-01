@@ -1,13 +1,8 @@
 # README images — capture contract
 
-These images are documentation assets. The release ships only `main.js`, `manifest.json`
-and `styles.css`, so nothing here reaches anyone who installs the plugin.
+These images are documentation assets. The release ships only `main.js`, `manifest.json` and `styles.css`, so nothing here reaches anyone who installs the plugin.
 
-They are **not** taken by hand: `npm run shots` drives a running Obsidian over the Chrome
-DevTools Protocol, sets up each state, captures it and writes the files below. The recipe
-lives in [`scripts/shots.ts`](../../scripts/shots.ts), the demo vault in
-[`fixture/`](fixture/). Anything a reader can see in a picture goes around the world with
-the repo — the fixture therefore uses invented, generic, English sample data.
+They are **not** taken by hand: `npm run shots` drives a running Obsidian over the Chrome DevTools Protocol, sets up each state, captures it and writes the files below. The recipe lives in [`scripts/shots.ts`](../../scripts/shots.ts), the demo vault in [`fixture/`](fixture/). Anything a reader can see in a picture goes around the world with the repo — the fixture therefore uses invented, generic, English sample data.
 
 ## Files
 
@@ -22,33 +17,19 @@ the repo — the fixture therefore uses invented, generic, English sample data.
 | `repair-modal.png` | feature | both READMEs | The LLM repair dialog on a note with one broken block (a Python `None` where JSON wants `null`, in the `signedBy` entry): the parser error on top, the document once as a word-level redline in one column (`None` struck through, `null` underlined, with the legend line above), **Apply** enabled. The proposal comes from a fake endpoint (`node:http`, free port, fixed answer), so the UI is real and no model is loaded. |
 | `settings.png` | detail | both READMEs | The plugin's settings tab in full. Embedded as a 380 px preview linked to the full-size file — a settings page is legitimately tall. |
 
-Classes, display widths, size budgets and the embedding form come from the workspace image
-standard (`_docs/readme/readme-spec.json`); `npm run shots:check` enforces them.
+Classes, display widths, size budgets and the embedding form come from the workspace image standard (`_docs/readme/readme-spec.json`); `npm run shots:check` enforces them.
 
 ## What the run needs
 
-- A **built** plugin (`npm run build`) — `npm run shots` captures what is installed in the
-  vault, not what is in the working tree. `--deploy` copies the current build in and
-  reloads the plugin; without it you may be photographing the previous version, and
-  nothing in the log would say so.
-- `STAGING_VAULTS_DIR` pointing at a directory for recording vaults, and a one-off
-  `npm run shots -- --setup` to build this repo's vault from `fixture/`.
-- Obsidian running with `--remote-debugging-port=9222`, that vault open and trusted, and
-  the interface language set to **English** (the driver checks and refuses otherwise).
-- ⚠️ **Before restarting Obsidian, check who else is attached:**
-  `lsof -nP -iTCP:9222 -sTCP:LISTEN`. Obsidian is single-instance, so a quit hits whichever
-  session is using it and destroys that state — while your own run still comes out cleanly
-  green. This recipe does need the fresh start (one picture per start), so co-using is not
-  an option: if the port is taken, ask first, then quit.
+- A **built** plugin (`npm run build`) — `npm run shots` captures what is installed in the vault, not what is in the working tree. `--deploy` copies the current build in and reloads the plugin; without it you may be photographing the previous version, and nothing in the log would say so.
+- `STAGING_VAULTS_DIR` pointing at a directory for recording vaults, and a one-off `npm run shots -- --setup` to build this repo's vault from `fixture/`.
+- Obsidian running with `--remote-debugging-port=9222`, that vault open and trusted, and the interface language set to **English** (the driver checks and refuses otherwise).
+- ⚠️ **Before restarting Obsidian, check who else is attached:** `lsof -nP -iTCP:9222 -sTCP:LISTEN`. Obsidian is single-instance, so a quit hits whichever session is using it and destroys that state — while your own run still comes out cleanly green. This recipe does need the fresh start (one picture per start), so co-using is not an option: if the port is taken, ask first, then quit.
 
 No servers, no accounts, no network: everything in these pictures is local files.
 
 ## Not photographed, on purpose
 
-- **Drag-and-drop reordering.** HTML5 drag events cannot be reproduced honestly over CDP —
-  a picture of it would be staged. `Alt`+`↑`/`↓` does the same thing and is documented in
-  the README text.
+- **Drag-and-drop reordering.** HTML5 drag events cannot be reproduced honestly over CDP — a picture of it would be staged. `Alt`+`↑`/`↓` does the same thing and is documented in the README text.
 - **The mobile long-press menu.** It needs a real phone, not a debug port.
-- **Undo across a mode switch.** A still frame cannot show a sequence, and the one thing
-  that would carry it — a GIF — is the single format in this workspace with a known budget
-  trap. The README says it in one sentence instead.
+- **Undo across a mode switch.** A still frame cannot show a sequence, and the one thing that would carry it — a GIF — is the single format in this workspace with a known budget trap. The README says it in one sentence instead.

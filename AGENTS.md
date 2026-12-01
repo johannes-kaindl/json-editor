@@ -2,9 +2,7 @@
 
 Orientation for AI agents (Claude Code, Codex, …) and contributors working on this repository.
 
-> **Workspace standards (maintainer-local):** The binding Leitkonvention lives in `_docs/CONVENTIONS.md`
-> in the maintainer's multi-project workspace, `../../workspace/_docs` relative to this repo — not part of this
-> repository, ignore if absent in your clone. Model: comply-or-explain.
+> **Workspace standards (maintainer-local):** The binding Leitkonvention lives in `_docs/CONVENTIONS.md` in the maintainer's multi-project workspace, `../../workspace/_docs` relative to this repo — not part of this repository, ignore if absent in your clone. Model: comply-or-explain.
 
 ## Project character
 
@@ -75,9 +73,7 @@ Keine offenen Abweichungen.
 ## Dach-Kontext (obsidian-plugins)
 
 Dieses Repo liegt unter dem Koordinations-Dach `obsidian-plugins/` (das Elternverzeichnis dieses Repos, `../`).
-**Vor dem Lösen eines Problems:** `../AGENTS.md` (Kit-first-Regel) und `../REGISTRY.md`
-(Lösungs-Registry) prüfen — viele Probleme sind in Nachbar-Plugins oder im
-`obsidian-kit` bereits gelöst.
 
-**Vor jeder UI-Arbeit** (Views, Modals, Settings-Tabs, CSS): `../UI-STANDARD.md` ist
-verbindlich (Obsidian-nativ first, ein Frontend pro Plugin, nur Theme-CSS-Variablen).
+**Vor dem Lösen eines Problems:** `../AGENTS.md` (Kit-first-Regel) und `../REGISTRY.md` (Lösungs-Registry) prüfen — viele Probleme sind in Nachbar-Plugins oder im `obsidian-kit` bereits gelöst.
+
+**Vor jeder UI-Arbeit** (Views, Modals, Settings-Tabs, CSS): `../UI-STANDARD.md` ist verbindlich (Obsidian-nativ first, ein Frontend pro Plugin, nur Theme-CSS-Variablen).

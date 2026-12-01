@@ -205,15 +205,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 - **Repair broken JSON with an LLM.** An invalid `json`/`jsonc` code block gets a *Repair* button in its error card, and the command *Repair JSON in the current code block* works at the cursor. The block and the parser error go to a language model; a modal shows original and proposal side by side with the changed lines marked. Nothing is written until *Apply*, which replaces only that block's content (the rest of the note stays byte-identical) and refuses if the note changed in the meantime. The answer is validated with the same parser that rejected the block, so an invalid answer cannot be applied. *Try again* re-asks; *Discard* writes nothing.
 - **Endpoint and request settings for the repair.** With the *LLM Endpoint Manager* plugin the endpoint, key and model come from there; otherwise a local endpoint list with connection check. A *Request* section shows the recognised model family and backend, the exact values of the last request and deviations in the answer, and allows overrides per family (profile *structured*). New settings: endpoints, endpoint choice, request overrides, timeout. All new texts exist in English and German; the rest of the interface stays English.
-- **The tree now speaks to screen readers.** Four banners that appear without the user
-  doing anything (parse error, schema errors, lossy numbers, large file) and the search
-  match count are live regions, so they are announced instead of only shown. The copy
-  button — which reported success through a CSS class and a glyph, neither of which a
-  screen reader conveys — now announces "Value copied" / "Path copied" through a visually
-  hidden region.
-- **The three text inputs have accessible names**: the value editor announces which path
-  it edits, the rename editor which key, and the search field says what it searches.
-  Previously a screen reader read all three as an unnamed "edit field".
+- **The tree now speaks to screen readers.** Four banners that appear without the user doing anything (parse error, schema errors, lossy numbers, large file) and the search match count are live regions, so they are announced instead of only shown. The copy button — which reported success through a CSS class and a glyph, neither of which a screen reader conveys — now announces "Value copied" / "Path copied" through a visually hidden region.
+- **The three text inputs have accessible names**: the value editor announces which path it edits, the rename editor which key, and the search field says what it searches. Previously a screen reader read all three as an unnamed "edit field".
 
 ### Changed
 - **Requires Obsidian 1.6.6, was 1.5.7** — the folder suggest that the shared kit's settings walker uses relies on `Vault.getAllFolders`.
@@ -222,50 +215,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [1.12.0] — 2026-09-02
 
 ### Changed
-- **Reordering a `.jsonc` row now takes the row's comments with it.** Until now a
-  free-standing comment line kept its absolute position: nothing was lost, but after a
-  move the explanation could sit above a different key than the one it described. A
-  comment block directly above an element now travels with that element, as its
-  same-line trailing comment already did.
+- **Reordering a `.jsonc` row now takes the row's comments with it.** Until now a free-standing comment line kept its absolute position: nothing was lost, but after a move the explanation could sit above a different key than the one it described. A comment block directly above an element now travels with that element, as its same-line trailing comment already did.
 
-  A blank line still severs that bond — a comment set off by an empty line reads as a
-  heading for the position rather than as a note on the element below it, and stays
-  where it is. That is the same rule `gofmt` and `prettier` use, and it is what people
-  already mean when they leave the blank line in. A block comment spanning several
-  lines is treated conservatively and stays with the position.
+  A blank line still severs that bond — a comment set off by an empty line reads as a heading for the position rather than as a note on the element below it, and stays where it is. That is the same rule `gofmt` and `prettier` use, and it is what people already mean when they leave the blank line in. A block comment spanning several lines is treated conservatively and stays with the position.
 
-  This closes the one documented boundary of the `.jsonc` support introduced in 1.10.0.
-  `.json` files are untouched — they have no comments and take a different mutation path.
+  This closes the one documented boundary of the `.jsonc` support introduced in 1.10.0. `.json` files are untouched — they have no comments and take a different mutation path.
 
 ## [1.11.3] — 2026-08-22
 
 ### Fixed
-- **The breadcrumb kept showing the previous file's path** after switching files in the
-  same tab — a path that usually does not exist in the newly opened file, and clicking it
-  silently did nothing. It is per-file state like the search query and the schema, and is
-  now reset with them. (Found while photographing the README.)
-- **The first Ctrl/Cmd+Z after editing a value in the tree did nothing.** An inline editor
-  left the keyboard focus on its own `<input>` after that element had already been taken
-  out of the document. The next rebuild of the view body then fired a blur on a detached
-  node, and Chromium aborted the whole `replaceChildren()` call — the undo command caught
-  the resulting exception and reported itself as "not applicable", so only the second undo
-  actually undid anything. Inline editors now hand the focus back to their row before the
-  commit tears them out, and they stop their own Enter/Escape from bubbling into the
-  tree's key handling (which would otherwise reopen the editor they just closed).
+- **The breadcrumb kept showing the previous file's path** after switching files in the same tab — a path that usually does not exist in the newly opened file, and clicking it silently did nothing. It is per-file state like the search query and the schema, and is now reset with them. (Found while photographing the README.)
+- **The first Ctrl/Cmd+Z after editing a value in the tree did nothing.** An inline editor left the keyboard focus on its own `<input>` after that element had already been taken out of the document. The next rebuild of the view body then fired a blur on a detached node, and Chromium aborted the whole `replaceChildren()` call — the undo command caught the resulting exception and reported itself as "not applicable", so only the second undo actually undid anything. Inline editors now hand the focus back to their row before the commit tears them out, and they stop their own Enter/Escape from bubbling into the tree's key handling (which would otherwise reopen the editor they just closed).
 
 ### Added
-- **The READMEs have pictures.** Seven of them — hero, tree mode with its per-row actions,
-  source mode on a `.jsonc` file with comments intact, search, schema validation,
-  a code block inside a note, and the settings tab. They are not taken by hand:
-  `npm run shots` drives a running Obsidian over the DevTools Protocol against a tracked
-  demo vault (`docs/images/fixture/`), so they can be re-taken after any UI change. The
-  capture contract is in `docs/images/README.md`.
-- `npm run smoke:gui` — a tracked GUI smoke driver that runs the checklist in
-  `docs/SMOKE.md` against a **running** Obsidian over the Chrome DevTools Protocol
-  (18 checks: host claim, layout geometry, theme variables, navigation, editing and the
-  code-block path). It is what found the undo defect above, which 726 green unit tests did
-  not: happy-dom computes no layout and does not reproduce the focus case. Closes the
-  workspace convention CORE-TEST-02 (b) for this repo.
+- **The READMEs have pictures.** Seven of them — hero, tree mode with its per-row actions, source mode on a `.jsonc` file with comments intact, search, schema validation, a code block inside a note, and the settings tab. They are not taken by hand: `npm run shots` drives a running Obsidian over the DevTools Protocol against a tracked demo vault (`docs/images/fixture/`), so they can be re-taken after any UI change. The capture contract is in `docs/images/README.md`.
+- `npm run smoke:gui` — a tracked GUI smoke driver that runs the checklist in `docs/SMOKE.md` against a **running** Obsidian over the Chrome DevTools Protocol (18 checks: host claim, layout geometry, theme variables, navigation, editing and the code-block path). It is what found the undo defect above, which 726 green unit tests did not: happy-dom computes no layout and does not reproduce the focus case. Closes the workspace convention CORE-TEST-02 (b) for this repo.
 
 ## [1.11.2] — 2026-08-22
 

@@ -2,10 +2,7 @@
 
 **View and edit `.json` and `.jsonc` files inside Obsidian, with a Tree↔Source toggle and comments that survive editing.**
 
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/json-editor/blob/main/LICENSE)
-[![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/json-editor/blob/main/LICENSE-DOCS)
-[![Release](https://img.shields.io/github/v/release/johannes-kaindl/json-editor?label=release)](https://github.com/johannes-kaindl/json-editor/releases)
-[![Obsidian](https://img.shields.io/badge/obsidian-1.11.4%2B-purple)](https://obsidian.md)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/json-editor/blob/main/LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/json-editor/blob/main/LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/json-editor?label=release)](https://github.com/johannes-kaindl/json-editor/releases) [![Obsidian](https://img.shields.io/badge/obsidian-1.11.4%2B-purple)](https://obsidian.md)
 
 Renders `` ```json `` and `` ```jsonc `` code blocks inside Markdown notes as collapsible, theme-aware trees, too. Every structural edit on a `.jsonc` file is applied as a targeted text edit, so your comments and formatting stay exactly where you put them.
 
@@ -110,27 +107,21 @@ Updates then arrive like any other community plugin update.
 
 ### With AnySource Sideloader
 
-[AnySource Sideloader](https://git.jkaindl.de/jkaindl/anysource-sideloader) installs and
-updates Obsidian plugins from any git forge, which is exactly the single point of failure
-described above. Once it is installed, subscribe to this catalog under **Browse catalogs**:
+[AnySource Sideloader](https://git.jkaindl.de/jkaindl/anysource-sideloader) installs and updates Obsidian plugins from any git forge, which is exactly the single point of failure described above. Once it is installed, subscribe to this catalog under **Browse catalogs**:
 
 ```
 https://git.jkaindl.de/jkaindl/anysource-sideloader/raw/branch/main/catalog.json
 ```
 
-JSON Editor is listed there and installs from its Forgejo release. Updates are then offered
-like any store update — visible, and never applied without confirmation.
+JSON Editor is listed there and installs from its Forgejo release. Updates are then offered like any store update — visible, and never applied without confirmation.
 
 ### Manually
 
-1. Download `main.js`, `manifest.json`, and `styles.css` from the [latest release](https://github.com/johannes-kaindl/json-editor/releases/latest).
-   Each release also ships `checksums.sha256`, so you can verify what you downloaded:
-   `shasum -a 256 -c checksums.sha256`
+1. Download `main.js`, `manifest.json`, and `styles.css` from the [latest release](https://github.com/johannes-kaindl/json-editor/releases/latest). Each release also ships `checksums.sha256`, so you can verify what you downloaded: `shasum -a 256 -c checksums.sha256`
 2. Drop the three files into your vault's `.obsidian/plugins/json-editor/` directory.
 3. In Obsidian: **Settings → Community plugins → Installed → Enable "JSON Editor"**.
 
-Already installed it by hand and want updates? AnySource Sideloader recognises plugins that
-are already in the vault and can adopt them without a reinstall.
+Already installed it by hand and want updates? AnySource Sideloader recognises plugins that are already in the vault and can adopt them without a reinstall.
 
 ### From source
 

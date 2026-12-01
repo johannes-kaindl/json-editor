@@ -1,20 +1,13 @@
 # GUI-Smoke — Checkliste gegen ein laufendes Obsidian
 
-Was hier steht, prüft die **Naht zum Host**: echtes CSS und echte Geometrie, echtes
-Live-Preview-DOM, echte Klicks (`isTrusted`), echter Speicherpfad, echter Lebenszyklus.
-Die vitest-Suite misst das strukturell nicht — sie läuft gegen
-happy-dom und einen Obsidian-Mock.
+Was hier steht, prüft die **Naht zum Host**: echtes CSS und echte Geometrie, echtes Live-Preview-DOM, echte Klicks (`isTrusted`), echter Speicherpfad, echter Lebenszyklus. Die vitest-Suite misst das strukturell nicht — sie läuft gegen happy-dom und einen Obsidian-Mock.
 
 **Bilanz-Format und Exit-Codes (seit Welle 18, 2026-10-12):** Der Treiber nutzt `tools/obsidian-cdp/bilanz.ts`. Die Schlusszeile heißt `N gruen · N rot · N uebersprungen · N nichts gemessen · von N Pruefpunkten`, die Marker je Punkt sind `[ok]`, `[ROT]`, `[--]`, `[??]`. Exit 0 bei grün und übersprungen, **Exit 1 bei rot ODER nichts gemessen**, **Exit 2 bei einem Abbruch des Treibers** (vorher 1). Vor und nach dem Umbau, jeweils im frischen Prozess (Port 9388): 31 grün · 0 rot · 0 übersprungen · 0 nichts gemessen.
 
 Dass das kein theoretischer Unterschied ist, ist hier zweimal belegt:
 
-- **1.10.1** — Bindestriche in `.jsonc`-Kommentaren lösten den Lossy-Number-Guard aus
-  (`Number("-")` = `NaN`) und sperrten das Tree-Editieren auf unbedenklichen Dateien.
-  633 Tests grün.
-- **1.11.0** — `scrollToPath` expandierte die Vorfahren seines Ziels nie, und 1.10.2's
-  Umstellung auf `display: none` hatte daraus einen vollständigen No-Op gemacht: der
-  Brotkrumen-Klick war **einen Monat lang tot**. 705 Tests grün.
+- **1.10.1** — Bindestriche in `.jsonc`-Kommentaren lösten den Lossy-Number-Guard aus (`Number("-")` = `NaN`) und sperrten das Tree-Editieren auf unbedenklichen Dateien. 633 Tests grün.
+- **1.11.0** — `scrollToPath` expandierte die Vorfahren seines Ziels nie, und 1.10.2's Umstellung auf `display: none` hatte daraus einen vollständigen No-Op gemacht: der Brotkrumen-Klick war **einen Monat lang tot**. 705 Tests grün.
 
 ## Automatisiert: `npm run smoke:gui`
 
@@ -37,56 +30,32 @@ python3 ~/.claude/hooks/obsidian-cdp-lock.py release            # danach nur die
 
 Der erste Lauf nach der Profilanlage ist ein Aufwärmlauf und zählt nicht. Die Bilanz zählt in vier Zuständen (grün · rot · übersprungen · nichts gemessen); Nenner ist die Soll-Liste der gewählten Abschnitte plus ein Vorlauf-Punkt, ein Abbruch endet mit Exit 2.
 
-Der Plugin-Ordner heißt nach der `manifest.json`-`id` (`json-editor`), nicht nach dem Repo.
-`--keep` lässt die angelegten Prüfdateien stehen, `--section <key>` fährt nur einen
-Abschnitt (`ansicht`, `layout`, `navigation`, `editieren`, `codeblock`, `repair`).
+Der Plugin-Ordner heißt nach der `manifest.json`-`id` (`json-editor`), nicht nach dem Repo. `--keep` lässt die angelegten Prüfdateien stehen, `--section <key>` fährt nur einen Abschnitt (`ansicht`, `layout`, `navigation`, `editieren`, `codeblock`, `repair`).
 
 ### Prüft der Prüfer? (`--klick-gegenprobe`, `--halten`)
 
-Ein Prüfpunkt hinter einem Klick kann **grün am Falschen** sein: grün, obwohl der Klick nie
-ankam, weil die gemessene Bedingung schon vorher wahr war. Das sieht man nur, wenn man den
-Klick wegnimmt und Rot erwartet:
+Ein Prüfpunkt hinter einem Klick kann **grün am Falschen** sein: grün, obwohl der Klick nie ankam, weil die gemessene Bedingung schon vorher wahr war. Das sieht man nur, wenn man den Klick wegnimmt und Rot erwartet:
 
 ```bash
 npm run smoke:gui -- --klick-gegenprobe   # klickt nicht — jeder Klick-Punkt MUSS rot werden
 npm run smoke:gui -- --halten 150         # Press/Release mit Pause statt im selben Tick
 ```
 
-`clickReal` schickt Press und Release ohne Haltedauer. Zeichnet die Ansicht sich dazwischen
-neu, trifft das Release ein anderes Element und es entsteht **gar kein** `click`. Kippt ein
-Punkt erst mit `--halten`, gehört die Schwelle notiert — der künftige Default der zentralen
-Brücke wird aus gemessenen Zahlen gebildet, nicht geschätzt (beschlossen im Dach,
-2026-08-30; die bekannten 150 ms stammen von *einem* Plugin).
+`clickReal` schickt Press und Release ohne Haltedauer. Zeichnet die Ansicht sich dazwischen neu, trifft das Release ein anderes Element und es entsteht **gar kein** `click`. Kippt ein Punkt erst mit `--halten`, gehört die Schwelle notiert — der künftige Default der zentralen Brücke wird aus gemessenen Zahlen gebildet, nicht geschätzt (beschlossen im Dach, 2026-08-30; die bekannten 150 ms stammen von *einem* Plugin).
 
-**Gefahren wird im eigenen Staging-Vault** (`$STAGING_VAULTS_DIR/json-editor`), nicht im
-Arbeits-Vault. Dort liegt bei den meisten Plugins der Store-Build statt des Repo-Stands,
-und dort liegt fremdes Prüfmaterial — beides macht einen Lauf unbelegt.
+**Gefahren wird im eigenen Staging-Vault** (`$STAGING_VAULTS_DIR/json-editor`), nicht im Arbeits-Vault. Dort liegt bei den meisten Plugins der Store-Build statt des Repo-Stands, und dort liegt fremdes Prüfmaterial — beides macht einen Lauf unbelegt.
 
 ### Läuft der Lauf gegen den eigenen Build? (seit 2026-09-02 erzwungen)
 
-Vor dem ersten Prüfpunkt fragt der Treiber `requireEigenerBuild` (zentral in
-`tools/obsidian-cdp/vault.ts`), ob die `main.js` im gemessenen Vault der frisch gebaute
-Repo-Stand ist — entschieden am sha1, nicht an der Versionsnummer. **Die Versionsnummer
-ist für diese Frage strukturell blind**: Store-Build und Repo-Build tragen dieselbe.
+Vor dem ersten Prüfpunkt fragt der Treiber `requireEigenerBuild` (zentral in `tools/obsidian-cdp/vault.ts`), ob die `main.js` im gemessenen Vault der frisch gebaute Repo-Stand ist — entschieden am sha1, nicht an der Versionsnummer. **Die Versionsnummer ist für diese Frage strukturell blind**: Store-Build und Repo-Build tragen dieselbe.
 
-Der geprüfte Pfad kommt aus der **laufenden Instanz** (`app.vault.adapter.basePath`), nicht
-aus `stagingVaultDir(...)` — der Treiber dockt per `--vault` an ein beliebiges Fenster an,
-und ein Check gegen den konventionellen Pfad prüfte dann eine Datei, die mit dem Lauf
-nichts zu tun hat. Drei Ausgänge: `store-installiert`/`fremd`/`fehlt` brechen ab,
-`ungeklaert` warnt und hängt die Warnung in die Abschlusszeile.
+Der geprüfte Pfad kommt aus der **laufenden Instanz** (`app.vault.adapter.basePath`), nicht aus `stagingVaultDir(...)` — der Treiber dockt per `--vault` an ein beliebiges Fenster an, und ein Check gegen den konventionellen Pfad prüfte dann eine Datei, die mit dem Lauf nichts zu tun hat. Drei Ausgänge: `store-installiert`/`fremd`/`fehlt` brechen ab, `ungeklaert` warnt und hängt die Warnung in die Abschlusszeile.
 
-Daraus folgt die Reihenfolge oben: **erst `npm run deploy`** (baut und kopiert), dann
-fahren. Ohne frischen Build im Repo-Root bleibt nur die billige Aussage.
+Daraus folgt die Reihenfolge oben: **erst `npm run deploy`** (baut und kopiert), dann fahren. Ohne frischen Build im Repo-Root bleibt nur die billige Aussage.
 
-*Anlass:* der Lauf 18/18 vom 2026-08-28 lief gegen die Store-Installation, nicht gegen den
-Repo-Stand — dachweit standen an dem Tag 69 von 150 grünen Prüfpunkten auf ungeprüftem
-Code. Ein grüner Punkt wird nicht untersucht; deshalb ist ein solcher Lauf schlimmer als
-gar keiner.
+*Anlass:* der Lauf 18/18 vom 2026-08-28 lief gegen die Store-Installation, nicht gegen den Repo-Stand — dachweit standen an dem Tag 69 von 150 grünen Prüfpunkten auf ungeprüftem Code. Ein grüner Punkt wird nicht untersucht; deshalb ist ein solcher Lauf schlimmer als gar keiner.
 
-Der Treiber legt seine Prüfdateien selbst an, lädt das Plugin im Renderer neu (sonst misst
-er den zuletzt geladenen Stand statt des gerade gebauten), schreibt die Plugin-Settings am
-Ende auf den Vorwert zurück und wirft die Prüfdateien in den **Papierkorb** — auch nach
-einem Abbruch.
+Der Treiber legt seine Prüfdateien selbst an, lädt das Plugin im Renderer neu (sonst misst er den zuletzt geladenen Stand statt des gerade gebauten), schreibt die Plugin-Settings am Ende auf den Vorwert zurück und wirft die Prüfdateien in den **Papierkorb** — auch nach einem Abbruch.
 
 | # | Prüfpunkt | Warum kein Unit-Test |
 |---|---|---|
@@ -155,11 +124,9 @@ einem Abbruch.
 Mechanisch nicht entscheidbar — dafür bleibt die Runde von Hand:
 
 - Ob das Ergebnis **gut aussieht** (Abstände, Kontrast, Ruhe im Bild).
-- **Mobile/Touch** (Long-press-Menü, 44-px-Ziele, Alt+Arrow-Reorder): braucht ein echtes
-  iOS-Gerät, kein Debug-Port.
+- **Mobile/Touch** (Long-press-Menü, 44-px-Ziele, Alt+Arrow-Reorder): braucht ein echtes iOS-Gerät, kein Debug-Port.
 - **Drag-and-Drop-Reorder**: HTML5-DnD ist über CDP nicht ehrlich nachstellbar.
-- **Popout-Fenster** (`activeDocument`-Pfade) und das Verhalten über einen
-  Obsidian-Neustart hinweg.
+- **Popout-Fenster** (`activeDocument`-Pfade) und das Verhalten über einen Obsidian-Neustart hinweg.
 - **Große Dateien** (mehrere MB): Laufzeit-Eindruck statt Messwert.
 
 ## Durchläufe
@@ -179,54 +146,20 @@ Mechanisch nicht entscheidbar — dafür bleibt die Runde von Hand:
 | 2026-11-10 | 1.22.1 | Brotkrumen-Segmente und ⤢ 44 px, Brotkrumen bleibt gefaltet in einer Zeile | **50/50** grün · 0 rot · 0 übersprungen · 0 nichts gemessen (Zweitinstanz Port 9398, Staging-Vault `json-editor`, frischer Prozess, Obsidian 1.15.1) — neu: B7 (gefalteter Brotkrumen bei 354 px in einer Zeile, breite Schrift, lange Schlüssel) | **bestanden**: B7 lief vorher gegen den Stand 1.22.1 rot und reproduzierte den Gerätebefund (Brotkrumen 354 × 92 px, zwei Zeilen), mit dem Fix 354 × 44 px; die Gegenprobe im selben Lauf (Umbruch erlaubt, kein Schrumpfen) bricht in zwei Zeilen |
 | 2026-09-02 (2) | 1.13.7 | 1.11.3 | **18/18** (Staging-Vault `json_viewer`) — Bestätigung nach dem `styles.css`-Guard | `buildHerkunft` für `styles.css` in allen drei Ausgängen einzeln hergestellt: `deployt` · `fremd` (30.239 statt 30.213 Bytes) · `fehlt` |
 
-Der Lauf vom **2026-08-22 ist rückwirkend als unbelegt zu lesen**: er lief gegen den regulären Arbeits-Vault,
-und dort lag die Store-Installation, nicht der Repo-Stand. Aufgefallen ist das erst am
-2026-08-30 bei einer dachweiten Zählung (69 von 150 grünen Prüfpunkten standen auf
-ungeprüftem Code) — der Treiber selbst konnte es nicht sehen, weil er sich an
-`manifest.version` orientierte und beide Builds dieselbe Nummer tragen. Seit dem
-2026-09-02 verhindert `requireEigenerBuild` genau diesen Lauf.
+Der Lauf vom **2026-08-22 ist rückwirkend als unbelegt zu lesen**: er lief gegen den regulären Arbeits-Vault, und dort lag die Store-Installation, nicht der Repo-Stand. Aufgefallen ist das erst am 2026-08-30 bei einer dachweiten Zählung (69 von 150 grünen Prüfpunkten standen auf ungeprüftem Code) — der Treiber selbst konnte es nicht sehen, weil er sich an `manifest.version` orientierte und beide Builds dieselbe Nummer tragen. Seit dem 2026-09-02 verhindert `requireEigenerBuild` genau diesen Lauf.
 
 **Was der belegte Lauf gefunden hat** — beides am Werkzeug, nichts am Plugin:
 
-- **Ein Prüfpunkt war zu Unrecht rot.** E3 meldete „Knopf nicht gefunden" für einen Knopf,
-  der einwandfrei da war. Eine Markdown-Ansicht hält Editor- und Lesemodus-Container
-  **gleichzeitig** im DOM; der inaktive ist 0×0 groß und steht im Dokument **vorne**.
-  `document.querySelector(".json-codeblock-copy")` traf deshalb zuverlässig den
-  unsichtbaren Zwilling (gemessen: 4 Karten, 2 Knöpfe, ein einziges Blatt). Die Messungen
-  liefen längst über `inView`, nur die *Klicks* nicht — jetzt tun sie es (`elImView`), und
-  `klick()` unterscheidet im Protokoll „nicht im DOM" von „da, aber 0×0".
-- **Ein Prüfpunkt war zu Unrecht grün.** In der Gegenprobe fielen fünf der sechs
-  klickabhängigen Punkte, D3 nicht: er maß „steht der Ausgangswert in der Datei?" — und
-  ohne die vorangegangene Änderung aus D2 ist das trivial wahr. Undo hatte nichts
-  rückgängig zu machen und der Punkt bestätigte es trotzdem. Die Vorbedingung wird jetzt
-  mitgeprüft.
+- **Ein Prüfpunkt war zu Unrecht rot.** E3 meldete „Knopf nicht gefunden" für einen Knopf, der einwandfrei da war. Eine Markdown-Ansicht hält Editor- und Lesemodus-Container **gleichzeitig** im DOM; der inaktive ist 0×0 groß und steht im Dokument **vorne**. `document.querySelector(".json-codeblock-copy")` traf deshalb zuverlässig den unsichtbaren Zwilling (gemessen: 4 Karten, 2 Knöpfe, ein einziges Blatt). Die Messungen liefen längst über `inView`, nur die *Klicks* nicht — jetzt tun sie es (`elImView`), und `klick()` unterscheidet im Protokoll „nicht im DOM" von „da, aber 0×0".
+- **Ein Prüfpunkt war zu Unrecht grün.** In der Gegenprobe fielen fünf der sechs klickabhängigen Punkte, D3 nicht: er maß „steht der Ausgangswert in der Datei?" — und ohne die vorangegangene Änderung aus D2 ist das trivial wahr. Undo hatte nichts rückgängig zu machen und der Punkt bestätigte es trotzdem. Die Vorbedingung wird jetzt mitgeprüft.
 
-**Zur Haltedauer** (offene Dach-Frage, ab wann `clickReal` Press/Release trennen muss): in
-diesem Repo kippt **kein** Punkt bei 0 ms — die Läufe mit `--halten 0` und `--halten 150`
-sind beide 18/18. Aus json_viewer kommt also **kein Beleg für einen Default > 0**; eine
-Schwelle war nicht messbar, weil nichts zu kippen war.
+**Zur Haltedauer** (offene Dach-Frage, ab wann `clickReal` Press/Release trennen muss): in diesem Repo kippt **kein** Punkt bei 0 ms — die Läufe mit `--halten 0` und `--halten 150` sind beide 18/18. Aus json_viewer kommt also **kein Beleg für einen Default > 0**; eine Schwelle war nicht messbar, weil nichts zu kippen war.
 
 **Was der erste Lauf gefunden hat** — ein echter Defekt und drei Mängel am Werkzeug selbst:
 
-- **Befund (behoben):** Das **erste** Ctrl/Cmd+Z nach einem Tree-Edit tat nichts. Der
-  Inline-Editor ließ den Fokus auf seinem bereits aus dem Dokument entfernten `<input>`;
-  der nächste `replaceChildren()` löste darauf einen blur aus, und Chromium brach die
-  ganze Operation ab (`NotFoundError`). Der Befehl fing die Ausnahme und meldete sich als
-  „nicht anwendbar" — erst das zweite Undo wirkte. Die Suite (726 Tests) sieht das
-  strukturell nicht: happy-dom rechnet kein Layout und stellt diesen Fokus-Sonderfall
-  nicht nach. Nur der Rename-Pfad war auch dort messbar und ist als Regressionstest
-  festgehalten (`tests/obsidian/TreeView.editfocus.test.ts`).
-- **Werkzeug:** Ein Prüfpunkt fragte nach der *Existenz* des Lossy-Banners statt nach
-  seiner Sichtbarkeit — er wäre in jedem Lauf rot gewesen. Ein zweiter verglich Chip und
-  Komma verschiedener Verschachtelungsebenen (−437 px). Und der Treiber meldete die
-  Version aus Obsidians beim Start eingelesenem Manifest statt aus der deployten Datei:
-  „1.11.1" für einen 1.11.2-Deploy — eine Zahl, die genau dann irreführt, wenn man ihr
-  glaubt.
-- **Aufräumen:** Das Zurückschreiben der Einstellungen wirkte nicht, weil der
-  per-Datei-Collapse-Zustand gar nicht in `settings` liegt, sondern in `collapseStates` —
-  `persist()` schreibt beides zusammen, also setzte jedes Speichern die Prüfdateien wieder
-  in `data.json`. Der Treiber räumt jetzt beide Felder und **verifiziert an der Datei**,
-  nicht am Objekt im Speicher.
+- **Befund (behoben):** Das **erste** Ctrl/Cmd+Z nach einem Tree-Edit tat nichts. Der Inline-Editor ließ den Fokus auf seinem bereits aus dem Dokument entfernten `<input>`; der nächste `replaceChildren()` löste darauf einen blur aus, und Chromium brach die ganze Operation ab (`NotFoundError`). Der Befehl fing die Ausnahme und meldete sich als „nicht anwendbar" — erst das zweite Undo wirkte. Die Suite (726 Tests) sieht das strukturell nicht: happy-dom rechnet kein Layout und stellt diesen Fokus-Sonderfall nicht nach. Nur der Rename-Pfad war auch dort messbar und ist als Regressionstest festgehalten (`tests/obsidian/TreeView.editfocus.test.ts`).
+- **Werkzeug:** Ein Prüfpunkt fragte nach der *Existenz* des Lossy-Banners statt nach seiner Sichtbarkeit — er wäre in jedem Lauf rot gewesen. Ein zweiter verglich Chip und Komma verschiedener Verschachtelungsebenen (−437 px). Und der Treiber meldete die Version aus Obsidians beim Start eingelesenem Manifest statt aus der deployten Datei: „1.11.1" für einen 1.11.2-Deploy — eine Zahl, die genau dann irreführt, wenn man ihr glaubt.
+- **Aufräumen:** Das Zurückschreiben der Einstellungen wirkte nicht, weil der per-Datei-Collapse-Zustand gar nicht in `settings` liegt, sondern in `collapseStates` — `persist()` schreibt beides zusammen, also setzte jedes Speichern die Prüfdateien wieder in `data.json`. Der Treiber räumt jetzt beide Felder und **verifiziert an der Datei**, nicht am Objekt im Speicher.
 
 ## Mobil-Messung (2026-11-09, einmalig, nicht im Treiber)
 
