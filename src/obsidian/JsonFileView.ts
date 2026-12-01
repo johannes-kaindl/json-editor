@@ -41,6 +41,7 @@ import { hasNumberRoundtripLoss } from "../core/roundtrip";
 import { type CompiledSchema, type PathError, compileSchema } from "../core/schema";
 import { serialize } from "../core/serialize";
 import type { JsonPath, JsonValue } from "../core/types";
+import { debounced } from "../vendor/kit/debounce";
 import { t } from "../vendor/kit/i18n";
 import { Breadcrumb } from "./Breadcrumb";
 import { makeRepairButton } from "./CodeblockProcessor";
@@ -84,7 +85,19 @@ export class JsonFileView extends TextFileView {
   private toolbarEl!: HTMLDivElement;
   private toggleEl!: HTMLDivElement;
   private collapseBtn: HTMLButtonElement | null = null;
-  private collapseSaveTimer: number | null = null;
+  /** Writes the collapse state after 1 s of quiet (code-kit `debounced`); timers through `window` at call time. */
+  private readonly collapseSave = debounced(
+    () => {
+      this.flushCollapseSave();
+    },
+    1000,
+    {
+      setTimeout: (fn: () => void, ms: number) => window.setTimeout(fn, ms),
+      clearTimeout: (id: number) => {
+        window.clearTimeout(id);
+      },
+    },
+  );
   private undoBtn: HTMLButtonElement | null = null;
   private redoBtn: HTMLButtonElement | null = null;
   private treePillEl!: HTMLButtonElement;
@@ -657,20 +670,13 @@ export class JsonFileView extends TextFileView {
 
   private scheduleCollapseSave(): void {
     if (!this.collapseStore || !this.file || this.isFocused()) return;
-    if (this.collapseSaveTimer !== null) window.clearTimeout(this.collapseSaveTimer);
-    this.collapseSaveTimer = window.setTimeout(() => {
-      this.collapseSaveTimer = null;
-      this.flushCollapseSave();
-    }, 1000);
+    this.collapseSave.schedule();
   }
 
   /** Write now, cancelling any pending debounce. Called on unload and before a
    *  file switch — otherwise the last change of a session is lost. */
   private flushCollapseSave(): void {
-    if (this.collapseSaveTimer !== null) {
-      window.clearTimeout(this.collapseSaveTimer);
-      this.collapseSaveTimer = null;
-    }
+    this.collapseSave.cancel();
     const path = this.file?.path;
     if (!path || !this.collapseStore || !this.treeView) return;
     // A focused view only holds the containers of one branch; writing that would

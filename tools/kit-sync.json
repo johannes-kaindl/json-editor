@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.111.0"
+      "ref": "0.115.0"
     },
     "code-kit": {
-      "ref": "0.91.1"
+      "ref": "0.96.0"
     }
   },
   "targets": [
@@ -17,7 +17,8 @@
         "note-edit",
         "endpoint-secret-hook",
         "endpoint-source",
-        "override-guard"
+        "override-guard",
+        "link-target"
       ],
       "rewrite": [["../vendor/code-kit/pure/", "./"], ["../vendor/code-kit/web/", "./"]]
     },
@@ -54,7 +55,9 @@
         "think-splitter",
         "timeout",
         "user-regex",
-        "word-diff"
+        "word-diff",
+        "debounce",
+        "regexp-escape"
       ]
     },
     {
@@ -103,7 +106,9 @@
         "setting-body-host",
         "shortcuts-bridge",
         "status-indicator",
-        "write-ports"
+        "write-ports",
+        "resolve-link",
+        "plugin-settings"
       ],
       "rewrite": [
         ["../pure/", "../kit/"],

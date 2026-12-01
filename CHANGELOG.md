@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Kit pins move to obsidian-kit 0.115.0 and code-kit 0.96.0. An embedded `.json` file is resolved by the kit's link resolver, the same way Obsidian resolves the link; the collapse state of the tree is saved through the kit's debounce. No visible change.
+
 ## [1.25.1] — 2026-11-25
 
 ### Security

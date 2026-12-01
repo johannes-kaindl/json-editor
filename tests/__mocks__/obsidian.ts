@@ -168,6 +168,11 @@ export class TFile {
   constructor(public path: string) {}
 }
 
+/** Used by obsidian-kit `resolveLinkTarget` (folder check for a link that finds no file). */
+export class TFolder {
+  constructor(public path: string) {}
+}
+
 type KeymapHandler = (...args: unknown[]) => unknown;
 export class Scope {
   keys: Array<{ modifiers: string[] | null; key: string | null; handler: KeymapHandler }> = [];

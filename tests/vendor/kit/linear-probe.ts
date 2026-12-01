@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.111.0, src/testing/linear-probe.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.115.0, src/testing/linear-probe.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Linearitätsprobe für Tests (ReDoS-Konvention). Nur in Tests (vitest, Node): importiert `node:vm`.
 //
 // Warum es sie gibt: zweimal wurde eine Regex mit überlinearer Laufzeit veröffentlicht (Welle 15 und 16),
@@ -20,12 +20,25 @@
 // deren Zeit wächst mit der Last und verschiebt das Verhältnis.
 //
 // Last als Gültigkeitsbedingung (Welle 37, CORE-TEST-22): Welle 36 maß bei Rechnerlast 95 bis 180 auf 18 Kernen Quotienten von 12 bis 20 an Funktionen, die im Direktlauf linear messen; dieselben Tests liefen
-// einzeln grün. Eine Messung unter dieser Last ist keine Messung. Die Proben lesen deshalb VOR dem Lauf (und danach) die Last der letzten Minute je Kern; über `maxLastProKern` (Vorgabe {@link LINEAR_PROBE_MAX_LAST_PRO_KERN})
-// werfen sie {@link LinearProbeNichtGemessen} statt ein Urteil zu liefern: weder „linear“ noch „überlinear“. Ein Wurf ist laut (kein stilles Grün, auch nicht bei einer Gegenprobe mit `expect(r.linear).toBe(false)`);
-// wer den Zustand „nichts gemessen“ als Übersprungen führen will, hüllt den Aufruf in {@link mitLastSchutz} (vitest: `it("…", (ctx) => { … mitLastSchutz(ctx, () => pruefeLinear(…)) })`).
-// Die Last drückt nur gegen Fehlalarme: die echten Funde (epub-exporter, Faktor 49 bis 167) liegen weit über der Grenze und kommen im Lauf bei Ruhe wieder.
+// einzeln grün. Die Proben lesen deshalb vor und nach dem Lauf die Last der letzten Minute je Kern (Schwelle `maxLastProKern`, Vorgabe {@link LINEAR_PROBE_MAX_LAST_PRO_KERN}).
+//
+// Unter Last: erst messen, dann urteilen (Welle 39, kw39a). Bis 0.114.0 warf die Probe über der Schwelle schon VOR dem Lauf {@link LinearProbeNichtGemessen}; ein Träger-Test ohne Hülle war damit rot, und in Welle 38
+// sperrte das ab Rechnerlast 54 auf 18 Kernen jedes Gate der Breite. Seit Welle 39 misst sie immer und ordnet das Ergebnis erst danach ein; unter Last (vor ODER nach dem Lauf über der Schwelle) gilt:
+// - **linear gilt.** Last macht eine Messung langsamer, und zwar den Einzellauf bei 50 000 stärker als den Besten von drei bei 10 000: sie treibt den Quotienten nach oben, nie nach unten. Ein lineares Urteil unter
+//   Last ist also ein Urteil (ein quadratischer Fall erschiene nur linear, wenn ein Lastschub alle drei Läufe bei 10 000 träfe und keinen bei 50 000).
+// - **ein eindeutiger Fund gilt und ist rot, auch unter Last:** ein Abbruch durch die Frist (eine lineare Regex braucht bei 50 000 Millisekunden, nicht zwei Sekunden), ein Quotient ab {@link LINEAR_PROBE_EINDEUTIG_RATIO}
+//   (ein lineares Stück liegt bei 5, unter Last 4,5 bis 20; quadratisch bei 25; der epub-exporter-Fund bei 49 bis 167) oder im Fuzz der Frühabbruch mit Faktor ab {@link LINEAR_PROBE_EINDEUTIG_FAKTOR_FRUEH} zwischen
+//   1 000 und 10 000 (linear 10, quadratisch 100). Die Probe versteckt einen echten Fund nicht hinter der Last.
+// - **nur das Band dazwischen ist „nicht gemessen“:** überlinear nach beiden Nachmessungen, aber unter der Eindeutigkeit. In einem vitest-Test wird der Test dann übersprungen (`skip` des laufenden Tests über
+//   `getCurrentTest()` aus `vitest/suite`, ohne Hülle im Träger) und die Probe schreibt den Grund als eine Zeile `[linear-probe] nicht gemessen, übersprungen: <Test> — <Last, Quotient, Tabelle>` auf stderr.
+//   Außerhalb eines Tests, mit `beiLast: "werfen"` oder mit `LINEAR_PROBE_STRENG=1` wirft sie {@link LinearProbeNichtGemessen}, der Test ist rot.
+// Wie oft „nicht gemessen“ in Folge erlaubt ist: in einem Lauf einmal je Probe (nach den Nachmessungen wird nicht weiter gewartet: die Last der letzten Minute fällt nicht in Sekunden). Über Läufe zählt die Probe
+// nicht; das Gate zeigt jeden solchen Punkt in der Zeile „skipped“ und mit der stderr-Zeile. Für Zwischenstände genügt das. Ein Release-Gate verlangt jede übersprungene Probe einmal gemessen: Lauf bei Ruhe oder
+// `LINEAR_PROBE_STRENG=1 npm test` (dann ist das Band unter Last wieder rot, also der Zustand von 0.108.0 bis 0.114.0 ohne Hülle). Ein Gate mit „skipped“ aus dieser Probe in zwei Läufen in Folge ist ein Befund.
+// {@link mitLastSchutz} und {@link lastGeschuetzt} bleiben gültig und sind seit Welle 39 nicht mehr nötig.
 import { cpus, loadavg } from "node:os";
 import { createContext, runInContext } from "node:vm";
+import { getCurrentTest } from "vitest/suite";
 
 /** Die Rechnerlast, an der die Probe ihre Gültigkeit misst: Mittel der letzten Minute und Zahl der Kerne. */
 export interface LinearProbeLast { load1: number; kerne: number }
@@ -42,14 +55,72 @@ export interface LinearProbeOptions {
   maxLastProKern?: number;
   /** Quelle der Last; Vorgabe {@link rechnerLast}. Für Tests mit eingespeister Last. */
   last?: () => LinearProbeLast;
+  /** Was ein mehrdeutiger Befund unter Last auslöst (siehe Kopf): `"ueberspringen"` (Vorgabe) überspringt den laufenden vitest-Test und wirft außerhalb eines Tests; `"werfen"` wirft immer
+   *  {@link LinearProbeNichtGemessen}. Die Umgebungsvariable `LINEAR_PROBE_STRENG=1` setzt `"werfen"` für jeden Aufruf (Release-Gate). */
+  beiLast?: "ueberspringen" | "werfen";
+  /** Zeitquelle in Millisekunden; Vorgabe `performance.now`. Für Tests der Probe selbst: eine Uhr, die die Test-Funktion vorstellt, macht die Laufzeiten exakt (Welle 39, Teil E:
+   *  eine Wanduhr-Funktion mit `spin` überschritt unter Verdrängung ihre Sollzeit, der Quotient 20,0 wurde 18,7). */
+  uhr?: () => number;
 }
+
+/** Ab diesem Quotienten t(50 000)/t(10 000) ist ein überlinearer Befund auch unter Last eindeutig (quadratisch liegt bei 25, ein lineares Stück unter Last bis 20). */
+export const LINEAR_PROBE_EINDEUTIG_RATIO = 25;
+/** Ab diesem Faktor t(10 000)/t(1 000) ist der Frühabbruch des Fuzz auch unter Last eindeutig (linear 10, quadratisch 100; die Grenze ohne Last ist 30). */
+export const LINEAR_PROBE_EINDEUTIG_FAKTOR_FRUEH = 75;
 
 /** Wird geworfen, wenn die Rechnerlast eine Messung ungültig macht: der Zustand „nichts gemessen“ (CORE-TEST-19), nicht „linear“ und nicht „überlinear“. */
 export class LinearProbeNichtGemessen extends Error {
-  constructor(readonly last: LinearProbeLast, readonly schwelle: number, readonly zeitpunkt: "vor" | "nach") {
-    super(`Messung ungültig (nichts gemessen): Rechnerlast ${last.load1.toFixed(1)} bei ${last.kerne} Kernen = ${(last.load1 / last.kerne).toFixed(2)} je Kern, Schwelle ${schwelle} (${zeitpunkt} dem Lauf)`);
+  /** `befund`: der mehrdeutige Befund, der unter Last nicht zählt (seit Welle 39; fehlt bei {@link pruefeLast}). */
+  constructor(readonly last: LinearProbeLast, readonly schwelle: number, readonly zeitpunkt: "vor" | "nach", readonly befund?: string) {
+    super(`Messung ungültig (nichts gemessen): Rechnerlast ${last.load1.toFixed(1)} bei ${last.kerne} Kernen = ${(last.load1 / Math.max(1, last.kerne)).toFixed(2)} je Kern, Schwelle ${schwelle} (${zeitpunkt} dem Lauf)${befund === undefined ? "" : `; mehrdeutiger Befund: ${befund}`}`);
     this.name = "LinearProbeNichtGemessen";
   }
+}
+
+/** Die Last je Kern über der Schwelle, sonst `null`. */
+function lastUeber(opts: LinearProbeOptions | undefined): LinearProbeLast | null {
+  const schwelle = opts?.maxLastProKern ?? LINEAR_PROBE_MAX_LAST_PRO_KERN;
+  const last = (opts?.last ?? rechnerLast)();
+  return last.load1 / Math.max(1, last.kerne) > schwelle ? last : null;
+}
+
+/** Die Last vor und nach einem Lauf: die erste über der Schwelle mit ihrem Zeitpunkt, sonst `null`. */
+interface LastBefund { last: LinearProbeLast; zeitpunkt: "vor" | "nach" }
+function ersteUeber(vor: LinearProbeLast | null, nach: LinearProbeLast | null): LastBefund | null {
+  if (vor !== null) return { last: vor, zeitpunkt: "vor" };
+  if (nach !== null) return { last: nach, zeitpunkt: "nach" };
+  return null;
+}
+
+/** Tiefe der Hüllen ({@link mitLastSchutz}): innerhalb einer Hülle wirft die Probe, die Hülle überspringt mit ihrem eigenen `ctx`. */
+let huellenTiefe = 0;
+
+/** Ein mehrdeutiger Befund unter Last: überspringt den laufenden vitest-Test (mit Grund auf stderr) oder wirft. Kehrt nie zurück. */
+function nichtGemessen(e: LinearProbeNichtGemessen, opts: { beiLast?: "ueberspringen" | "werfen" } | undefined): never {
+  const streng = typeof process !== "undefined" && process.env.LINEAR_PROBE_STRENG === "1";
+  if (opts?.beiLast === "werfen" || streng || huellenTiefe > 0) throw e;
+  const test = getCurrentTest();
+  const skip = (test as { context?: { skip?: (note?: string) => unknown } } | undefined)?.context?.skip;
+  if (test !== undefined && typeof skip === "function") {
+    process.stderr.write(`[linear-probe] nicht gemessen, übersprungen: ${test.name} — ${e.message}\n`);
+    skip(e.message);
+  }
+  throw e;
+}
+
+/** Ordnet ein Urteil unter Last ein (siehe Kopf): linear gilt, ein eindeutiger Fund gilt, das Band dazwischen ist nicht gemessen. Ein Abbruch durch die Frist trägt den Quotienten
+ *  `Infinity` ({@link verdict}) und ist damit eindeutig. Rein, für Tests mit Zahlen statt Uhren. */
+export function urteilUnterLast(v: Pick<LinearProbeResult, "linear" | "ratio">): "gilt" | "nicht-gemessen" {
+  if (v.linear || v.ratio >= LINEAR_PROBE_EINDEUTIG_RATIO) return "gilt";
+  return "nicht-gemessen";
+}
+
+/** Das Urteil einer Probe mit der Last vor und nach dem Lauf: bei Ruhe unverändert, unter Last nach {@link urteilUnterLast}. */
+function mitLast(v: LinearProbeResult, last: LastBefund | null, opts: LinearProbeOptions | undefined): LinearProbeResult {
+  if (last === null) return v;
+  const schwelle = opts?.maxLastProKern ?? LINEAR_PROBE_MAX_LAST_PRO_KERN;
+  if (urteilUnterLast(v) === "gilt") return { ...v, message: `${v.message} (unter Last ${(last.last.load1 / Math.max(1, last.last.kerne)).toFixed(2)} je Kern: ${v.linear ? "linear gilt" : "eindeutiger Fund"})` };
+  return nichtGemessen(new LinearProbeNichtGemessen(last.last, schwelle, last.zeitpunkt, v.message), opts);
 }
 
 /** Wirft {@link LinearProbeNichtGemessen}, wenn die Last je Kern über der Schwelle liegt. */
@@ -65,11 +136,15 @@ export interface LinearProbeSkipKontext { skip: (note?: string) => unknown }
 /** Führt `messung` aus; ist sie wegen der Last ungültig, wird der Test übersprungen (`ctx.skip`), statt rot zu werden. Jeder andere Fehler läuft durch.
  *  `ctx.skip` wirft in vitest selbst; kehrt ein anderer Kontext zurück, wird die Ausnahme weitergereicht (nie ein stilles Weiterlaufen ohne Messwert). */
 export function mitLastSchutz<T>(ctx: LinearProbeSkipKontext, messung: () => T): T {
+  huellenTiefe += 1;
   try {
     return messung();
   } catch (e) {
-    if (e instanceof LinearProbeNichtGemessen) { ctx.skip(e.message); }
+    const streng = typeof process !== "undefined" && process.env.LINEAR_PROBE_STRENG === "1";
+    if (e instanceof LinearProbeNichtGemessen && !streng) { ctx.skip(e.message); }
     throw e;
+  } finally {
+    huellenTiefe -= 1;
   }
 }
 
@@ -106,12 +181,12 @@ function verdict(steps: LinearProbeStep[], abortedAt: number | undefined): Linea
 }
 
 /** Bester von bis zu drei Läufen (Rauschen drücken); ein Lauf über 500 ms wird nicht wiederholt. */
-function bestOf(run: () => void): number {
+function bestOf(run: () => void, uhr: () => number = () => performance.now()): number {
   let best = Infinity;
   for (let i = 0; i < 3; i++) {
-    const t0 = performance.now();
+    const t0 = uhr();
     run();
-    const ms = performance.now() - t0;
+    const ms = uhr() - t0;
     best = Math.min(best, ms);
     if (ms > 500) break;
   }
@@ -151,39 +226,37 @@ export function verdictMitNachmessung(steps: LinearProbeStep[], nachmessen: () =
  *  Frist je Lauf (`timeoutMs`, Default 2 000): eine exponentielle Regex hängt sonst den Testlauf, und in einen
  *  Worker ließe sich die Regex nicht schicken (nicht klonbar). Ein Abbruch ist `linear: false`. Über der Lastschwelle wirft sie {@link LinearProbeNichtGemessen}. */
 export function pruefeLinearRegex(re: RegExp, praefix: string, suffix = "", opts?: { timeoutMs?: number } & LinearProbeOptions): LinearProbeResult {
-  pruefeLast(opts, "vor");
+  const vor = lastUeber(opts);
   const timeout = opts?.timeoutMs ?? 2_000;
   const steps: LinearProbeStep[] = [];
   for (const n of LINEAR_PROBE_SIZES) {
     const ctx = createContext({ re, input: praefix.repeat(n) + suffix });
     try {
-      const ms = bestOf(() => { runInContext("re.lastIndex = 0; re.test(input);", ctx, { timeout }); });
+      const ms = bestOf(() => { runInContext("re.lastIndex = 0; re.test(input);", ctx, { timeout }); }, opts?.uhr);
       steps.push({ n, ms });
     } catch (e) {
-      if ((e as { code?: string }).code === "ERR_SCRIPT_EXECUTION_TIMEOUT") { pruefeLast(opts, "nach"); return verdict(steps, n); }
+      if ((e as { code?: string }).code === "ERR_SCRIPT_EXECUTION_TIMEOUT") return mitLast(verdict(steps, n), ersteUeber(vor, lastUeber(opts)), opts);
       throw e;
     }
   }
-  pruefeLast(opts, "nach");
-  return verdict(steps, undefined);
+  return mitLast(verdict(steps, undefined), ersteUeber(vor, lastUeber(opts)), opts);
 }
 
 /** Misst `fn(eingabe(n))` im Thread für n ∈ {1 000, 10 000, 50 000} — für die quadratische Form in beliebigem
  *  Code. `eingabe` ist ein Text, der n-mal wiederholt wird, oder eine Funktion `n → Argument`. **Ohne Frist:**
  *  eine exponentielle Regex gehört in `pruefeLinearRegex`, sonst hängt der Lauf. Über der Lastschwelle wirft sie {@link LinearProbeNichtGemessen}. */
 export function pruefeLinear<T>(fn: (eingabe: T) => unknown, eingabe: string | ((n: number) => T), opts?: LinearProbeOptions): LinearProbeResult {
-  pruefeLast(opts, "vor");
+  const vor = lastUeber(opts);
   const make = typeof eingabe === "string" ? (n: number): T => eingabe.repeat(n) as T : eingabe;
   const steps: LinearProbeStep[] = [];
   let groß: T | undefined;
   for (const n of LINEAR_PROBE_SIZES) {
     const arg = make(n);
     if (n === 50_000) groß = arg;
-    steps.push({ n, ms: bestOf(() => { fn(arg); }) });
+    steps.push({ n, ms: bestOf(() => { fn(arg); }, opts?.uhr) });
   }
-  const v = verdictMitNachmessung(steps, () => bestOf(() => { fn(groß as T); }));
-  pruefeLast(opts, "nach");
-  return v;
+  const v = verdictMitNachmessung(steps, () => bestOf(() => { fn(groß as T); }, opts?.uhr));
+  return mitLast(v, ersteUeber(vor, lastUeber(opts)), opts);
 }
 
 /** Ein Befund von {@link pruefeLinearFuzz}. */
@@ -193,6 +266,8 @@ export interface LinearFuzzSuspect {
   form: "wiederholt" | "verschachtelt";
   /** Lesbarer Befund mit den Messwerten, für `expect(…, message)`. */
   message: string;
+  /** `false`: der Befund liegt im mehrdeutigen Band (siehe Kopf) und steht nur in der Liste, weil derselbe Lauf auch einen eindeutigen Fund hat. Seit Welle 39. */
+  eindeutig?: boolean;
 }
 
 export interface LinearFuzzOptions {
@@ -212,6 +287,10 @@ export interface LinearFuzzOptions {
   maxLastProKern?: number;
   /** Quelle der Last ({@link LinearProbeOptions.last}); für Tests. */
   last?: () => LinearProbeLast;
+  /** {@link LinearProbeOptions.beiLast}. */
+  beiLast?: "ueberspringen" | "werfen";
+  /** {@link LinearProbeOptions.uhr}. */
+  uhr?: () => number;
 }
 
 export interface LinearFuzzResult {
@@ -229,21 +308,22 @@ const FUZZ_EARLY_FACTOR = 30;
 /** Die Leiter für EINE Eingabeform: 1 000 und 10 000 zuerst; reißt t(10 000) die Grenze von {@link FUZZ_EARLY_MS} und ist der Faktor gegen
  *  t(1 000) größer als {@link FUZZ_EARLY_FACTOR}, ist es überlinear und 50 000 entfällt (eine quadratische Funktion hängt dort 6–14 s).
  *  Sonst das Urteil von {@link pruefeLinear}. Ein Wurf der Funktion beendet den gemessenen Lauf und zählt als dessen Zeit. */
-function leiter(fn: (eingabe: string) => unknown, make: (n: number) => string, label: string): { linear: boolean; message: string } {
+function leiter(fn: (eingabe: string) => unknown, make: (n: number) => string, label: string, uhr?: () => number): { linear: boolean; eindeutig: boolean; message: string } {
   const lauf = (n: number): LinearProbeStep => {
     const arg = make(n);
-    return { n, ms: bestOf(() => { try { fn(arg); } catch { /* gemessen wird die Zeit, nicht die Gültigkeit der Eingabe */ } }) };
+    return { n, ms: bestOf(() => { try { fn(arg); } catch { /* gemessen wird die Zeit, nicht die Gültigkeit der Eingabe */ } }, uhr) };
   };
   const s1 = lauf(1_000);
   const s10 = lauf(10_000);
   if (s10.ms > FUZZ_EARLY_MS && s10.ms / Math.max(s1.ms, 0.05) > FUZZ_EARLY_FACTOR) {
     return {
       linear: false,
+      eindeutig: s10.ms / Math.max(s1.ms, 0.05) >= LINEAR_PROBE_EINDEUTIG_FAKTOR_FRUEH,
       message: `${label}: überlinear — n=1000: ${s1.ms.toFixed(1)} ms, n=10000: ${s10.ms.toFixed(1)} ms (Faktor ${(s10.ms / Math.max(s1.ms, 0.05)).toFixed(0)}), 50 000 nicht gefahren`,
     };
   }
   const v = verdictMitNachmessung([s1, s10, lauf(50_000)], () => lauf(50_000).ms);
-  return { linear: v.linear, message: `${label}: ${v.message}` };
+  return { linear: v.linear, eindeutig: !v.linear && urteilUnterLast(v) === "gilt", message: `${label}: ${v.message}` };
 }
 
 /** Erschöpfender Fuzz für die Linearität (CORE-TEST-26 (b)): misst `fn` für JEDE Einheit aus `alphabet` bis `maxLaenge` Zeichen,
@@ -277,12 +357,14 @@ export function pruefeLinearFuzz(fn: (eingabe: string) => unknown, opts: LinearF
 
   const verdaechtig: LinearFuzzSuspect[] = [];
   let gemessen = 0;
+  // Die erste Last über der Schwelle: vor jeder Eingabe und am Ende gelesen (ein Lastschub mitten im Lauf zählt).
+  let unterLast: LastBefund | null = null;
   const pruefe = (einheit: string, form: LinearFuzzSuspect["form"], make: (n: number) => string): void => {
-    pruefeLast(opts, "vor");
+    if (unterLast === null) { const l = lastUeber(opts); if (l !== null) unterLast = { last: l, zeitpunkt: gemessen === 0 ? "vor" : "nach" }; }
     gemessen += 1;
-    let r = leiter(fn, make, einheit);
-    if (!r.linear && nachmessen) r = leiter(fn, make, einheit);
-    if (!r.linear) verdaechtig.push({ einheit, form, message: r.message });
+    let r = leiter(fn, make, einheit, opts.uhr);
+    if (!r.linear && nachmessen) r = leiter(fn, make, einheit, opts.uhr);
+    if (!r.linear) verdaechtig.push({ einheit, form, message: r.message, eindeutig: r.eindeutig });
   };
 
   // Einheiten nach Länge: erst alle einzelnen Zeichen, dann alle Paare, … — ein Befund kurzer Einheiten steht vorn.
@@ -296,7 +378,13 @@ export function pruefeLinearFuzz(fn: (eingabe: string) => unknown, opts: LinearF
   if (verschachtelt) {
     for (const o of alphabet) for (const c of alphabet) pruefe(`${o}…${mitte}…${c}`, "verschachtelt", (n) => o.repeat(n) + mitte + c.repeat(n));
   }
-  pruefeLast(opts, "nach");
+  if (unterLast === null) { const l = lastUeber(opts); if (l !== null) unterLast = { last: l, zeitpunkt: "nach" }; }
+  const last = unterLast;
+  // Unter Last: ohne Verdacht gilt das Ergebnis, mit einem eindeutigen auch (der Rest bleibt mit `eindeutig: false` in der Liste); nur mehrdeutige allein sind nicht gemessen.
+  if (last !== null && verdaechtig.length > 0 && !verdaechtig.some((v) => v.eindeutig === true)) {
+    const schwelle = opts.maxLastProKern ?? LINEAR_PROBE_MAX_LAST_PRO_KERN;
+    nichtGemessen(new LinearProbeNichtGemessen(last.last, schwelle, last.zeitpunkt, verdaechtig.map((v) => v.message).join(" | ")), opts);
+  }
   return { linear: verdaechtig.length === 0, verdaechtig, gemessen };
 }
 

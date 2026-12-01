@@ -10,7 +10,12 @@ const ctx = {
 
 function file(path: string, size = 10): TFile {
   const f = new (TFile as unknown as new (p: string) => TFile)(path);
-  Object.assign(f, { name: path.split("/").pop() ?? path, stat: { size, ctime: 0, mtime: 0 } });
+  const name = path.split("/").pop() ?? path;
+  Object.assign(f, {
+    name,
+    extension: name.includes(".") ? name.slice(name.lastIndexOf(".") + 1) : "",
+    stat: { size, ctime: 0, mtime: 0 },
+  });
   return f;
 }
 
@@ -18,6 +23,8 @@ function appWith(files: Record<string, { file: TFile; text: string }>): App {
   return {
     metadataCache: { getFirstLinkpathDest: (p: string) => files[p]?.file ?? null },
     vault: {
+      // Kit resolveLinkTarget fragt bei keinem Treffer, ob am Pfad ein Ordner liegt.
+      getAbstractFileByPath: () => null,
       cachedRead: async (f: TFile) => Object.values(files).find((x) => x.file === f)?.text ?? "",
     },
   } as unknown as App;
