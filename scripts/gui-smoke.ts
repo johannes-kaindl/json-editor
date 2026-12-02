@@ -466,9 +466,9 @@ async function pruefeClaude(cdp: Cdp, notiz: (block: string) => string): Promise
     const body = (letzte?.json ?? {}) as Record<string, unknown>;
     const kopf = letzte?.header ?? {};
     const verbotene = ["temperature", "top_p", "top_k", "min_p", "presence_penalty"].filter((k) => k in body);
-    // Untergrenze des Antwortbudgets (`repairMaxTokens`, `src/core/repair/client.ts`): der Block ist kurz. Nicht importiert, weil der
-    // Kern `jsonc-parser` mitzieht, den der Node-Bundle des Treibers nicht aufloest.
-    const budget = 2048;
+    // Der Block ist kurz, das Plugin gibt die Untergrenze 2048 (`repairMaxTokens`, `src/core/repair/client.ts`). Das Kit hebt sie für dieses Modell
+    // auf die Reserve 4096: `claude-haiku-5-5` läuft auch bei Denken „aus“ mit effort „medium“ (gerechnet mit code-kit 0.96.0 und 0.97.0, beide gleich).
+    const budget = 4096;
     const drahtOk = anfragen.length > 0 && body.model === MODELL && kopf["x-api-key"] === SCHLUESSEL
       && typeof kopf["anthropic-version"] === "string" && body.max_tokens === budget && body.stream !== true && verbotene.length === 0
       && stub.anfragen().every((a) => a.route !== "chat");

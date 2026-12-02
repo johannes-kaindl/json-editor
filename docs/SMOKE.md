@@ -108,7 +108,7 @@ Der Treiber legt seine Prüfdateien selbst an, lädt das Plugin im Renderer neu 
 | G4 | Kein `apiKey` in `data.json`, der Schlüssel liegt im Schlüsselbund | gelesen wird die echte `data.json` auf der Platte und die Auflösung durch den Host-Schlüsselbund |
 | **CL — Claude als Endpunkt der Reparatur** (Stub im Anthropic-Modus, kein Netz) | | |
 | CL1 | Der Manager liefert den Claude-Endpunkt nur auf Opt-in (`transports.anthropic`); das Plugin wählt ihn (Backend `anthropic`, Familie `claude`) | ohne den Opt-in sieht das Plugin den Endpunkt nie; die Kontrolle am Fake (`list()` ohne Transporte: 0) macht „gewählt“ erst aussagekräftig |
-| CL2 | Reparatur-Lauf bis ins Diff-Modal: `POST /v1/messages` mit `x-api-key` und `anthropic-version`, `max_tokens` gleich dem Budget, ohne `temperature`/`top_p`; der Vorschlag steht im Modal | der Stub prüft Pfad, Kopfzeilen und Pflichtfelder wie die API (400/401 sonst) |
+| CL2 | Reparatur-Lauf bis ins Diff-Modal: `POST /v1/messages` mit `x-api-key` und `anthropic-version`, `max_tokens` gleich der Reserve des Modells (4096, sie hebt das Budget 2048 des Plugins), ohne `temperature`/`top_p`; der Vorschlag steht im Modal | der Stub prüft Pfad, Kopfzeilen und Pflichtfelder wie die API (400/401 sonst) |
 | CL3 | Antwortet die API 529, zeigt das Modal den Fehler, Anwenden bleibt gesperrt, die Notiz bleibt unberührt | Fehlerweg über den echten Transport |
 | **H — Reparatur in der Datei-Ansicht** (Banner-Knopf, Fake-Endpunkt) | | |
 | H1 | Das Fehler-Banner der Datei-Ansicht trägt den Reparatur-Knopf | zweiter Einstieg neben der Fehlerkarte (F1): Banner der Host-Ansicht im Live-DOM |
