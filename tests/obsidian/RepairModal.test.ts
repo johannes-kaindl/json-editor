@@ -210,4 +210,21 @@ describe("RepairModal", () => {
     await flush();
     expect(modal.contentEl.textContent).toContain("nothing was written");
   });
+
+  it("a result that arrives after closing is dropped, not drawn into the closed dialog", async () => {
+    let release!: (o: RepairResult) => void;
+    const { modal } = open({
+      run: vi.fn(
+        () =>
+          new Promise<RepairResult>((r) => {
+            release = r;
+          }),
+      ),
+    });
+    const body = modal.contentEl.querySelector(".json-repair-body") as HTMLElement;
+    modal.close();
+    release({ ok: true, text: FIXED });
+    await flush();
+    expect(body.querySelector(".okit-redline")).toBeNull();
+  });
 });

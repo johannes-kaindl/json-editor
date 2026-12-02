@@ -1,3 +1,4 @@
+import { readLlmResult } from "../../vendor/kit-obsidian/llm-ask";
 import type { FenceLang } from "./fence";
 import { validateRepair } from "./prompt";
 
@@ -36,25 +37,23 @@ export type Answer = { ok: true; content: string } | { ok: false; error: RepairE
  *  mit dem Parser. Die Pruefung ist Sache des Aufrufers: ein ganzes Dokument prueft `toRepairResult`,
  *  einen Ausschnitt erst das Dokument, in das er eingesetzt ist. */
 export function outcomeToAnswer(r: ConnectionOutcome): Answer {
-  if (!r.ok) {
-    switch (r.kind) {
-      case "no-endpoint":
-        return { ok: false, error: { kind: "no-endpoint", detail: r.detail } };
-      case "aborted":
-        return { ok: false, error: { kind: "aborted" } };
-      case "timeout":
-        return { ok: false, error: { kind: "timeout" } };
-      case "http":
-      case "overflow":
-        return { ok: false, error: { kind: "http", status: r.status ?? 0, detail: r.detail } };
-      case "truncated":
-        return { ok: false, error: { kind: "empty" } };
-      default:
-        return { ok: false, error: { kind: "network" } };
-    }
+  const read = readLlmResult(r, { empty: "error" });
+  if (read.ok) return { ok: true, content: read.content };
+  switch (read.kind) {
+    case "no-endpoint":
+      return { ok: false, error: { kind: "no-endpoint", detail: read.detail } };
+    case "aborted":
+    case "timeout":
+      return { ok: false, error: { kind: read.kind } };
+    case "http":
+    case "overflow":
+      return { ok: false, error: { kind: "http", status: read.status ?? 0, detail: read.detail } };
+    case "truncated":
+    case "empty":
+      return { ok: false, error: { kind: "empty" } };
+    default:
+      return { ok: false, error: { kind: "network" } };
   }
-  if (r.content.trim() === "") return { ok: false, error: { kind: "empty" } };
-  return { ok: true, content: r.content };
 }
 
 /** `LlmResult` der Verbindung → Ergebnis der Reparatur fuer ein ganzes Dokument, geprueft mit dem Parser des Blocks. */

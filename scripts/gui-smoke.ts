@@ -230,7 +230,7 @@ const PUNKTE_JE_SECTION: Record<string, readonly string[]> = {
     "H5 Gemma 4 ohne Öffner: der Vorschlag ist das JSON, der Denktext steht nicht darin",
   ],
   einstellungen: [
-    "I1 Der Einstellungs-Tab baut bei jedem Öffnen neu auf, nicht nur beim ersten",
+    "I1 Die Verbindungs-Zeile des Einstellungs-Tabs zeichnet bei jedem Öffnen neu, nicht nur beim ersten",
   ],
 };
 /** Wird in `main` mit der Soll-Liste der gewaehlten Abschnitte neu gebildet; bis dahin ohne Nenner. */
@@ -2077,17 +2077,16 @@ const SECTIONS: Section[] = [
     key: "einstellungen",
     title: "I — Einstellungs-Tab (Aufbau beim Öffnen)",
     run: async (cdp) => {
-      // Der Haken des Kits (`installTabRefreshOnOpen`) wirkt nur, solange er installiert bleibt: baute `hide()` ihn ab, zeichnete der Tab nur
-      // beim ersten Öffnen und danach nie wieder (gemessen vor dem Fix: Aufbauten 1, 1, 1, 1; danach 1, 3, 5, 7). Gemessen wird der Aufbau
-      // selbst: `renderImperative` zählt mit, der Tab wird dreimal geöffnet und geschlossen.
+      // „Letzte Anfrage“ und Abweichungen der Verbindung sollen bei jedem Öffnen aktuell sein. Obsidian zeichnet eine `render`-Zeile bei jedem
+      // erneuten Zeigen neu; gemessen wird genau das: `renderSettings` der Verbindung zählt mit, der Tab wird dreimal geöffnet und geschlossen.
       const schlaf = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
       const gefunden = await cdp.evaluate<boolean>(`
         const plugin = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
-        const tab = (app.setting.pluginTabs ?? []).find((t) => t.plugin === plugin);
-        if (!tab) return false;
-        const original = tab.renderImperative;
-        window.__aufbauten = { n: 0, tab, original };
-        tab.renderImperative = function (...a) { window.__aufbauten.n++; return original.apply(this, a); };
+        const llm = plugin?.llm;
+        if (!llm) return false;
+        const original = llm.renderSettings;
+        window.__aufbauten = { n: 0, llm, original };
+        llm.renderSettings = function (...a) { window.__aufbauten.n++; return original.apply(this, a); };
         return true;
       `);
       const zaehler: number[] = [];
@@ -2108,17 +2107,17 @@ const SECTIONS: Section[] = [
         } finally {
           await cdp.evaluate(`
             const m = window.__aufbauten;
-            if (m) { m.tab.renderImperative = m.original; delete window.__aufbauten; }
+            if (m) { m.llm.renderSettings = m.original; delete window.__aufbauten; }
             return true;
           `);
         }
       }
       const waechst = zaehler.length === 3 && zaehler[0] >= 1 && zaehler[1] > zaehler[0] && zaehler[2] > zaehler[1];
       check(
-        "I1 Der Einstellungs-Tab baut bei jedem Öffnen neu auf, nicht nur beim ersten",
+        "I1 Die Verbindungs-Zeile des Einstellungs-Tabs zeichnet bei jedem Öffnen neu, nicht nur beim ersten",
         waechst,
         zaehler.length === 0
-          ? "Tab des Plugins nicht gefunden"
+          ? "Verbindung des Plugins nicht gefunden"
           : `Aufbauten nach dem 1., 2., 3. Öffnen (kumuliert): ${zaehler.join(", ")}${waechst ? "" : " — ein späteres Öffnen baut nicht neu auf"}`,
       );
     },

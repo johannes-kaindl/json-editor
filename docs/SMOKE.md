@@ -117,7 +117,7 @@ Der Treiber legt seine Prüfdateien selbst an, lädt das Plugin im Renderer neu 
 | H4 | Rückgängig holt den kaputten Text zurück | Verlauf der Datei-Ansicht (wie D3) |
 | H5 | Gemma 4 ohne Öffner: der Vorschlag ist das JSON, der Denktext steht nicht darin | Gemma 4 auf LM Studio schreibt das Denken ohne Öffner in `content` und beendet es mit `<channel\|>`; ohne die Kit-Behandlung (obsidian-kit ab 0.60.3) stünde der Denktext im Vorschlag |
 | **I — Einstellungs-Tab** | | |
-| I1 | Der Einstellungs-Tab baut bei **jedem** Öffnen neu auf, nicht nur beim ersten (`renderImperative` zählt mit, der Tab wird dreimal geöffnet und geschlossen, die Zählung wächst bei jedem Öffnen) | Der Haken des Kits (`installTabRefreshOnOpen`) wirkt nur, solange er installiert bleibt. Bis 1.20.0 baute `hide()` ihn ab: gemessen 2026-10-25 vor dem Fix Aufbauten 1, 1, 1, 1 (nur das erste Öffnen zeichnet), nach dem Fix 1, 3, 5, 7. „Letzte Anfrage“ und Abweichungen standen dadurch beim zweiten Öffnen auf dem Stand des ersten |
+| I1 | Die Verbindungs-Zeile des Einstellungs-Tabs zeichnet bei **jedem** Öffnen neu, nicht nur beim ersten (`renderSettings` der Verbindung zählt mit, der Tab wird dreimal geöffnet und geschlossen, die Zählung wächst bei jedem Öffnen) | Der Haken des Kits (`installTabRefreshOnOpen`) wirkt nur, solange er installiert bleibt. Bis 1.20.0 baute `hide()` ihn ab: gemessen 2026-10-25 vor dem Fix Aufbauten 1, 1, 1, 1 (nur das erste Öffnen zeichnet), nach dem Fix 1, 3, 5, 7. „Letzte Anfrage“ und Abweichungen standen dadurch beim zweiten Öffnen auf dem Stand des ersten |
 
 ## Bleibt Handarbeit
 

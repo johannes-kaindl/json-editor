@@ -21,7 +21,6 @@ import {
   moveObjectKey,
   renameKey,
 } from "../core/edit";
-import { History } from "../core/history";
 import {
   jsoncAddItem,
   jsoncAddKey,
@@ -42,6 +41,7 @@ import { type CompiledSchema, type PathError, compileSchema } from "../core/sche
 import { serialize } from "../core/serialize";
 import type { JsonPath, JsonValue } from "../core/types";
 import { debounced } from "../vendor/kit/debounce";
+import { History } from "../vendor/kit/history";
 import { t } from "../vendor/kit/i18n";
 import { Breadcrumb } from "./Breadcrumb";
 import { makeRepairButton } from "./CodeblockProcessor";

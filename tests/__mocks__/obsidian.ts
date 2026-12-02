@@ -163,6 +163,8 @@ export abstract class AbstractInputSuggest<T> {
 }
 
 export const moment = { locale: (): string => "en" };
+/** Oberflächensprache; folgt `moment.locale`, damit ein Spion darauf die Sprache eines Tests setzt. */
+export const getLanguage = (): string => moment.locale();
 
 export class TFile {
   constructor(public path: string) {}

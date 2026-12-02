@@ -8,7 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- Kit pins move to obsidian-kit 0.115.0 and code-kit 0.96.0. An embedded `.json` file is resolved by the kit's link resolver, the same way Obsidian resolves the link; the collapse state of the tree is saved through the kit's debounce. No visible change.
+- **Obsidian 1.15.1 or newer is now required.**
+- Kit pins move to obsidian-kit 0.116.0 and code-kit 0.97.0. An embedded `.json` file is resolved by the kit's link resolver, the same way Obsidian resolves the link; the collapse state of the tree is saved through the kit's debounce. No visible change.
+
+### Fixed
+
+- A broken entry in the saved endpoint list of the LLM repair is now dropped and counted in the notice about discarded settings, instead of disappearing silently.
 
 ## [1.25.1] — 2026-11-25
 

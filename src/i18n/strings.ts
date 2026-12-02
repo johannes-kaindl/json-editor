@@ -6,7 +6,8 @@ import { defineStrings } from "../vendor/kit/i18n";
 
 export const STRINGS = {
   en: {
-    "request.dropped": "{0} saved request setting(s) were invalid and were reset to the profile.",
+    "request.dropped":
+      "{0} saved setting(s) of the LLM repair were invalid and fell back to their defaults.",
     "set.groupRepair": "Repair with an LLM",
     "repair.button": "Repair",
     "repair.buttonTip": "Repair this JSON with an LLM — you confirm a diff first",
@@ -157,7 +158,7 @@ export const STRINGS = {
   },
   de: {
     "request.dropped":
-      "{0} gespeicherte Anfrage-Einstellung(en) waren ungültig und wurden auf den Profilwert zurückgesetzt.",
+      "{0} gespeicherte Einstellung(en) der LLM-Reparatur waren ungültig und stehen wieder auf der Vorgabe.",
     "set.groupRepair": "Reparatur per LLM",
     "repair.button": "Reparieren",
     "repair.buttonTip": "Dieses JSON per LLM reparieren — vorher bestätigst du einen Diff",

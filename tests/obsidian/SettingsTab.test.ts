@@ -6,17 +6,10 @@ import {
   isValidCompanionSuffix,
 } from "../../src/obsidian/SettingsTab";
 import type { RepairService } from "../../src/obsidian/repair-service";
+import { renderSettingDefinitions } from "../../src/vendor/kit-obsidian/settings_walker";
 
 const renderSettings = vi.fn();
 const hideSettings = vi.fn();
-const { removeRefreshHook } = vi.hoisted(() => ({ removeRefreshHook: vi.fn() }));
-
-// The kit's open-refresh hook only works while it stays installed (measured in Obsidian 1.14.5): the test pins WHEN it is removed.
-vi.mock("../../src/vendor/kit-obsidian/settings_walker", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../src/vendor/kit-obsidian/settings_walker")>()),
-  installTabRefreshOnOpen: vi.fn(() => removeRefreshHook),
-}));
-
 class FakePlugin extends Plugin {
   settings = { ...DEFAULT_SETTINGS };
   repairService = { llm: { renderSettings, hideSettings } } as unknown as RepairService;
@@ -33,7 +26,6 @@ describe("JsonEditorSettingsTab", () => {
   beforeEach(() => {
     renderSettings.mockClear();
     hideSettings.mockClear();
-    removeRefreshHook.mockClear();
     app = {} as App;
     plugin = new FakePlugin(app, {
       id: "x",
@@ -45,6 +37,11 @@ describe("JsonEditorSettingsTab", () => {
     });
     tab = new JsonEditorSettingsTab(app, plugin);
   });
+
+  /** Zeichnet die Deklaration so, wie Obsidian sie zeigt (der Host ruft `getSettingDefinitions()`). */
+  const zeichne = (): void => {
+    renderSettingDefinitions(tab.containerEl, tab.getSettingDefinitions(), tab, app);
+  };
 
   it("DEFAULT_SETTINGS provides reasonable defaults", () => {
     expect(DEFAULT_SETTINGS).toMatchObject({
@@ -61,8 +58,8 @@ describe("JsonEditorSettingsTab", () => {
     expect("timeoutSec" in DEFAULT_SETTINGS).toBe(false);
   });
 
-  it("display() renders the help row first, then the six editor rows plus the repair group (heading + the connection row)", () => {
-    tab.display();
+  it("renders the help row first, then the six editor rows plus the repair group (heading + the connection row)", () => {
+    zeichne();
     const rows = tab.containerEl.children;
     expect(rows.length).toBe(9);
     expect(rows[0]?.querySelector("button")?.textContent).toBe("Open documentation");
@@ -77,7 +74,7 @@ describe("JsonEditorSettingsTab", () => {
     expect(isValidCompanionSuffix("../x.json")).toBe(false);
   });
 
-  it("display() pre-fills current settings into controls", () => {
+  it("pre-fills current settings into controls", () => {
     plugin.settings = {
       ...DEFAULT_SETTINGS,
       defaultMode: "source",
@@ -87,13 +84,13 @@ describe("JsonEditorSettingsTab", () => {
       validateAgainstSchema: false,
       companionSchemaSuffix: ".json-schema",
     };
-    tab.display();
+    zeichne();
     const select = tab.containerEl.querySelector("select") as HTMLSelectElement;
     expect(select.value).toBe("source");
   });
 
   it("draws the whole connection through the kit, in its own host and the tab's language", () => {
-    tab.display();
+    zeichne();
     expect(renderSettings).toHaveBeenCalledTimes(1);
     const [host, strings] = renderSettings.mock.calls[0] as [HTMLElement, { lang: string }];
     expect(host).toBeInstanceOf(HTMLElement);
@@ -104,17 +101,5 @@ describe("JsonEditorSettingsTab", () => {
   it("hide() lets the connection drop the model lists of the tab", () => {
     tab.hide();
     expect(hideSettings).toHaveBeenCalledTimes(1);
-  });
-
-  it("hide() keeps the open-refresh hook: removed there, the tab would rebuild on its first opening only", () => {
-    tab.hide();
-    tab.hide();
-    expect(removeRefreshHook).not.toHaveBeenCalled();
-  });
-
-  it("uninstallRefresh() removes the hook, once, for the plugin's unload", () => {
-    tab.uninstallRefresh();
-    tab.uninstallRefresh();
-    expect(removeRefreshHook).toHaveBeenCalledTimes(1);
   });
 });

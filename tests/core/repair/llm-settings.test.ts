@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_LLM_SETTINGS, loadLlmSettings } from "../../../src/core/repair/settings";
+import { defaultLlmSettings, loadLlmSettings } from "../../../src/vendor/kit/llm-settings";
+
+const DEFAULTS = defaultLlmSettings();
 
 describe("loadLlmSettings", () => {
   it("ohne gespeicherte Daten: Defaults, ohne Referenz auf das Defaults-Objekt", () => {
     const { llm, dropped } = loadLlmSettings(null);
-    expect(llm.endpoints).toEqual(DEFAULT_LLM_SETTINGS.endpoints);
-    expect(llm.endpoints).not.toBe(DEFAULT_LLM_SETTINGS.endpoints);
+    expect(llm.endpoints).toEqual(DEFAULTS.endpoints);
+    expect(llm.endpoints).not.toBe(DEFAULTS.endpoints);
     expect(dropped).toEqual([]);
   });
   it("uebernimmt Endpunkte und Wahl, ein altes Zeitlimit liest niemand mehr", () => {
@@ -30,5 +32,12 @@ describe("loadLlmSettings", () => {
     const { llm, dropped } = loadLlmSettings({ request: { thinking: { structured: "bogus" } } });
     expect(dropped.length).toBeGreaterThan(0);
     expect(llm.request.thinking.structured).toBeUndefined();
+  });
+  it("zaehlt einen kaputten Endpunkt-Eintrag mit, statt ihn still zu verlieren", () => {
+    const { llm, dropped } = loadLlmSettings({
+      endpoints: [{ url: "http://a:1" }, 42],
+    });
+    expect(llm.endpoints.map((e) => e.url)).toEqual(["http://a:1"]);
+    expect(dropped).toEqual(["endpoints"]);
   });
 });

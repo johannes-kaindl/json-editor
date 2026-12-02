@@ -1,7 +1,6 @@
-import { Notice, Plugin, type WorkspaceLeaf, moment } from "obsidian";
+import { Notice, Plugin, type WorkspaceLeaf } from "obsidian";
 import "./i18n/strings";
 import { type CollapseStates, capStates, recordFileState } from "./core/collapse-state";
-import { loadLlmSettings } from "./core/repair/settings";
 import { renderJsonCodeblock } from "./obsidian/CodeblockProcessor";
 import { processJsonFileEmbeds } from "./obsidian/FileEmbedProcessor";
 import { JSON_VIEW_TYPE, JsonFileView } from "./obsidian/JsonFileView";
@@ -13,18 +12,10 @@ import {
 import { repairAtCursor, repairFromBlock, repairFromFile } from "./obsidian/repair-flow";
 import { RepairService } from "./obsidian/repair-service";
 import type { LlmConnection } from "./vendor/kit-obsidian/llm-connection";
-import { pickLang, setLang, t } from "./vendor/kit/i18n";
+import { initPluginLanguage } from "./vendor/kit-obsidian/plugin-language";
+import { t } from "./vendor/kit/i18n";
+import { loadLlmSettings } from "./vendor/kit/llm-settings";
 import { mergeSettings } from "./vendor/kit/settings";
-
-/** Obsidian setzt die Locale von `moment` aus der Oberflaechensprache; `getLanguage()` selbst
- *  gibt es erst ab 1.8.7 (minAppVersion liegt darunter). */
-function safeGetLanguage(): string | null {
-  try {
-    return moment.locale();
-  } catch {
-    return null;
-  }
-}
 
 export default class JsonEditorPlugin extends Plugin {
   settings: JsonEditorSettings = { ...DEFAULT_SETTINGS };
@@ -42,13 +33,8 @@ export default class JsonEditorPlugin extends Plugin {
     return this.repairService.llm;
   }
 
-  onunload(): void {
-    // The tab's open-refresh hook works only while installed, so it lives until here and not until `hide()`.
-    this.settingTab?.uninstallRefresh();
-  }
-
   async onload() {
-    setLang(pickLang(safeGetLanguage()));
+    initPluginLanguage();
     // One read, two consumers: mergeSettings only picks up known setting keys,
     // so the collapse state has to be pulled out of the same payload by hand.
     const stored = (await this.loadData()) as { collapseState?: CollapseStates } | null;

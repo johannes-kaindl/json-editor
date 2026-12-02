@@ -1,21 +1,9 @@
 import { type App, PluginSettingTab, type Setting, type SettingDefinitionItem } from "obsidian";
 import type { Plugin } from "obsidian";
-import { DEFAULT_LLM_SETTINGS, type LlmSettings } from "../core/repair/settings";
-import {
-  HELP_SETTING_TEXTS_DE,
-  HELP_SETTING_TEXTS_EN,
-  githubHelpUrls,
-  helpSettingDefinition,
-} from "../vendor/kit-obsidian/help-setting";
-import {
-  type SettingControlHost,
-  installTabRefreshOnOpen,
-  refreshSettingsTab,
-  renderSettingDefinitions,
-  settingBodyHost,
-} from "../vendor/kit-obsidian/settings_walker";
-import { getLang } from "../vendor/kit/i18n";
-import { t } from "../vendor/kit/i18n";
+import { helpSettingDefinitionFor } from "../vendor/kit-obsidian/help-setting";
+import { type SettingControlHost, settingBodyHost } from "../vendor/kit-obsidian/settings_walker";
+import { getLang, t } from "../vendor/kit/i18n";
+import { type LlmSettings, defaultLlmSettings } from "../vendor/kit/llm-settings";
 import type { RepairService } from "./repair-service";
 
 export interface JsonEditorSettings extends LlmSettings {
@@ -43,7 +31,7 @@ export const DEFAULT_SETTINGS: JsonEditorSettings = {
   autoCollapseDepth: 2,
   validateAgainstSchema: false,
   companionSchemaSuffix: ".schema.json",
-  ...DEFAULT_LLM_SETTINGS,
+  ...defaultLlmSettings(),
 };
 
 interface PluginWithSettings extends Plugin {
@@ -52,36 +40,20 @@ interface PluginWithSettings extends Plugin {
   repairService: RepairService;
 }
 
-/**
- * Settings are declared once, as data, and consumed twice: Obsidian >= 1.13 reads
- * `getSettingDefinitions()` directly (which is what makes them appear in settings
- * search), while older versions call `display()`, where the shared walker draws
- * the same declaration with the classic Setting API. One source, two paths — the
- * kit pattern lifted from nine independent copies across the plugin family.
- */
+/** Settings are declared once, as data: Obsidian draws `getSettingDefinitions()`, which is also what makes them appear in settings search.
+ *  Rows with their own rendering (`render`) run again every time the tab is shown, so "last request" is current without a refresh hook. */
 export class JsonEditorSettingsTab extends PluginSettingTab implements SettingControlHost {
-  private cleanupPrevious: () => void = () => {};
-  private removeRefreshHook: () => void = () => {};
-
   constructor(
     app: App,
     private settingsPlugin: PluginWithSettings,
   ) {
     super(app, settingsPlugin);
-    // „Letzte Anfrage" und Abweichungen sollen beim Oeffnen des Tabs aktuell sein.
-    this.removeRefreshHook = installTabRefreshOnOpen(this, () => {
-      this.renderImperative();
-    });
   }
 
   getSettingDefinitions(): SettingDefinitionItem[] {
     return [
-      // UI-STANDARD §8 „Hilfe-Zeile": als erstes Element, vor jeder Überschrift. Nur EN-Texte:
-      // dieser Tab ist englisch, die Zeile spricht die Sprache ihres Tabs.
-      helpSettingDefinition({
-        ...githubHelpUrls("json-editor"),
-        texts: getLang() === "de" ? HELP_SETTING_TEXTS_DE : HELP_SETTING_TEXTS_EN,
-      }),
+      // UI-STANDARD §8 „Hilfe-Zeile": als erstes Element, vor jeder Überschrift.
+      helpSettingDefinitionFor({ repo: "json-editor", lang: getLang() }),
       {
         name: t("set.defaultMode"),
         desc: t("set.defaultModeDesc"),
@@ -146,39 +118,9 @@ export class JsonEditorSettingsTab extends PluginSettingTab implements SettingCo
     });
   }
 
-  /** Nur ueber `getSettingDefinitions()` gezeichnet: Obsidian >= 1.13 direkt, darunter ueber
-   *  den Walker (`display()`), der die Deklaration mit der klassischen Setting-API nachzeichnet. */
-  display(): void {
-    this.renderImperative();
-  }
-
   hide(): void {
     this.settingsPlugin.repairService.llm.hideSettings();
-    // The open-refresh hook stays installed: it only works while it is (kit 0.70.0, measured in Obsidian 1.14.5); removed here, the tab
-    // would rebuild on its first opening and never again. The plugin removes it on unload.
-  }
-
-  /** Removes the open-refresh hook. Called from the plugin's `onunload`, once; a second call does nothing. */
-  uninstallRefresh(): void {
-    this.removeRefreshHook();
-    this.removeRefreshHook = () => {};
-  }
-
-  private refreshUi(): void {
-    refreshSettingsTab(this, () => {
-      this.renderImperative();
-    });
-  }
-
-  private renderImperative(): void {
-    this.cleanupPrevious();
-    this.containerEl.replaceChildren();
-    this.cleanupPrevious = renderSettingDefinitions(
-      this.containerEl,
-      this.getSettingDefinitions(),
-      this,
-      this.app,
-    );
+    super.hide();
   }
 
   getControlValue(key: string): unknown {

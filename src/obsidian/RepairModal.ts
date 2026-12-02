@@ -9,6 +9,7 @@ import {
 } from "../vendor/kit-obsidian/llm-connection-strings";
 import { renderRedline } from "../vendor/kit-obsidian/redline";
 import { getLang, t } from "../vendor/kit/i18n";
+import { createRunSlot } from "../vendor/kit/run-slot";
 import { diffWords, wordDiffSegments } from "../vendor/kit/word-diff";
 
 export type ApplyResult = "ok" | "stale" | "no-file";
@@ -30,12 +31,11 @@ export interface RepairModalOptions {
  *  darueber gelegt. Anwenden ist erst frei, wenn die Antwort mit demselben Parser gueltig ist —
  *  ein Fehlschlag zeigt seinen Grund statt eines Anwenden-Knopfs. */
 export class RepairModal extends Modal {
-  private ctrl: AbortController | null = null;
+  private readonly runs = createRunSlot();
   private proposal: string | null = null;
   private bodyEl!: HTMLElement;
   private applyBtn!: ButtonComponent;
   private retryBtn!: ButtonComponent;
-  private closing = false;
 
   constructor(
     app: App,
@@ -69,8 +69,7 @@ export class RepairModal extends Modal {
   }
 
   onClose(): void {
-    this.closing = true;
-    this.ctrl?.abort();
+    this.runs.abort();
     this.contentEl.empty();
   }
 
@@ -81,15 +80,16 @@ export class RepairModal extends Modal {
   }
 
   private async attempt(): Promise<void> {
-    this.ctrl?.abort();
-    const ctrl = new AbortController();
-    this.ctrl = ctrl;
+    const run = this.runs.begin({ supersede: true });
+    if (run === null) return;
     this.proposal = null;
     this.applyBtn.setDisabled(true);
     this.retryBtn.setDisabled(true);
     this.status(t("repair.working"), "working");
-    const out = await this.opts.run(ctrl.signal);
-    if (this.closing || ctrl.signal.aborted) return;
+    const out = await this.opts.run(run.signal);
+    // Geschlossen oder durch „Neu versuchen“ abgeloest: das Ergebnis gehoert niemandem mehr.
+    if (!run.isCurrent()) return;
+    run.finish();
     this.retryBtn.setDisabled(false);
     if (!out.ok) {
       this.status(this.errorText(out), "error");

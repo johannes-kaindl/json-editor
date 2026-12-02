@@ -8,7 +8,7 @@ Renders `` ```json `` and `` ```jsonc `` code blocks inside Markdown notes as co
 
 *Auch auf Deutsch verfügbar: [`README.de.md`](https://github.com/johannes-kaindl/json-editor/blob/main/README.de.md).*
 
-**Target platform:** Obsidian 1.11.4+ on desktop and mobile. No external services of its own, no remote resources, no telemetry. The optional LLM repair talks only to the endpoint you configure.
+**Target platform:** Obsidian 1.15.1+ on desktop and mobile. No external services of its own, no remote resources, no telemetry. The optional LLM repair talks only to the endpoint you configure.
 
 <img src="https://raw.githubusercontent.com/johannes-kaindl/json-editor/main/docs/images/hero.png" width="820" alt="A .json file open in Obsidian in tree mode: the file list on the left, and on the right a toolbar with breadcrumb, search field and Tree/Source pills above a colour-coded, collapsible tree of the file.">
 
@@ -88,7 +88,7 @@ Everything stays inside your vault. The plugin uses Obsidian's own CSS variables
 
 | | |
 |---|---|
-| **Obsidian** | 1.11.4 or newer (`minAppVersion`) — API keys for the LLM repair are stored in Obsidian's keychain (`app.secretStorage`), added in 1.11.4. |
+| **Obsidian** | 1.15.1 or newer (`minAppVersion`). API keys for the LLM repair are stored in Obsidian's keychain (`app.secretStorage`). |
 | **Platform** | Desktop and mobile. Not desktop-only; the tree has a dedicated touch interaction model (long-press menu instead of hover buttons, `Alt`+arrow reorder). |
 | **Dependencies** | None to install. The two runtime libraries (`@cfworker/json-schema`, `jsonc-parser`) are bundled into `main.js`. |
 | **Network** | None on its own: no telemetry, no remote resources, no schema fetching over the network — everything resolves inside the vault. The one exception is the optional [LLM repair](#repair-with-an-llm): when you press *Repair*, the broken block (of a long one, the lines around the error) goes to the endpoint you configured — your own machine for a local server, Anthropic if you choose Claude, otherwise the provider you entered. |

@@ -1,6 +1,5 @@
-// Obsidian >= 1.13 reads getSettingDefinitions() to make settings searchable;
-// older versions call display(). Both must describe the SAME six settings, which
-// is why the definitions are the single source and display() just walks them.
+// Obsidian reads getSettingDefinitions() to draw the tab and to make settings searchable;
+// the definitions are the single source.
 
 import { type App, Plugin } from "obsidian";
 import { beforeEach, describe, expect, it, vi } from "vitest";

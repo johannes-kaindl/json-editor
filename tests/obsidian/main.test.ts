@@ -177,16 +177,3 @@ describe("JsonEditorPlugin.onload (blocker 1.6)", () => {
     expect(toggle?.name).toBe("Toggle tree/source view");
   });
 });
-
-describe("JsonEditorPlugin.onunload", () => {
-  it("removes the open-refresh hook of the settings tab", async () => {
-    const plugin = new JsonEditorPlugin(appStub(), MANIFEST);
-    await plugin.onload();
-    const tab = mock(plugin).settingTabs[0] as unknown as { uninstallRefresh: () => void };
-    const spy = vi.spyOn(tab, "uninstallRefresh");
-
-    plugin.onunload();
-
-    expect(spy).toHaveBeenCalledTimes(1);
-  });
-});
