@@ -33,6 +33,8 @@ function deps(data: { text: string }, leaves: unknown[] = []) {
   const app = {
     workspace: { getLeavesOfType: () => leaves.map((view) => ({ view })) },
     vault: {
+      getFileByPath: (p: string) => (p === "n.md" ? file : null),
+      // der Kit-Schreiber (write-ports) fragt noch so
       getAbstractFileByPath: (p: string) => (p === "n.md" ? file : null),
       read: async () => data.text,
       process: async (_f: TFile, fn: (d: string) => string) => {

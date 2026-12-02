@@ -1,4 +1,4 @@
-import { type App, type Editor, type MarkdownPostProcessorContext, Notice, TFile } from "obsidian";
+import { type App, type Editor, type MarkdownPostProcessorContext, Notice } from "obsidian";
 import { jsoncParse } from "../core/jsonc";
 import { parse } from "../core/parse";
 import { type FenceLang, findFenceAt, spliceFence } from "../core/repair/fence";
@@ -64,8 +64,8 @@ export function repairFromBlock(
 ): void {
   const { source, errorMessage, lang, el, ctx } = block;
   open(deps, source, errorMessage, lang, async (text) => {
-    const file = deps.app.vault.getAbstractFileByPath(ctx.sourcePath);
-    if (!(file instanceof TFile)) return "no-file";
+    const file = deps.app.vault.getFileByPath(ctx.sourcePath);
+    if (file === null) return "no-file";
     const info = ctx.getSectionInfo(el);
     if (info === null) return "stale";
     // Der Kit-Schreiber prueft Zaun-Sprache und Rumpf an der Stelle, schreibt ueber den offenen Editor

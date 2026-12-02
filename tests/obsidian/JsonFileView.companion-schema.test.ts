@@ -11,7 +11,7 @@ import { DEFAULT_SETTINGS } from "../../src/obsidian/SettingsTab";
 const VALIDATING = { ...DEFAULT_SETTINGS, validateAgainstSchema: true };
 
 interface FakeVault {
-  getAbstractFileByPath: (p: string) => unknown;
+  getFileByPath: (p: string) => unknown;
   cachedRead: (f: TFile) => Promise<string>;
 }
 const leafWith = (vault: FakeVault): WorkspaceLeaf =>
@@ -34,7 +34,7 @@ describe("JsonFileView companion-schema autoload", () => {
   it("does NOT read a sibling schema when validateAgainstSchema is off (consent gate)", async () => {
     const spy = vi.fn((p: string) => new (TFile as unknown as new (path: string) => TFile)(p));
     const v = new JsonFileView(
-      leafWith({ getAbstractFileByPath: spy, cachedRead: () => Promise.resolve("{}") }),
+      leafWith({ getFileByPath: spy, cachedRead: () => Promise.resolve("{}") }),
       {
         ...DEFAULT_SETTINGS,
         validateAgainstSchema: false,
@@ -51,7 +51,7 @@ describe("JsonFileView companion-schema autoload", () => {
     const spy = vi.fn((p: string) => new (TFile as unknown as new (path: string) => TFile)(p));
     const v = new JsonFileView(
       leafWith({
-        getAbstractFileByPath: spy,
+        getFileByPath: spy,
         cachedRead: () => Promise.resolve('{"type":"object"}'),
       }),
       VALIDATING,
@@ -67,7 +67,7 @@ describe("JsonFileView companion-schema autoload", () => {
     const spy = vi.fn((p: string) => new (TFile as unknown as new (path: string) => TFile)(p));
     const v = new JsonFileView(
       leafWith({
-        getAbstractFileByPath: spy,
+        getFileByPath: spy,
         cachedRead: () => Promise.resolve('{"type":"object"}'),
       }),
       VALIDATING,
@@ -82,8 +82,7 @@ describe("JsonFileView companion-schema autoload", () => {
   it("does not apply a schema loaded for a previous file after a fast switch", async () => {
     const reads: Array<{ path: string; resolve: (t: string) => void }> = [];
     const vault: FakeVault = {
-      getAbstractFileByPath: (p: string) =>
-        new (TFile as unknown as new (path: string) => TFile)(p),
+      getFileByPath: (p: string) => new (TFile as unknown as new (path: string) => TFile)(p),
       cachedRead: (f: TFile) =>
         new Promise<string>((resolve) => {
           reads.push({ path: f.path, resolve });

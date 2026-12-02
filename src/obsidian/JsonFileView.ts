@@ -3,7 +3,6 @@ import {
   Notice,
   Platform,
   Scope,
-  TFile,
   TextFileView,
   type WorkspaceLeaf,
   normalizePath,
@@ -447,8 +446,8 @@ export class JsonFileView extends TextFileView {
     const schemaPath = normalizePath(
       path.slice(0, -".json".length) + this.settings.companionSchemaSuffix,
     );
-    const sibling = this.app.vault.getAbstractFileByPath(schemaPath);
-    if (sibling instanceof TFile) {
+    const sibling = this.app.vault.getFileByPath(schemaPath);
+    if (sibling !== null) {
       const generation = this.fileGeneration;
       try {
         const schemaText = await this.app.vault.cachedRead(sibling);
