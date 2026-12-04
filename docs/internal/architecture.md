@@ -7,6 +7,7 @@ Layout of `json-editor`. Never loads on its own; the core of `AGENTS.md` points 
 ```
 src/
 ├── core/                       pure TS, no Obsidian imports (vitest tests directly)
+│   ├── document.ts             what view and command line decide the same way: parser per extension, read-only rule for numbers, value lookup, one value edit
 │   ├── schema.ts               compileSchema(text) → @cfworker/json-schema-wrapped CompiledSchema; validate(value) → PathError[] (JsonPath, not Pointer)
 │   ├── draft07-meta-schema.ts  canonical draft-07 meta-schema, embedded to detect malformed companion schemas
 │   ├── types.ts                JsonValue, JsonPath, ParseResult, RenderOptions, SerializeOptions, SearchOptions, SearchResult
@@ -26,6 +27,7 @@ src/
 │   └── repair/                 LLM repair of broken code blocks: fence, prompt, client, settings, window (first parser error and its spot), windowed (the ladder: windows above 200 lines, then the whole document) (see .claude/rules/reparatur-llm.md)
 ├── obsidian/                   adapter layer, imports core/ + the Obsidian API
 │   ├── JsonFileView.ts         extends TextFileView; owns mode toggle, toolbar, unified History<string>, applyMutation, undo/redo, banners, setSchema, companion schema
+│   ├── cli.ts                  actions at the Obsidian command line (check, search, paths, set-value) and the status state
 │   ├── TreeView.ts             wraps core/render + inline edit/rename + copy buttons + scrollToPath + applyFilter + roving-tabindex keyboard nav + RowActions + AddAffordance + drag-handle + drop handling + TypeMenu wiring + setValidationErrors
 │   ├── SourceView.ts           CodeMirror 6 wrapper with @codemirror/lang-json; no local history() — the unified stack lives in JsonFileView
 │   ├── SearchBar.ts            input + clear + match-count component

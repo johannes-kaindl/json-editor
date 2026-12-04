@@ -1,3 +1,4 @@
+import { canHoldInTree, valueAtStrict } from "../core/document";
 import { type JsonType, computeInsertionIndex, editValue, jsonTypeOf } from "../core/edit";
 import { CoreError } from "../core/errors";
 import { parsePathStr, pathToString } from "../core/path";
@@ -997,7 +998,7 @@ export class TreeView {
         // Reject integers JS can't hold exactly rather than silently
         // truncating (e.g. 9007199254740993 -> ...992). Source mode handles
         // big integers losslessly.
-        if (Number.isInteger(n) && !Number.isSafeInteger(n)) {
+        if (!canHoldInTree(n)) {
           this.opts.onError?.(
             new CoreError(
               "numberTooLarge",
@@ -1044,24 +1045,6 @@ function locateChildForSegment(parent: HTMLElement, segment: string | number): H
     return null;
   }
   return rows[segment] ?? null;
-}
-
-/** The value at `path`, or undefined when any step is missing. */
-function valueAtStrict(root: JsonValue, path: JsonPath): JsonValue | undefined {
-  let cur: JsonValue | undefined = root;
-  for (const seg of path) {
-    if (Array.isArray(cur) && typeof seg === "number") cur = cur[seg];
-    else if (
-      cur !== null &&
-      typeof cur === "object" &&
-      !Array.isArray(cur) &&
-      typeof seg === "string"
-    ) {
-      cur = Object.hasOwn(cur, seg) ? cur[seg] : undefined;
-    } else return undefined;
-    if (cur === undefined) return undefined;
-  }
-  return cur;
 }
 
 function isContainer(v: JsonValue | undefined): boolean {

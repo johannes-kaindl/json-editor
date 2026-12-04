@@ -62,7 +62,8 @@
         "user-regex",
         "word-diff",
         "debounce",
-        "regexp-escape"
+        "regexp-escape",
+        { "name": "cli-contract", "ref": "0.103.0" }
       ]
     },
     {
@@ -115,7 +116,8 @@
         "resolve-link",
         "llm-ask",
         "plugin-language",
-        "plugin-settings"
+        "plugin-settings",
+        { "name": "cli-actions", "ref": "0.121.0" }
       ],
       "rewrite": [
         ["../pure/", "../kit/"],
@@ -127,7 +129,7 @@
       "dir": "tests/vendor/kit",
       "source": "obsidian-kit",
       "from": "src/testing",
-      "modules": ["kit-css", "linear-probe"]
+      "modules": ["kit-css", "linear-probe", { "name": "obsidian-mock", "ref": "0.121.0" }]
     }
   ]
 }

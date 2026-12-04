@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **Commands at the Obsidian command line** (`json-editor:status`, `check`, `search`, `paths`, `set-value`). `check`, `search` and `paths` read one `.json` or `.jsonc` file; `set-value` changes one text, number or true/false value, keeps its type as the value editor of the tree does, and has a dry run. See "Command line" in the README.
+
+### Changed
+
+- Kit pins for the command line: obsidian-kit `cli-actions` and the test mock at 0.121.0, code-kit `cli-contract` at 0.103.0. The tree and the command line share the choice of parser, the read-only rule for numbers that would change, and the value edit (`core/document.ts`).
+
 ## [1.26.0] — 2026-12-02
 
 ### Changed

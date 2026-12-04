@@ -9,8 +9,10 @@ import {
   type JsonEditorSettings,
   JsonEditorSettingsTab,
 } from "./obsidian/SettingsTab";
+import { cliState, jsonCliActions } from "./obsidian/cli";
 import { repairAtCursor, repairFromBlock, repairFromFile } from "./obsidian/repair-flow";
 import { RepairService } from "./obsidian/repair-service";
+import { registerCliActions } from "./vendor/kit-obsidian/cli-actions";
 import type { LlmConnection } from "./vendor/kit-obsidian/llm-connection";
 import { initPluginLanguage } from "./vendor/kit-obsidian/plugin-language";
 import { t } from "./vendor/kit/i18n";
@@ -21,6 +23,7 @@ export default class JsonEditorPlugin extends Plugin {
   settings: JsonEditorSettings = { ...DEFAULT_SETTINGS };
   private collapseStates: CollapseStates = {};
   private settingTab: JsonEditorSettingsTab | null = null;
+  private readonly extensions = { json: false, jsonc: false };
   readonly repairService = new RepairService(
     this.app,
     this.manifest.id,
@@ -193,12 +196,27 @@ export default class JsonEditorPlugin extends Plugin {
       },
     });
 
+    // The commands at the Obsidian CLI (`json-editor:status` and the actions of `obsidian/cli.ts`); nothing on an app without the API.
+    registerCliActions(
+      this,
+      jsonCliActions(() => this.settings),
+      {
+        state: () =>
+          cliState(this.settings, {
+            extensions: this.extensions,
+            collapseStatesStored: Object.keys(this.collapseStates).length,
+            viewOpen: this.app.workspace.getLeavesOfType(JSON_VIEW_TYPE).length > 0,
+          }),
+      },
+    );
+
     // Claim the .json file extension LAST and guard it: registerExtensions
     // throws hard if another plugin already handles .json. An uncaught throw
     // would abort onload and take down everything registered above, so we
     // degrade gracefully — the view + code-block rendering keep working.
     try {
       this.registerExtensions(["json"], JSON_VIEW_TYPE);
+      this.extensions.json = true;
     } catch {
       new Notice(t("main.extTaken", ".json"));
     }
@@ -206,6 +224,7 @@ export default class JsonEditorPlugin extends Plugin {
     // (and vice versa) — each extension degrades independently.
     try {
       this.registerExtensions(["jsonc"], JSON_VIEW_TYPE);
+      this.extensions.jsonc = true;
     } catch {
       new Notice(t("main.extTaken", ".jsonc"));
     }

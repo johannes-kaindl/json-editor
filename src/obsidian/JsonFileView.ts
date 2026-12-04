@@ -9,12 +9,17 @@ import {
   setIcon,
 } from "obsidian";
 import {
+  type JsonDocument,
+  editDocumentValue,
+  losesNumbers,
+  parseDocument,
+} from "../core/document";
+import {
   type JsonType,
   addArrayItem,
   addObjectKey,
   changeType,
   deleteAt,
-  editValue,
   jsonTypeOf,
   moveArrayItem,
   moveObjectKey,
@@ -25,20 +30,17 @@ import {
   jsoncAddKey,
   jsoncChangeType,
   jsoncDelete,
-  jsoncEditValue,
   jsoncMoveArrayItem,
   jsoncMoveObjectKey,
   jsoncParse,
   jsoncRenameKey,
 } from "../core/jsonc";
-import { parse } from "../core/parse";
 import { parsePathStr, pathToString } from "../core/path";
 import { collectPaths } from "../core/paths";
 import { exceedsRenderBudget } from "../core/render-budget";
-import { hasNumberRoundtripLoss } from "../core/roundtrip";
 import { type CompiledSchema, type PathError, compileSchema } from "../core/schema";
 import { serialize } from "../core/serialize";
-import type { JsonPath, JsonValue } from "../core/types";
+import type { JsonPath, JsonValue, ParseResult } from "../core/types";
 import { debounced } from "../vendor/kit/debounce";
 import { History } from "../vendor/kit/history";
 import { t } from "../vendor/kit/i18n";
@@ -241,8 +243,12 @@ export class JsonFileView extends TextFileView {
    * succeeded. Shared by setViewData and the source-mode undo/redo path (2.2).
    */
   /** Parse `this.data` with the extension-appropriate parser (.jsonc tolerates comments). */
-  private parseData(): ReturnType<typeof parse> {
-    return this.isJsonc ? jsoncParse(this.data) : parse(this.data);
+  private parseData(): ParseResult {
+    return parseDocument(this.document());
+  }
+
+  private document(): JsonDocument {
+    return { text: this.data, jsonc: this.isJsonc };
   }
 
   private recomputeFromData(): boolean {
@@ -269,7 +275,7 @@ export class JsonFileView extends TextFileView {
    * rewrite the untouched numbers; source mode stays editable.
    */
   private updateLossyState(): void {
-    this.lossyRoundtrip = this.currentValue !== null && hasNumberRoundtripLoss(this.data);
+    this.lossyRoundtrip = losesNumbers(this.document(), this.currentValue);
     if (this.lossyRoundtrip) {
       this.lossBanner.show(t("loss.msg"));
     } else {
@@ -755,8 +761,10 @@ export class JsonFileView extends TextFileView {
 
   private handleValueEdit(path: JsonPath, newVal: JsonValue): void {
     try {
-      if (this.isJsonc) this.commitJsonc(jsoncEditValue(this.data, path, newVal));
-      else this.applyMutation(editValue(this.currentValue, path, newVal), "Edit value");
+      const doc = this.document();
+      const next = editDocumentValue(doc, this.currentValue, path, newVal, this.settings.indent);
+      if (doc.jsonc && next.text === doc.text) return;
+      this.commitSource(next.text, next.value);
     } catch (e) {
       new Notice(errorText(e));
     }
