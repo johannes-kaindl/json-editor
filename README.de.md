@@ -147,6 +147,29 @@ npm run build
 
 ---
 
+## Befehlszeile
+
+Das Plugin meldet Befehle an der Kommandozeile von Obsidian an (in den allgemeinen Einstellungen von Obsidian einschalten). Die Befehle brauchen Obsidian ab 1.12.2, das Plugin ohnehin 1.15.1. Sie arbeiten gegen die laufende Desktop-App und antworten auf Englisch. In einem Vault, der nicht der Standard-Vault ist, erreicht sie nur `vault=<name>` an **erster** Stelle; ohne antwortet die Kommandozeile `Error: Command … not found`. Der Exit-Code der Kommandozeile ist auch bei Fehlern 0 und stderr bleibt leer: `ok` in der Antwort mit `format=json` lesen oder über `obsidian-shell run` aufrufen, das daraus Exit 20 macht.
+
+| Befehl | Parameter | Wirkung |
+|---|---|---|
+| `json-editor:status` | | Befehle, Einstellungen, ob das Plugin `.json` und `.jsonc` hält, Zahl der eingetragenen Reparatur-Endpunkte (keine Adresse, kein Schlüssel) |
+| `json-editor:check` | `path=` oder `file=` | Liest: ob die Datei parst (sonst Zeile und Spalte), leer ist, Zahlen beim Neuschreiben ändern würde, zu groß für den Baum ist |
+| `json-editor:search` | `path=` oder `file=`, `query=`, `limit=` (50, höchstens 1000) | Liest: Pfade, deren Schlüssel oder Wert passt; Werte werden nicht ausgegeben |
+| `json-editor:paths` | `path=` oder `file=`, `limit=` (100, höchstens 5000) | Liest: die Pfade der Datei in Dokumentreihenfolge |
+| `json-editor:set-value` | `path=` oder `file=`, `at=`, `value=`, `dry-run` | Schreibt: einen Text-, Zahlen- oder Wahrheitswert, mit demselben Typ wie bisher |
+
+```text
+$ obsidian vault=<vault> json-editor:search path=data/garden.json query=ro
+2 matches for "ro" in data/garden.json.
+name
+tags[1]
+```
+
+`value=` ist JSON-Text (`'value="Rose"'`). `set-value` tut nur, was der Wert-Editor des Baums tut: Eine `.jsonc`-Datei ändert sich nur an der Stelle, eine `.json`-Datei wird mit der Einrückung der Einstellungen neu geschrieben. Dateien, die nicht parsen oder deren Zahlen sich ändern würden, werden abgelehnt. Typwechsel, Hinzufügen, Umbenennen, Verschieben, Löschen und die LLM-Reparatur bleiben in der App.
+
+---
+
 ## Konfiguration
 
 | Einstellung | Standard | Wirkung |

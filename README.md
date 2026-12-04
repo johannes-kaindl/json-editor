@@ -163,6 +163,49 @@ Hover and drag-and-drop don't exist on touch, so the row actions are consolidate
 
 ---
 
+## Command line
+
+The plugin adds commands to Obsidian's command line interface (switch it on in Obsidian's general settings). The commands need Obsidian 1.12.2 or newer, and this plugin needs 1.15.1 anyway. They work against the running desktop app and answer in English. In a vault that is not the default vault they are reached only with `vault=<name>` as the **first** argument; without it the command line answers `Error: Command … not found`. The exit code of the command line is 0 even for an error and nothing goes to stderr: read `ok` in the `format=json` answer, or call through `obsidian-shell run`, which turns an error into exit code 20.
+
+| Command | Parameters | What it does |
+|---|---|---|
+| `json-editor:status` | | Lists the commands, the settings, whether the plugin holds `.json` and `.jsonc`, and how many repair endpoints are listed (no address, no key) |
+| `json-editor:check` | `path=` or `file=` | Reads: whether the file parses (with line and column if not), whether it is empty, whether its numbers would change on rewriting, whether it is too large for the tree |
+| `json-editor:search` | `path=` or `file=`, `query=`, `limit=` (50, at most 1000) | Reads: the paths whose key or value matches; values are not listed |
+| `json-editor:paths` | `path=` or `file=`, `limit=` (100, at most 5000) | Reads: the paths in the file, in document order |
+| `json-editor:set-value` | `path=` or `file=`, `at=`, `value=`, `dry-run` | Writes: one text, number or true/false value |
+
+`path=` is an exact path from the vault root, `file=` is resolved like a wikilink (with the extension, such as `file=notes.jsonc`). Every command except `status` takes one `.json` or `.jsonc` file. `at=` is a path inside the file as `paths` and `search` write it (`name`, `tags[0]`, `["a key"]`). `value=` is JSON text, so a text needs its double quotes inside the shell quotes. Do not pass secrets on a command line; shells keep a history.
+
+```text
+$ obsidian vault=<vault> json-editor:search path=data/garden.json query=ro
+2 matches for "ro" in data/garden.json.
+name
+tags[1]
+
+$ obsidian vault=<vault> json-editor:check path=data/broken.json
+data/broken.json is not valid JSON (line 1, column 12: Unexpected token 'P').
+```
+
+`set-value` does what the value editor of the tree does and no more: it replaces a text, number or true/false value with one of the same type. A dry run writes nothing (answers shortened to the fields that carry the result):
+
+```text
+$ obsidian vault=<vault> json-editor:set-value path=data/notes.jsonc at=title 'value="Red tulip, early"' dry-run format=json
+{"ok":true,"effect":"none","dry_run":true,"planned":{"effect":"changed","paths":["data/notes.jsonc"]},"data":{"at":"title","type":"string", …}, …}
+
+$ obsidian vault=<vault> json-editor:set-value path=data/notes.jsonc at=title 'value="Red tulip, early"' format=json
+{"ok":true,"effect":"changed","paths":["data/notes.jsonc"],"data":{"at":"title","type":"string", …}, …}
+
+$ obsidian vault=<vault> json-editor:set-value path=data/ids.json at=label 'value="b"' format=json
+{"ok":false,"error":{"code":"refused","message":"data/ids.json holds numbers that would change on rewriting, so the tree shows it read-only","hint":"Edit it in Source mode in the app."}, …}
+```
+
+- **What is written:** a `.jsonc` file changes only at that value, comments stay. A `.json` file is written again with the indentation of the settings, exactly as after an edit in the tree. A command line edit is not on the undo stack of an open view.
+- **What is refused:** a file that does not parse, a file whose numbers would change on rewriting, a `null`, object or list at `at=`, and a value of another type. Changing types, adding, renaming, moving and deleting entries, and the LLM repair stay in the app.
+- **What an answer contains:** `search` and `paths` list keys as part of the paths, and the parser position of `check` can name the one character it stopped at. `set-value` does not repeat the old value.
+
+---
+
 ## Configuration
 
 | Setting | Default | Effect |
