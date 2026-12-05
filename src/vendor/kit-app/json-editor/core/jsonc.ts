@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.128.0, src/apps/json-editor/core/jsonc.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.132.0, src/apps/json-editor/core/jsonc.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Comment- and format-preserving JSONC edit engine, wrapping Microsoft's
 // jsonc-parser. Pure module (no Obsidian imports) — mirrors edit.ts's ops but
 // operates on the SOURCE TEXT so `//`, `/* */` comments and formatting survive
@@ -15,25 +15,21 @@ import {
   parseTree,
   printParseErrorCode,
 } from "jsonc-parser";
+import { detectJsonIndent } from "../../../kit/json-indent";
 import type { JsonType } from "./edit";
 import { offsetToLineCol } from "./parse";
 import type { JsonPath, JsonValue, ParseResult } from "./types";
 
 const PARSE_OPTS = { allowTrailingComma: true, disallowComments: false } as const;
 
-/** Detect the source's indent width (spaces) from the first indented line; fallback 2. */
-export function detectIndent(src: string): number {
-  const m = /\n([ \t]+)\S/.exec(src);
-  if (!m) return 2;
-  const ws = m[1];
-  if (ws!.includes("\t")) return 2; // tab-indented files keep the space-based formatter default
-  return ws!.length;
-}
-
+/** Formatter options that keep the layout of `src` (indent by code-kit `detectJsonIndent`; a one-line source gets two spaces).
+ *  `tabSize` also measures the level of existing lines, so a tab-indented file keeps it at 2. */
 function fmt(src: string): FormattingOptions {
+  const indent = detectJsonIndent(src);
+  const tabs = indent.includes("\t");
   return {
-    insertSpaces: true,
-    tabSize: detectIndent(src),
+    insertSpaces: !tabs,
+    tabSize: tabs ? 2 : indent.length || 2,
     eol: src.includes("\r\n") ? "\r\n" : "\n",
   };
 }

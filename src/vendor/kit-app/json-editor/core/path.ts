@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.128.0, src/apps/json-editor/core/path.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.132.0, src/apps/json-editor/core/path.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { JsonPath } from "./types";
 
 const IDENTIFIER_RE = /^[A-Za-z_$][A-Za-z0-9_$]*$/;

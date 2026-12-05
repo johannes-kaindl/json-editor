@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.128.0, src/apps/json-editor/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.132.0, src/apps/json-editor/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, type Plugin, type WorkspaceLeaf } from "obsidian";
 import { registerCliActions } from "../../../kit-obsidian/cli-actions";
 import { t } from "../../../kit/i18n";
@@ -102,8 +102,8 @@ export class JsonEditorApp {
     plugin.addCommand({
       id: "repair-codeblock",
       name: t("cmd.repairCodeblock"),
-      editorCallback: (editor) => {
-        repairAtCursor(deps, editor);
+      editorCallback: (editor, ctx) => {
+        repairAtCursor(deps, editor, ctx);
       },
     });
 

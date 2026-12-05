@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.128.0"
+      "ref": "0.132.0"
     },
     "code-kit": {
-      "ref": "0.106.1"
+      "ref": "0.112.0"
     }
   },
   "targets": [
@@ -45,6 +45,7 @@
         "i18n",
         "is-record",
         "json-error-position",
+        "json-roundtrip",
         "llm-answer",
         "model-choice",
         "model-context",
@@ -56,6 +57,10 @@
         "secrets",
         "settings",
         "sse",
+        "text-clip",
+        "reorder",
+        "json-indent",
+        "fence-body",
         "text-window",
         "think-splitter",
         "timeout",
@@ -158,7 +163,6 @@
         "paths",
         "render",
         "render-budget",
-        "roundtrip",
         "schema",
         "search",
         "serialize",

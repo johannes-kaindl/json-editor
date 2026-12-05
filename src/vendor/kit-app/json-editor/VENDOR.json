@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.128.0",
-  "sha": "3f19ab3",
-  "vendored": "css.ts, index.ts, strings.ts, collapse-state.ts, document.ts, draft07-meta-schema.ts, edit.ts, errors.ts, jsonc.ts, parse.ts, path.ts, paths.ts, render.ts, render-budget.ts, roundtrip.ts, schema.ts, search.ts, serialize.ts, type-labels.ts, types.ts, client.ts, fence.ts, prompt.ts, window.ts, windowed.ts, AddAffordance.ts, Breadcrumb.ts, CodeblockProcessor.ts, CopyButton.ts, FileEmbedProcessor.ts, GoToPathModal.ts, JsonFileView.ts, LargeFileBanner.ts, LossBanner.ts, RepairModal.ts, RowActions.ts, RowMenu.ts, SchemaBanner.ts, SearchBar.ts, SettingsTab.ts, SourceView.ts, Tooltip.ts, TreeView.ts, TypeMenu.ts, app.ts, cli.ts, clipboard.ts, dom.ts, error-text.ts, repair-flow.ts, repair-service.ts",
+  "version": "0.132.0",
+  "sha": "288d5b3",
+  "vendored": "css.ts, index.ts, strings.ts, collapse-state.ts, document.ts, draft07-meta-schema.ts, edit.ts, errors.ts, jsonc.ts, parse.ts, path.ts, paths.ts, render.ts, render-budget.ts, schema.ts, search.ts, serialize.ts, type-labels.ts, types.ts, client.ts, fence.ts, prompt.ts, window.ts, windowed.ts, AddAffordance.ts, Breadcrumb.ts, CodeblockProcessor.ts, CopyButton.ts, FileEmbedProcessor.ts, GoToPathModal.ts, JsonFileView.ts, LargeFileBanner.ts, LossBanner.ts, RepairModal.ts, RowActions.ts, RowMenu.ts, SchemaBanner.ts, SearchBar.ts, SettingsTab.ts, SourceView.ts, Tooltip.ts, TreeView.ts, TypeMenu.ts, app.ts, cli.ts, clipboard.ts, dom.ts, error-text.ts, repair-flow.ts, repair-service.ts",
   "license": "AGPL-3.0-or-later"
 }

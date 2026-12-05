@@ -1,8 +1,7 @@
-// vendored from obsidian-kit@0.128.0, src/apps/json-editor/core/repair/fence.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-/** Zaun-Suche und Ersetzen im Notiztext — obsidian-frei. Der Reparatur-Ablauf ersetzt nur den
- *  INHALT eines Codeblocks, nie die Notiz: dafuer braucht er die Zeilen des Blocks (wie
- *  `ctx.getSectionInfo` sie liefert: `lineStart`/`lineEnd` sind die Zaun-Zeilen selbst) und
- *  einen Beleg, dass der Text dort noch der ist, den das Modell gesehen hat. */
+// vendored from obsidian-kit@0.132.0, src/apps/json-editor/core/repair/fence.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+/** Zaun-Suche im Notiztext — obsidian-frei. Der Reparatur-Ablauf ersetzt nur den INHALT eines
+ *  Codeblocks, nie die Notiz: dafuer braucht er die Zeilen des Blocks (`start`/`end` sind die
+ *  Zaun-Zeilen selbst, wie bei `ctx.getSectionInfo`). Geschrieben wird mit `writeBlockBody` des Kits. */
 
 import { findFenceAt as scanFenceAt } from "../../../../kit/fences";
 
@@ -33,23 +32,4 @@ export function findFenceAt(text: string, line: number): Fence | null {
   // der Notiz; geschrieben wird dort nicht (wie obsidian-kit `panel-accept`), also ist die Zeile des Zauns kein Block für die Reparatur.
   if (!/^[ \t]*[`~]/.test(text.split("\n")[f.openLine] ?? "")) return null;
   return { lang: f.lang, start: f.openLine, end: f.closeLine, content: f.body };
-}
-
-/** Ersetzt den Inhalt des Blocks zwischen den Zaun-Zeilen `start`/`end`. `null`, wenn der Text
- *  dort nicht mehr `expected` ist (die Notiz hat sich seit der Anfrage geaendert) — dann wird
- *  NICHTS geschrieben. */
-export function spliceFence(
-  text: string,
-  start: number,
-  end: number,
-  expected: string,
-  replacement: string,
-): string | null {
-  const lines = text.split("\n");
-  if (start < 0 || end <= start || end >= lines.length) return null;
-  const current = lines.slice(start + 1, end).join("\n");
-  if (current.trimEnd() !== expected.trimEnd()) return null;
-  const insert = replacement.trimEnd().split("\n");
-  lines.splice(start + 1, end - start - 1, ...insert);
-  return lines.join("\n");
 }

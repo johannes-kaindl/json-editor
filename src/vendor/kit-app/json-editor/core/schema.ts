@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.128.0, src/apps/json-editor/core/schema.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.132.0, src/apps/json-editor/core/schema.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { type OutputUnit, type Schema, Validator } from "@cfworker/json-schema";
 import { assessRegexRisk } from "../../../kit/user-regex";
 import { DRAFT_07_META_SCHEMA } from "./draft07-meta-schema";

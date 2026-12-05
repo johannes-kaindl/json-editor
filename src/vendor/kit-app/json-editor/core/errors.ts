@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.128.0, src/apps/json-editor/core/errors.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.132.0, src/apps/json-editor/core/errors.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { CodedError } from "../../../kit/coded-error";
 
 /** An error of the editing core or the schema compiler that the UI can show in the user's language.

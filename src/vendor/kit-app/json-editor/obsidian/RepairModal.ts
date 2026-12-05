@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.128.0, src/apps/json-editor/obsidian/RepairModal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.132.0, src/apps/json-editor/obsidian/RepairModal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { type App, ButtonComponent, Modal } from "obsidian";
 import type { RepairResult } from "../core/repair/client";
 import type { FenceLang } from "../core/repair/fence";
@@ -13,7 +13,7 @@ import { getLang, t } from "../../../kit/i18n";
 import { createRunSlot } from "../../../kit/run-slot";
 import { diffWords, wordDiffSegments } from "../../../kit/word-diff";
 
-export type ApplyResult = "ok" | "stale" | "no-file";
+export type ApplyResult = "ok" | "stale" | "no-file" | "closes-fence";
 
 export interface RepairModalOptions {
   /** Wohin der Vorschlag geschrieben wird; bestimmt nur die Texte. Default: ein Codeblock. */
@@ -154,6 +154,6 @@ export class RepairModal extends Modal {
       return;
     }
     const stale = this.opts.target === "file" ? "repair.staleFile" : "repair.stale";
-    this.status(result === "stale" ? t(stale) : t("repair.noFile"), "error");
+    this.status(t(result === "stale" ? stale : result === "closes-fence" ? "repair.closesFence" : "repair.noFile"), "error");
   }
 }

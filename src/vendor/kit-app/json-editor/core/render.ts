@@ -1,7 +1,8 @@
-// vendored from obsidian-kit@0.128.0, src/apps/json-editor/core/render.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.132.0, src/apps/json-editor/core/render.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { t } from "../../../kit/i18n";
 import { pathToString } from "./path";
 import type { JsonPath, JsonValue, RenderOptions } from "./types";
+import { capText } from "../../../kit/text-clip";
 
 /**
  * Strings longer than this are shown shortened with an expand chip. A tree row
@@ -49,7 +50,7 @@ function renderValue(
     const truncated = value.length > TRUNCATE_AT;
     // Only the DISPLAY text is shortened — `value` stays whole, which is what
     // onValueClick (inline editor) and the copy button receive.
-    const shown = truncated ? `${value.slice(0, TRUNCATE_AT)}…` : value;
+    const shown = capText(value, TRUNCATE_AT);
     const el = makePrimitive(`"${shown}"`, "json-string", path, value, opts);
     if (truncated) el.classList.add("json-truncated");
     parent.appendChild(el);

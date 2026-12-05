@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.128.0, src/apps/json-editor/core/parse.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.132.0, src/apps/json-editor/core/parse.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { errorMessage } from "../../../kit/error-message";
 import { offsetFromMessage, offsetToLineCol } from "../../../kit/json-error-position";
 import type { JsonValue, ParseResult } from "./types";

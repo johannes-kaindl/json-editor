@@ -1,12 +1,13 @@
-// vendored from obsidian-kit@0.128.0, src/apps/json-editor/obsidian/TreeView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.132.0, src/apps/json-editor/obsidian/TreeView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { canHoldInTree, valueAtStrict } from "../core/document";
-import { type JsonType, computeInsertionIndex, editValue, jsonTypeOf } from "../core/edit";
+import { type JsonType, editValue, jsonTypeOf } from "../core/edit";
 import { CoreError } from "../core/errors";
 import { parsePathStr, pathToString } from "../core/path";
 import { renderTree } from "../core/render";
 import { findMatches } from "../core/search";
 import type { JsonPath, JsonValue, MarkerStyle } from "../core/types";
 import { t } from "../../../kit/i18n";
+import { computeInsertionIndex } from "../../../kit/reorder";
 import { createAddAffordance } from "./AddAffordance";
 import { createCopyButton } from "./CopyButton";
 import { createRowActions } from "./RowActions";

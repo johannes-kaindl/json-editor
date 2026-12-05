@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.128.0, src/apps/json-editor/core/edit.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.132.0, src/apps/json-editor/core/edit.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { CoreError } from "./errors";
 import type { JsonPath, JsonValue } from "./types";
 
@@ -255,24 +255,6 @@ export function moveObjectKey(
   const updated = objectFromEntries(reordered.map((k) => [k, obj[k]!]));
   if (parentPath.length === 0) return updated;
   return editValue(value, parentPath, updated);
-}
-
-/**
- * Compute the array splice-insert index after the dragged item has been
- * removed from its original position. The drop position is either "before"
- * or "after" the target row (top-half / bottom-half heuristic). Returning
- * `fromIdx` itself signals a no-op (dropped onto self).
- */
-export function computeInsertionIndex(
-  fromIdx: number,
-  toIdx: number,
-  dropPosition: "before" | "after",
-): number {
-  if (fromIdx === toIdx) return fromIdx;
-  // Step 1: target index after removal of the dragged item.
-  const adjustedTarget = toIdx > fromIdx ? toIdx - 1 : toIdx;
-  // Step 2: insert before or after that target.
-  return dropPosition === "after" ? adjustedTarget + 1 : adjustedTarget;
 }
 
 export function renameKey(value: JsonValue, path: JsonPath, newKey: string): JsonValue {

@@ -1,10 +1,11 @@
-// vendored from obsidian-kit@0.128.0, src/apps/json-editor/obsidian/repair-flow.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-import { type App, type Editor, type MarkdownPostProcessorContext, Notice } from "obsidian";
+// vendored from obsidian-kit@0.132.0, src/apps/json-editor/obsidian/repair-flow.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import { type App, type Editor, type MarkdownFileInfo, type MarkdownPostProcessorContext, Notice } from "obsidian";
 import { jsoncParse } from "../core/jsonc";
 import { parse } from "../core/parse";
-import { type FenceLang, findFenceAt, spliceFence } from "../core/repair/fence";
+import { type FenceLang, findFenceAt } from "../core/repair/fence";
 import { obsidianWritePorts } from "../../../kit-obsidian/write-ports";
-import { BlockChangedError, writeBlockBody } from "../../../kit/block-writer";
+import { BlockChangedError, type BlockLocation, type WritePorts, writeBlockBody } from "../../../kit/block-writer";
+import { closesFence } from "../../../kit/fences";
 import { t } from "../../../kit/i18n";
 import { type ApplyResult, RepairModal } from "./RepairModal";
 import type { JsonEditorSettings } from "./SettingsTab";
@@ -45,6 +46,27 @@ function open(
   }).open();
 }
 
+/** Wuerde eine Zeile der Antwort den Block schliessen, der in Zeile `line` beginnt? Einzug beliebig, wie die Pruefung im Schreiber (code-kit `fence-body`), die ohnehin ablehnt;
+ *  hier vorab gefragt, damit die Meldung nicht „Notiz geaendert“ heisst. */
+function wouldCloseBlock(noteText: string, line: number, answer: string): boolean {
+  const opening = (noteText.split("\n")[line] ?? "").trimStart();
+  return closesFence(opening, answer.split("\n").map((l) => l.trimStart()).join("\n"));
+}
+
+/** Beide Wege in eine Notiz: Schlussleerraum der Antwort weg, dann der Kit-Schreiber. Er prueft Zaun-Sprache, Rumpf und Schlusszeile an der Stelle, schreibt ueber den offenen
+ *  Editor (Strg+Z wirkt), sonst atomar ueber `vault.process`, und behaelt das Zeilenende der Notiz. */
+async function writeRepair(ports: WritePorts, loc: BlockLocation, noteText: string, expected: string, proposal: string): Promise<ApplyResult> {
+  const answer = proposal.trimEnd();
+  if (wouldCloseBlock(noteText, loc.lineStart, answer)) return "closes-fence";
+  try {
+    await writeBlockBody(ports, loc, expected, answer);
+    return "ok";
+  } catch (e) {
+    if (e instanceof BlockChangedError) return "stale";
+    throw e;
+  }
+}
+
 /** Knopf im Parse-Fehler-Banner der Datei-Ansicht: derselbe Ablauf, der Dateitext statt des Codeblock-Inhalts. */
 export function repairFromFile(deps: RepairDeps, req: FileRepairRequest): void {
   open(deps, req.source, req.errorMessage, req.lang, req.apply, "file");
@@ -69,25 +91,18 @@ export function repairFromBlock(
     if (file === null) return "no-file";
     const info = ctx.getSectionInfo(el);
     if (info === null) return "stale";
-    // Der Kit-Schreiber prueft Zaun-Sprache und Rumpf an der Stelle, schreibt ueber den offenen Editor
-    // (Strg+Z wirkt), sonst atomar ueber `vault.process`, und behaelt das Zeilenende der Notiz.
-    try {
-      await writeBlockBody(
-        obsidianWritePorts(deps.app),
-        { path: ctx.sourcePath, lineStart: info.lineStart, lineEnd: info.lineEnd, fence: lang },
-        source,
-        text.replace(/\s+$/, ""),
-      );
-      return "ok";
-    } catch (e) {
-      if (e instanceof BlockChangedError) return "stale";
-      throw e;
-    }
+    return writeRepair(
+      obsidianWritePorts(deps.app),
+      { path: ctx.sourcePath, lineStart: info.lineStart, lineEnd: info.lineEnd, fence: lang },
+      info.text,
+      source,
+      text,
+    );
   });
 }
 
 /** Palettenbefehl: der ```json-/```jsonc-Block unter dem Cursor. */
-export function repairAtCursor(deps: RepairDeps, editor: Editor): void {
+export function repairAtCursor(deps: RepairDeps, editor: Editor, host: MarkdownFileInfo): void {
   const text = editor.getValue();
   const fence = findFenceAt(text, editor.getCursor().line);
   if (fence === null) {
@@ -99,15 +114,14 @@ export function repairAtCursor(deps: RepairDeps, editor: Editor): void {
     new Notice(t("repair.alreadyValid"));
     return;
   }
+  const file = host.file;
   open(deps, fence.content, parsed.error, fence.lang, (proposal) => {
-    const current = editor.getValue();
-    if (spliceFence(current, fence.start, fence.end, fence.content, proposal) === null)
-      return Promise.resolve("stale");
-    editor.replaceRange(
-      `${proposal}\n`,
-      { line: fence.start + 1, ch: 0 },
-      { line: fence.end, ch: 0 },
-    );
-    return Promise.resolve("ok");
+    // Geschrieben wird in den Editor des Befehls, solange er dieselbe Datei zeigt (auch ohne Markdown-Blatt, etwa in einer Karte); sonst sucht der Kit-Weg die Notiz selbst.
+    const same = host.file === file;
+    const path = file?.path ?? "";
+    if (!same && deps.app.vault.getFileByPath(path) === null) return Promise.resolve("no-file");
+    const base = obsidianWritePorts(deps.app);
+    const ports: WritePorts = { vault: base.vault, editorFor: (p) => (same && p === path ? editor : base.editorFor(p)) };
+    return writeRepair(ports, { path, lineStart: fence.start, lineEnd: fence.end, fence: fence.lang }, editor.getValue(), fence.content, proposal);
   });
 }

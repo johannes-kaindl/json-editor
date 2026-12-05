@@ -6,9 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- A repair answer that would close the code block is no longer written, neither by the button on a broken block nor by the command. Versions 1.13.0 to 1.27.0 wrote such an answer, so a manipulated model answer could place text and remote images outside the block. No data was lost.
+- Tab-indented JSONC keeps tabs when you edit a value, and a header comment no longer counts as one-space indentation.
+
 ### Changed
 
-- The whole code of the plugin now lives in the shared library obsidian-kit (`src/apps/json-editor/`) and is vendored into this repository; the plugin itself only mounts it. `styles.css` is generated from the library (`npm run styles`). No visible change is intended. Kit pins move to obsidian-kit 0.128.0 and code-kit 0.106.1.
+- The whole code of the plugin now lives in the shared library obsidian-kit (`src/apps/json-editor/`) and is vendored into this repository; the plugin itself only mounts it. `styles.css` is generated from the library (`npm run styles`). No visible change is intended. Kit pins move to obsidian-kit 0.132.0 and code-kit 0.112.0.
 
 ## [1.27.0] — 2026-12-05
 

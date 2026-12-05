@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.128.0, src/apps/json-editor/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.132.0, src/apps/json-editor/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Texte der Reparatur-Funktion. Die Texte der Verbindung (Endpunkt-Quelle, Endpunkt-Liste,
 // Abschnitt "Anfrage", Abweichungen) kommen seit dem Verbindungs-Tausch aus dem Kit
 // (`llm-connection-strings`) und stehen hier nicht mehr. Die uebrige Oberflaeche des Plugins
@@ -45,6 +45,8 @@ export const JSON_EDITOR_STRINGS = {
     "repair.staleFile":
       "The file changed since the request — nothing was written. Run the repair again.",
     "repair.noFile": "The note behind this code block could not be found.",
+    "repair.closesFence":
+      "The answer contains a line that would close the code block — nothing was written. Run the repair again.",
     "repair.aria.del": "Removed",
     "repair.aria.ins": "Added",
     "a11y.content": "JSON content",
@@ -197,6 +199,8 @@ export const JSON_EDITOR_STRINGS = {
     "repair.staleFile":
       "Die Datei hat sich seit der Anfrage geändert — es wurde nichts geschrieben. Starte die Reparatur neu.",
     "repair.noFile": "Die Notiz zu diesem Codeblock wurde nicht gefunden.",
+    "repair.closesFence":
+      "Die Antwort enthält eine Zeile, die den Codeblock schließen würde — es wurde nichts geschrieben. Starte die Reparatur neu.",
     "repair.aria.del": "Entfernt",
     "repair.aria.ins": "Hinzugefügt",
     "a11y.content": "JSON-Inhalt",
