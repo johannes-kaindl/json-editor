@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- The whole code of the plugin now lives in the shared library obsidian-kit (`src/apps/json-editor/`) and is vendored into this repository; the plugin itself only mounts it. `styles.css` is generated from the library (`npm run styles`). No visible change is intended. Kit pins move to obsidian-kit 0.127.1 and code-kit 0.106.1.
+- The whole code of the plugin now lives in the shared library obsidian-kit (`src/apps/json-editor/`) and is vendored into this repository; the plugin itself only mounts it. `styles.css` is generated from the library (`npm run styles`). No visible change is intended. Kit pins move to obsidian-kit 0.128.0 and code-kit 0.106.1.
 
 ## [1.27.0] — 2026-12-05
 

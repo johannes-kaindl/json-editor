@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.1, src/apps/json-editor/core/repair/windowed.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.128.0, src/apps/json-editor/core/repair/windowed.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Der Reparaturlauf mit Fenstern — obsidian-frei. Eine große Datei geht nicht ganz an das Modell: es bekommt die
  *  Zeilen um den ersten Parser-Fehler und gibt nur diese zurück; das Plugin setzt sie ein und prüft das GANZE Dokument
  *  mit dem Parser des Blocks. Ein Fenster kann die Ursache verfehlen (der Parser meldet die erste Stelle, an der es nicht

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.1, src/apps/json-editor/core/paths.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.128.0, src/apps/json-editor/core/paths.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { pathToString } from "./path";
 import type { JsonPath, JsonValue } from "./types";
 

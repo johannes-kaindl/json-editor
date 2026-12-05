@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.1, src/pure/note-edit.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.128.0, src/pure/note-edit.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Herkunft: vault-rag `src/note_edit.ts` (Welle 34, Minion rag2; Wunsch ans Kit über das Bibliothek-Gate), aufgenommen in Welle 35. Gegenüber der Vorlage geändert, jeweils mit Grund:
 // (1) Ergebnis mit `changed`, `via`, `persisted` und dem gefangenen Fehler (Z5), (2) ein Wurf von `decide` lehnt das Promise ab, auf beiden Wegen (Z6; die Vorlage meldete ihn auf dem
 // Vault-Weg als `not-found`), (3) Optionen statt einer Zahl, mit einsetzbarem Zeitgeber, (4) `swapNote` vergleicht ohne BOM und mit `\r\n` als `\n` und schreibt in den Zeilenenden der Notiz
@@ -115,6 +115,9 @@ function replaceDiff(editor: EditorHandle, cur: string, next: string): void {
 
 /** Vergleichsform zweier Notiztexte: ohne führendes BOM, `\r\n` als `\n`. */
 function plain(text: string): string { return (text.startsWith(BOM) ? text.slice(1) : text).replace(/\r\n/g, "\n"); }
+
+/** Derselbe Stand im Sinn von `swapNote` (S1): gleich nach Abzug eines führenden BOM und mit `\r\n` als `\n`. */
+export function sameNoteText(a: string, b: string): boolean { return plain(a) === plain(b); }
 
 const defaultSleep = (ms: number): Promise<void> => new Promise<void>((resolve) => { window.setTimeout(resolve, ms); });
 

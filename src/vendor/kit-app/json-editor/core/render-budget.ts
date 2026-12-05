@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.1, src/apps/json-editor/core/render-budget.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.128.0, src/apps/json-editor/core/render-budget.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { JsonValue } from "./types";
 
 /** Open in source mode above either threshold (audit 4.1). */

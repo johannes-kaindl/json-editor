@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.1, src/apps/json-editor/obsidian/TreeView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.128.0, src/apps/json-editor/obsidian/TreeView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { canHoldInTree, valueAtStrict } from "../core/document";
 import { type JsonType, computeInsertionIndex, editValue, jsonTypeOf } from "../core/edit";
 import { CoreError } from "../core/errors";

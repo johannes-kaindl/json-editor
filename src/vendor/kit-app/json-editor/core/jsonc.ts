@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.1, src/apps/json-editor/core/jsonc.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.128.0, src/apps/json-editor/core/jsonc.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Comment- and format-preserving JSONC edit engine, wrapping Microsoft's
 // jsonc-parser. Pure module (no Obsidian imports) — mirrors edit.ts's ops but
 // operates on the SOURCE TEXT so `//`, `/* */` comments and formatting survive

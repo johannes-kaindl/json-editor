@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.1, src/apps/json-editor/core/repair/fence.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.128.0, src/apps/json-editor/core/repair/fence.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Zaun-Suche und Ersetzen im Notiztext — obsidian-frei. Der Reparatur-Ablauf ersetzt nur den
  *  INHALT eines Codeblocks, nie die Notiz: dafuer braucht er die Zeilen des Blocks (wie
  *  `ctx.getSectionInfo` sie liefert: `lineStart`/`lineEnd` sind die Zaun-Zeilen selbst) und

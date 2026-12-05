@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.1, src/apps/json-editor/core/repair/window.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.128.0, src/apps/json-editor/core/repair/window.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { offsetFromMessage, offsetOfLineCol } from "../../../../kit/json-error-position";
 /** Fehlerstelle für das Reparatur-Fenster — obsidian-frei. Das Zeilenfenster selbst (`lineWindow`, `spliceWindow`) und das
  *  Lesen der Meldung (`offsetFromMessage`) liegen im Kit (code-kit 0.37.0, hier vendort); was bleibt, ist die Frage an den

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.1, src/apps/json-editor/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.128.0, src/apps/json-editor/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Texte der Reparatur-Funktion. Die Texte der Verbindung (Endpunkt-Quelle, Endpunkt-Liste,
 // Abschnitt "Anfrage", Abweichungen) kommen seit dem Verbindungs-Tausch aus dem Kit
 // (`llm-connection-strings`) und stehen hier nicht mehr. Die uebrige Oberflaeche des Plugins

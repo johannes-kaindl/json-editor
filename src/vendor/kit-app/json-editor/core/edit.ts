@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.1, src/apps/json-editor/core/edit.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.128.0, src/apps/json-editor/core/edit.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { CoreError } from "./errors";
 import type { JsonPath, JsonValue } from "./types";
 

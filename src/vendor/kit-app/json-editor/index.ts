@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.1, src/apps/json-editor/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.128.0, src/apps/json-editor/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** JSON Editor als App im Kit (Welle 42): `.json`- und `.jsonc`-Dateien als Baum oder Quelltext ansehen und bearbeiten, Codeblöcke und Embeds in Notizen darstellen, kaputte Blöcke per LLM reparieren, Befehle am Obsidian-CLI.
  *  Das Plugin im Repo trägt nur Manifest, `main.ts` (Klasse `extends Plugin`, ruft `mountJsonEditor`), `styles.css` (erzeugt aus `JSON_EDITOR_CSS` und den Kit-Konstanten) und Doku.
  *  Kein Export über das Haupt-Barrel; vendort wird `src/apps/json-editor/` über `tools/kit-sync` nach `src/vendor/kit-app/json-editor/`. */

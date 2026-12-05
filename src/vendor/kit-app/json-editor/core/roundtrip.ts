@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.1, src/apps/json-editor/core/roundtrip.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.128.0, src/apps/json-editor/core/roundtrip.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Does this number literal lose VALUE (not just formatting) when parsed into a
  * JS number and serialized back?
