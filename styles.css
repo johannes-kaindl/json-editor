@@ -1,4 +1,7 @@
-/* json-editor — styles
+/* Erzeugt von scripts/build-styles.mjs aus den vendorten CSS-Konstanten — nicht hier ändern, die Quelle liegt in obsidian-kit. Nur Theme-Variablen (UI-STANDARD §3). */
+
+/* ── JSON_EDITOR_CSS (src/vendor/kit-app/json-editor/css.ts) ── */
+/* json-editor — eigene Regeln der App; die Kit-Bausteine kommen aus ihren eigenen *_CSS-Konstanten.
    Direction B visual redesign. Theme-aware: every colour derives from an
    Obsidian CSS variable; hardcoded values appear only as var() fallbacks. */
 
@@ -279,7 +282,7 @@
   transition: opacity var(--jv-dur-fast) var(--jv-ease);
 }
 .json-content.collapsed {
-  /* `display: none` (not just max-height: 0) so a collapsed subtree reserves no
+  /* „display: none“ (not just max-height: 0) so a collapsed subtree reserves no
      layout space at all — a zero-height box still carries the intrinsic *width*
      of its hidden children, which pushed the trailing comma far to the right of
      the collapse chip. Costs the fade-out, which the snap-open direction had
@@ -549,7 +552,7 @@
 }
 
 /* ─── Code-block embed ────────────────────────────────────────────── */
-/* `![[file.json]]`: Obsidians Datei-Embed (.internal-embed.file-embed) zentriert seinen Inhalt, und die Wurzelzeile des Baums
+/* „![[file.json]]“: Obsidians Datei-Embed (.internal-embed.file-embed) zentriert seinen Inhalt, und die Wurzelzeile des Baums
    erbte es (Klammern mitten im Block). Der Baum liest wie im Code-Block am Zeilenanfang. */
 .markdown-preview-view .internal-embed.json-file-embed,
 .json-file-embed .json-codeblock {
@@ -711,7 +714,7 @@
 
 /* ─── Schema banner ──────────────────────────────────────────────── */
 /* Ansage-Region: nur fuer Hilfstechnologie. Sie traegt Text ("Value copied"), der
-   nirgends sichtbar werden darf — aber `display: none` und `visibility: hidden` nehmen
+   nirgends sichtbar werden darf — aber „display: none“ und „visibility: hidden“ nehmen
    ein Element aus dem Accessibility-Tree, es wuerde also NIE angesagt. Deshalb der
    Ansatz: im Dokument, im Accessibility-Tree, aber auf 1 px Groesse mit overflow: hidden
    beschnitten (bewusst ohne Clipping-Eigenschaft — der Store-Scan meldet sie als nur teilweise unterstuetzt). */
@@ -796,7 +799,7 @@
   background: var(--interactive-hover);
 }
 
-/* The `hidden` attribute must override the class-level `display` — they have
+/* The „hidden“ attribute must override the class-level „display“ — they have
    equal specificity, so author source-order would otherwise keep these elements
    visible even when toggled off via el.hidden (the same trap already fixed for
    .json-tooltip). Without this, e.g. the large-file banner's button shows on
@@ -1096,7 +1099,72 @@ body.is-mobile .json-large-file-load {
 
 /* ─── LLM-Reparatur ───────────────────────────────────────────────── */
 
-/* uebernommen aus src/vendor/kit-obsidian/collapsible.ts (COLLAPSIBLE_CSS), obsidian-kit 0.51.3 — Kit-Vertrag: Consumer kopieren, das Kit injiziert kein CSS */
+/* Reparatur-Knopf in der Fehler-Titelzeile eines Codeblocks */
+.json-codeblock-repair {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--jv-space-2);
+  padding: 0 var(--jv-space-3);
+  background: transparent;
+  border: 1px solid var(--jv-border);
+  border-radius: var(--jv-radius-sm);
+  color: var(--jv-fg-muted);
+  font-size: 0.8em;
+  cursor: pointer;
+}
+.json-codeblock-repair:hover {
+  color: var(--jv-fg);
+  background: var(--jv-hover);
+}
+.json-codeblock-repair-icon {
+  display: inline-flex;
+}
+.json-codeblock-repair-icon svg {
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+}
+
+/* Bestaetigungs-Modal: Original links, Vorschlag rechts, Zeilen-Diff eingefaerbt */
+.json-repair-modal {
+  width: min(900px, 92vw);
+}
+.json-repair-error {
+  margin: 0 0 var(--size-4-2);
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-smaller);
+  color: var(--text-error);
+}
+.json-repair-status {
+  margin: var(--size-4-4) 0;
+  font-size: var(--font-ui-small);
+  color: var(--text-muted);
+}
+.json-repair-status.is-error {
+  color: var(--text-error);
+}
+.json-repair-diff {
+  max-height: 50vh;
+  overflow: auto;
+  padding: var(--size-4-2);
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-smaller);
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+}
+.json-repair-legend {
+  position: sticky;
+  top: calc(-1 * var(--size-4-2));
+  margin: calc(-1 * var(--size-4-2)) calc(-1 * var(--size-4-2)) var(--size-4-2);
+  padding: var(--size-2-2) var(--size-4-2);
+  background: var(--background-secondary);
+  font-family: var(--font-interface);
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-semibold);
+  color: var(--text-muted);
+}
+
+/* ── COLLAPSIBLE_CSS (src/vendor/kit-obsidian/collapsible.ts) ── */
 .okit-collapsible-header {
   display: flex; align-items: center; gap: var(--size-4-2);
   cursor: pointer; padding: var(--size-4-2) 0;
@@ -1113,7 +1181,7 @@ body.is-mobile .json-large-file-load {
 .okit-collapsible-body { padding-top: var(--size-4-2); }
 .okit-collapsible-body.is-collapsed { display: none; }
 
-/* uebernommen aus src/vendor/kit-obsidian/endpoint-list.ts (ENDPOINT_LIST_CSS), obsidian-kit 0.101.0 — Kit-Vertrag: Consumer kopieren, das Kit injiziert kein CSS */
+/* ── ENDPOINT_LIST_CSS (src/vendor/kit-obsidian/endpoint-list.ts) ── */
 /* Pro-Zeile-Status der Endpunkt-Fallback-Liste: Form trägt die Bedeutung, Farbe sekundär (WCAG 1.4.1). */
 .okit-ep-status { display: inline-flex; align-items: center; margin-right: 8px; vertical-align: middle; color: var(--text-muted); }
 .okit-ep-status svg { width: 14px; height: 14px; }
@@ -1226,7 +1294,7 @@ body.is-mobile .json-large-file-load {
   text-overflow: ellipsis;
 }
 
-/* uebernommen aus src/vendor/kit-obsidian/request-section.ts (REQUEST_SECTION_CSS), obsidian-kit 0.51.3 — Kit-Vertrag: Consumer kopieren, das Kit injiziert kein CSS */
+/* ── REQUEST_SECTION_CSS (src/vendor/kit-obsidian/request-section.ts) ── */
 .okit-request-warning { color: var(--text-warning); margin: var(--size-4-2) 0; }
 .okit-request-note { color: var(--text-muted); font-size: var(--font-ui-small); }
 .okit-request-own { border-color: var(--interactive-accent); }
@@ -1238,70 +1306,7 @@ body.is-mobile .json-large-file-load {
 .okit-request-deviation-action { margin-inline-start: var(--size-4-2); }
 .okit-request-deviation { color: var(--text-muted); font-size: var(--font-ui-small); padding-left: var(--size-4-6); }
 
-/* Reparatur-Knopf in der Fehler-Titelzeile eines Codeblocks */
-.json-codeblock-repair {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--jv-space-2);
-  padding: 0 var(--jv-space-3);
-  background: transparent;
-  border: 1px solid var(--jv-border);
-  border-radius: var(--jv-radius-sm);
-  color: var(--jv-fg-muted);
-  font-size: 0.8em;
-  cursor: pointer;
-}
-.json-codeblock-repair:hover {
-  color: var(--jv-fg);
-  background: var(--jv-hover);
-}
-.json-codeblock-repair-icon {
-  display: inline-flex;
-}
-.json-codeblock-repair-icon svg {
-  width: var(--icon-xs);
-  height: var(--icon-xs);
-}
-
-/* Bestaetigungs-Modal: Original links, Vorschlag rechts, Zeilen-Diff eingefaerbt */
-.json-repair-modal {
-  width: min(900px, 92vw);
-}
-.json-repair-error {
-  margin: 0 0 var(--size-4-2);
-  font-family: var(--font-monospace);
-  font-size: var(--font-ui-smaller);
-  color: var(--text-error);
-}
-.json-repair-status {
-  margin: var(--size-4-4) 0;
-  font-size: var(--font-ui-small);
-  color: var(--text-muted);
-}
-.json-repair-status.is-error {
-  color: var(--text-error);
-}
-.json-repair-diff {
-  max-height: 50vh;
-  overflow: auto;
-  padding: var(--size-4-2);
-  font-family: var(--font-monospace);
-  font-size: var(--font-ui-smaller);
-  background: var(--background-secondary);
-  border: 1px solid var(--background-modifier-border);
-  border-radius: var(--radius-s);
-}
-.json-repair-legend {
-  position: sticky;
-  top: calc(-1 * var(--size-4-2));
-  margin: calc(-1 * var(--size-4-2)) calc(-1 * var(--size-4-2)) var(--size-4-2);
-  padding: var(--size-2-2) var(--size-4-2);
-  background: var(--background-secondary);
-  font-family: var(--font-interface);
-  font-size: var(--font-ui-smaller);
-  font-weight: var(--font-semibold);
-  color: var(--text-muted);
-}
+/* ── REDLINE_CSS (src/vendor/kit-obsidian/redline.ts) ── */
 .okit-redline {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -1348,7 +1353,7 @@ body.is-mobile .json-large-file-load {
 .theme-dark .okit-redline-del[data-author="0"], .theme-dark .okit-redline-ins[data-author="0"] { color: color-mix(in srgb, var(--color-blue) 75%, var(--text-normal)); }
 .theme-dark .okit-redline-del[data-author="5"], .theme-dark .okit-redline-ins[data-author="5"] { color: color-mix(in srgb, var(--color-pink) 90%, var(--text-normal)); }
 
-/* Kit: STATUS_INDICATOR_CSS (status-indicator.ts) */
+/* ── STATUS_INDICATOR_CSS (src/vendor/kit-obsidian/status-indicator.ts) ── */
 .okit-status { display: flex; gap: var(--size-2-2); align-items: center; font-size: var(--font-ui-small); color: var(--text-muted); }
 .okit-status-icon { display: inline-flex; align-items: center; }
 .okit-status-icon svg { width: 14px; height: 14px; }
@@ -1359,7 +1364,7 @@ body.is-mobile .json-large-file-load {
 @keyframes okit-status-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .okit-status.is-checking .okit-status-icon svg { animation: none; } }
 
-/* SETTING_BODY_HOST_CSS (obsidian-kit, setting-body-host.ts) */
+/* ── SETTING_BODY_HOST_CSS (src/vendor/kit-obsidian/setting-body-host.ts) ── */
 /* Der Wirt steht in der Kartengruppe wie eine Zeile: seitlicher Abstand und Trennlinie wie bei den Nachbarn. flow-root hält die Abstände der Kinder im Wirt. */
 .setting-group .okit-setting-body:not(.setting-item) { display: flow-root; position: relative; padding-inline: var(--setting-items-padding-x); }
 .setting-group .okit-setting-body:not(.setting-item):not(:first-child)::before {

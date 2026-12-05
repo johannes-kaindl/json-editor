@@ -245,7 +245,7 @@ The plugin sends nothing until you press *Repair* — the note is never uploaded
 
 ## How it works
 
-**Two layers.** The rendering and editing logic is plain TypeScript with no Obsidian imports (`src/core/`); a thin adapter (`src/obsidian/`) binds it to the Obsidian API. That boundary is why the core is unit-testable in isolation — and why the same tree renderer serves both the file view and the code blocks in your notes.
+**Two layers.** The code lives as an app in [obsidian-kit](https://git.jkaindl.de/jkaindl/obsidian-kit) (`src/apps/json-editor/`, vendored here): the rendering and editing logic is plain TypeScript with no Obsidian imports (`core/`); a thin adapter (`obsidian/`) binds it to the Obsidian API. That boundary is why the core is unit-testable in isolation — and why the same tree renderer serves both the file view and the code blocks in your notes.
 
 **Opening a file.** The text is parsed into a plain JavaScript value and rendered as a DOM tree — no virtual DOM, no framework. Before that, two guards run: a render budget (very large files open in source mode with a *Load tree anyway* banner) and a lossy-number scan (a file with integers beyond 2^53 opens read-only, so an edit cannot silently corrupt 64-bit IDs).
 
@@ -276,17 +276,17 @@ This plugin registers itself as the editor for the `.json` file extension. Obsid
 
 ```bash
 npm install                                # use --legacy-peer-deps if needed; .npmrc handles it
-npm test                                   # ~850 Vitest tests, ~4s
+npm test                                   # shell tests (wiring, stylesheet, smoke doc)
+npm run styles                             # regenerate styles.css after re-vendoring
 npm run dev                                # esbuild watch mode
 npm run build                              # production build (tsc-check + esbuild)
 npm run lint                               # eslint incl. eslint-plugin-obsidianmd (store scanner mirror)
 npm run lint:biome                         # Biome (format + general lint)
 npm run gate                               # typecheck + tests + both linters + build
-npx vitest run tests/core/parse.test.ts    # single test file
 npx vitest                                 # watch mode
 ```
 
-The codebase is strict TDD — every change in `src/core/` and `src/obsidian/` is backed by a failing test first. See [`CONTRIBUTING.md`](https://github.com/johannes-kaindl/json-editor/blob/main/CONTRIBUTING.md) for the workflow.
+The codebase is strict TDD — every change to the app is backed by a failing test first, in obsidian-kit. See [`CONTRIBUTING.md`](https://github.com/johannes-kaindl/json-editor/blob/main/CONTRIBUTING.md) for the workflow.
 
 ---
 

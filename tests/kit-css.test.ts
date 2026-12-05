@@ -4,7 +4,7 @@ import { findVendoredCss, missingKitCss } from "./vendor/kit/kit-css";
 
 // Kit-Vertrag: vendort wird das Verhalten, die Darstellung (`*_CSS`) ist eine Kopie in styles.css.
 describe("Kit-CSS in styles.css", () => {
-  const vendorDir = "src/vendor/kit-obsidian";
+  const vendorDir = "src/vendor";
   it("der Waechter findet gevendorte Konstanten", () => {
     expect(findVendoredCss(vendorDir).length).toBeGreaterThan(0);
   });

@@ -1,11 +1,11 @@
 {
   "source": "obsidian-kit",
-  "version": "0.126.0",
-  "sha": "49f7d20",
-  "code_kit_version": "0.105.0",
+  "version": "0.127.1",
+  "sha": "9a78a4c",
+  "code_kit_version": "0.106.1",
   "vendored": "block-writer.ts, llm-settings.ts, note-edit.ts, endpoint-secret-hook.ts, endpoint-source.ts, override-guard.ts, link-target.ts",
   "note": "Verbatim snapshot aus ZWEI Quellen (obsidian-kit + code-kit); welche Datei woher stammt, sagt ihr eigener Kopf. Never hand-edit. Re-vendor via tools/sync-kit.sh. version/sha gelten AUSSCHLIESSLICH fuer die unter \"vendored\" gelisteten Dateien. kit-obsidian/ siehe dortige VENDOR.json.",
-  "code_kit_sha": "4aa135b",
+  "code_kit_sha": "8fb7f62",
   "code_kit_vendored": "anthropic-wire.ts, backend-probe.ts, capabilities.ts, coded-error.ts, embeddings-client.ts, endpoint.ts, endpoint_config.ts, endpoint_diagnostics.ts, error-message.ts, error_body.ts, answer-retry.ts, history.ts, run-slot.ts, fences.ts, i18n.ts, is-record.ts, json-error-position.ts, llm-answer.ts, model-choice.ts, model-context.ts, model-list-cache.ts, reasoning.ts, redact.ts, replace-span.ts, sampling-profiles.ts, secrets.ts, settings.ts, sse.ts, text-window.ts, think-splitter.ts, timeout.ts, user-regex.ts, word-diff.ts, debounce.ts, regexp-escape.ts, cli-contract.ts, clipboard.ts",
   "license": "AGPL-3.0-or-later"
 }

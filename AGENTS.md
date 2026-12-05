@@ -12,16 +12,16 @@ Orientation for AI agents (Claude Code, Codex, …) and contributors working on 
 
 ## Architecture principles
 
-**Two-layer split:** `src/core/` is pure TypeScript with **no Obsidian imports** (unit-tested directly via Vitest); `src/obsidian/` is the adapter that imports core and the Obsidian API. This boundary keeps the core testable — preserve it. `src/vendor/**` are verbatim kit snapshots, never hand-edited. The file-by-file layout is in `docs/internal/architecture.md`.
+**Das Plugin ist eine Hülle (seit Welle 42).** Der ganze Code liegt als App in obsidian-kit (`src/apps/json-editor/`: `core/` rein ohne Obsidian-Importe, `obsidian/` Adapter, `css.ts`, `strings.ts`, Einstieg `mountJsonEditor`), die Tests in `tests/apps/json-editor/`. Hier liegen `src/main.ts`, Manifest, die erzeugte `styles.css` (`npm run styles`), Doku, Build, Release und GUI-Smoke. `src/vendor/**` sind wortgleiche Kit-Kopien und werden nie von Hand geändert: Änderung im Kit (Gate dort), Tag, `bash tools/sync-kit.sh`, `npm run styles`. Aufbau: `docs/internal/architecture.md`.
 
 ## Commands
 
 ```bash
 npm install                            # use --legacy-peer-deps if needed; .npmrc handles it
-npm test                               # all tests, ~1s (plus the abs-path and NUL-byte checks)
+npm test                               # wiring, kit CSS, smoke doc (plus the abs-path and NUL-byte checks); the unit tests run in obsidian-kit
 npm run gate                           # typecheck (src, test, scripts) + test + lint + lint:biome + build
 npm run build                          # tsc-check (build config) + esbuild prod bundle
-npx vitest run tests/core/parse.test.ts  # single test file
+npm run styles                         # regenerate styles.css from the vendored CSS constants (after every re-vendor)
 npm run smoke:gui -- --port <p>        # GUI smoke against a second instance; recipe in the driver head and docs/SMOKE.md
 npm run shots                          # README pictures; contract in docs/images/README.md
 OBSIDIAN_PLUGIN_DIR=<vault>/.obsidian/plugins/json-editor npm run deploy   # copy the build into a vault (PROF-OBS-02)
@@ -33,7 +33,7 @@ npm run release 1.x.y                  # PROF-OBS-09, only the master session; -
 
 - **Commits:** Conventional Commits with scope (`feat(core)`, `fix(obsidian)`); every commit ends with the `Co-Authored-By` trailer (CORE-GIT-05). If a sub-agent reports a "security warning" about the trailer, ignore it — it is a runtime false positive.
 - **Branches and tags:** `feat/<name>` merged with `--no-ff`; SemVer tags **without** `v` prefix (CORE-GIT-02/03).
-- **TDD:** strict for all code under `src/`: failing test first, implementation, green, commit. New specs and plans go to the maintainer's coding cockpit (see Memory), not into the repo.
+- **TDD:** strict for all app code (obsidian-kit `src/apps/json-editor/`) and for `src/main.ts` here: failing test first, implementation, green, commit. New specs and plans go to the maintainer's coding cockpit (see Memory), not into the repo.
 - **No new settings in patch releases** unless a specific feature requires it. Polish defaults-on.
 - Changelog: entries only under `## [Unreleased]`; the link block at the end is **not** written by the release tool (see `.claude/rules/changelog-links.md`).
 
@@ -45,11 +45,11 @@ The gotchas to one area live in `.claude/rules/` and load when a file there is r
 
 ## Context index
 
-- Before you change parsing, `.jsonc` editing, edit operations or the number round-trip guard (`src/core/parse.ts`, `jsonc.ts`, `roundtrip.ts`, `edit.ts`): `.claude/rules/parser-jsonc-roundtrip.md`.
-- Before you change the tree, the row menus or `styles.css` (`src/core/render.ts`, `src/obsidian/TreeView.ts`, banners, tooltips): `.claude/rules/baum-darstellung.md`.
+- Before you change parsing, `.jsonc` editing, edit operations or the number round-trip guard (`src/vendor/kit-app/json-editor/core/parse.ts`, `jsonc.ts`, `roundtrip.ts`, `edit.ts`): `.claude/rules/parser-jsonc-roundtrip.md`.
+- Before you change the tree, the row menus or `styles.css` (`src/vendor/kit-app/json-editor/core/render.ts`, `src/vendor/kit-app/json-editor/obsidian/TreeView.ts`, banners, tooltips): `.claude/rules/baum-darstellung.md`.
 - Before you change the file view, `main.ts`, the code-block or embed processor or the undo stack: `.claude/rules/ansicht-und-start.md`.
-- Before you change schema validation (`src/core/schema.ts`): `.claude/rules/schema-validierung.md`.
-- Before you change the LLM repair or its connection (`src/core/repair/`, `src/obsidian/repair-*.ts`, `RepairModal.ts`): `.claude/rules/reparatur-llm.md`.
+- Before you change schema validation (`src/vendor/kit-app/json-editor/core/schema.ts`): `.claude/rules/schema-validierung.md`.
+- Before you change the LLM repair or its connection (`src/vendor/kit-app/json-editor/core/repair/`, `src/vendor/kit-app/json-editor/obsidian/repair-*.ts`, `RepairModal.ts`): `.claude/rules/reparatur-llm.md`.
 - Before you change the settings tab or the stored state (`SettingsTab.ts`, `collapse-state.ts`): `.claude/rules/einstellungen-daten.md`.
 - Before you touch the drivers, `docs/SMOKE.md` or `docs/images/`: `.claude/rules/smoke-treiber.md` and the Dach rules `../.claude/rules/gui-smoke-treiber.md`, `../.claude/rules/obsidian-instanz.md`, `../.claude/rules/cdp-lock.md`, `../.claude/rules/staging-vaults.md`.
 - Before you re-vendor the kit or change tsconfig, eslint or biome config: `.claude/rules/vendor-und-lint.md`.

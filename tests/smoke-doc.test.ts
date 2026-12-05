@@ -9,14 +9,14 @@ const idsAusTreiber = (quelle: string): string[] => {
   const start = quelle.indexOf("const PUNKTE_JE_SECTION");
   const ende = quelle.indexOf("\n};", start);
   if (start < 0 || ende < 0) return [];
-  return [...quelle.slice(start, ende).matchAll(/^\s+"([A-Z]+\d+) /gm)].map((m) => m[1]);
+  return [...quelle.slice(start, ende).matchAll(/^\s+"([A-Z]+\d+) /gm)].map((m) => m[1]!);
 };
 
 const idsAusTabelle = (doku: string): string[] => {
   const start = doku.indexOf("## Automatisiert");
   const ende = doku.indexOf("## Bleibt Handarbeit");
   if (start < 0 || ende < 0) return [];
-  return [...doku.slice(start, ende).matchAll(/^\| ([A-Z]+\d+) \|/gm)].map((m) => m[1]);
+  return [...doku.slice(start, ende).matchAll(/^\| ([A-Z]+\d+) \|/gm)].map((m) => m[1]!);
 };
 
 const ohne = (a: string[], b: string[]): string[] => a.filter((id) => !b.includes(id));

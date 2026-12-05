@@ -209,7 +209,7 @@ Das Plugin sendet nichts, bevor du *Reparieren* drückst — die Notiz wird nie 
 
 ## Funktionsweise
 
-**Zwei Schichten.** Die Render- und Bearbeitungslogik ist reines TypeScript ohne Obsidian-Importe (`src/core/`); ein dünner Adapter (`src/obsidian/`) bindet sie an die Obsidian-API. Diese Grenze ist der Grund, warum der Kern isoliert testbar ist — und warum derselbe Baum-Renderer sowohl die Dateiansicht als auch die Codeblöcke in deinen Notizen bedient.
+**Zwei Schichten.** Der Code liegt als App in [obsidian-kit](https://git.jkaindl.de/jkaindl/obsidian-kit) (`src/apps/json-editor/`, hier vendort): Die Render- und Bearbeitungslogik ist reines TypeScript ohne Obsidian-Importe (`core/`); ein dünner Adapter (`obsidian/`) bindet sie an die Obsidian-API. Diese Grenze ist der Grund, warum der Kern isoliert testbar ist — und warum derselbe Baum-Renderer sowohl die Dateiansicht als auch die Codeblöcke in deinen Notizen bedient.
 
 **Beim Öffnen einer Datei** wird der Text zu einem gewöhnlichen JavaScript-Wert geparst und als DOM-Baum gerendert — kein virtuelles DOM, kein Framework. Davor laufen zwei Schutzmechanismen: ein Render-Budget (sehr große Dateien öffnen im Quelltext-Modus mit einem *Load tree anyway*-Banner) und eine Prüfung auf verlustbehaftete Zahlen (eine Datei mit Ganzzahlen jenseits von 2^53 öffnet schreibgeschützt, damit eine Änderung keine 64-Bit-IDs stillschweigend beschädigen kann).
 
@@ -240,17 +240,17 @@ Das Plugin registriert sich als Editor für die Dateiendung `.json`. Obsidian er
 
 ```bash
 npm install                                # bei Bedarf --legacy-peer-deps; .npmrc regelt das
-npm test                                   # ~850 Vitest-Tests, ~4s
+npm test                                   # Tests der Hülle (Verdrahtung, Stylesheet, Smoke-Doku)
+npm run styles                             # styles.css nach dem Neu-Vendoring erzeugen
 npm run dev                                # esbuild im Watch-Modus
 npm run build                              # Produktions-Build (tsc-Prüfung + esbuild)
 npm run lint                               # eslint inkl. eslint-plugin-obsidianmd (Spiegel des Store-Scanners)
 npm run lint:biome                         # Biome (Format + allgemeines Lint)
 npm run gate                               # Typprüfung + Tests + beide Linter + Build
-npx vitest run tests/core/parse.test.ts    # einzelne Testdatei
 npx vitest                                 # Watch-Modus
 ```
 
-Die Codebasis folgt striktem TDD — jede Änderung in `src/core/` und `src/obsidian/` wird zuerst durch einen fehlschlagenden Test abgesichert. Der Arbeitsablauf steht in [`CONTRIBUTING.md`](https://github.com/johannes-kaindl/json-editor/blob/main/CONTRIBUTING.md).
+Die Codebasis folgt striktem TDD — jede Änderung an der App wird zuerst durch einen fehlschlagenden Test abgesichert, in obsidian-kit. Der Arbeitsablauf steht in [`CONTRIBUTING.md`](https://github.com/johannes-kaindl/json-editor/blob/main/CONTRIBUTING.md).
 
 ---
 

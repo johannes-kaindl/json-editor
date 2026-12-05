@@ -2,6 +2,8 @@
 
 Layout of `json-editor`. Never loads on its own; the core of `AGENTS.md` points here.
 
+**Where the code lives (since Welle 42):** in obsidian-kit, `src/apps/json-editor/`, with the tests in `tests/apps/json-editor/`; this repository holds `src/main.ts` and the vendored copy under `src/vendor/kit-app/json-editor/`. In the tree below, `src/` stands for that app folder.
+
 **Two-layer split:** `src/core/` is pure TypeScript with **no Obsidian imports** (unit-tested directly via Vitest); `src/obsidian/` is the adapter that imports core and the Obsidian API. This boundary keeps the core testable — preserve it.
 
 ```

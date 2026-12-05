@@ -21,7 +21,7 @@ PRs against the GitHub mirror are welcome but will usually be ported across.
 
 - [ ] `npm test` is green
 - [ ] `npm run build` is clean
-- [ ] New behavior is covered by a test under `tests/core/` or `tests/obsidian/`
+- [ ] New behavior is covered by a test under obsidian-kit `tests/apps/json-editor/` (app code) or `tests/` here (shell)
 - [ ] Manually verified in a real Obsidian vault (describe how below)
 
 ## Notes

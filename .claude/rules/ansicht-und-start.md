@@ -1,17 +1,17 @@
 ---
 paths:
   - "src/main.ts"
-  - "src/obsidian/JsonFileView.ts"
-  - "src/obsidian/SourceView.ts"
-  - "src/obsidian/CodeblockProcessor.ts"
-  - "src/obsidian/FileEmbedProcessor.ts"
+  - "src/vendor/kit-app/json-editor/obsidian/JsonFileView.ts"
+  - "src/vendor/kit-app/json-editor/obsidian/SourceView.ts"
+  - "src/vendor/kit-app/json-editor/obsidian/CodeblockProcessor.ts"
+  - "src/vendor/kit-app/json-editor/obsidian/FileEmbedProcessor.ts"
   - "src/vendor/kit/history.ts"
-  - "tests/obsidian/JsonFileView*.test.ts"
-  - "tests/obsidian/CodeblockProcessor*.test.ts"
-  - "tests/obsidian/FileEmbedProcessor.test.ts"
 ---
 
 # Datei-Ansicht, Start und Rückgängig — Gotchas
+
+> Der Code liegt seit dem Umzug ins Kit (Welle 42) in obsidian-kit `src/apps/json-editor/`, die Tests in `tests/apps/json-editor/`; hier liegt nur die vendorte Kopie unter `src/vendor/kit-app/json-editor/`. Änderungen entstehen im Kit (Gate dort), dann Tag und Neu-Vendoring. Test-Pfade `tests/…` unten meinen das Kit.
+
 
 Gotchas zu `JsonFileView`, `main.ts` und dem Rückgängig-Stapel.
 
@@ -23,4 +23,4 @@ Gotchas zu `JsonFileView`, `main.ts` und dem Rückgängig-Stapel.
 - **The UI language comes from `initPluginLanguage()`** (kit `plugin-language`), the first line of `onload`.
 - **A markdown view keeps its editor and reading-mode containers in the DOM at the same time**, the inactive one sized 0×0 and placed first; `document.querySelector` hits the invisible twin (relevant for code blocks, embeds and drivers: scope queries to the view root).
 - **`.jsonc` code blocks render read-only**; the file embed (`![[file.json]]`, reading view) renders a collapsed read-only tree instead of the file chip (≤ 512 KB, no `#part`).
-- **The core throws `CoreError` (`src/core/errors.ts`): English `message` plus a `code` and the values the text names; the UI shows `errorText(e)` / `schemaErrorText(result)` (`src/obsidian/error-text.ts`), which translates from `err.<code>` and passes any other error through.** A new throw in `src/core/` gets a code, an `err.<code>` text in both languages (`tests/obsidian/error-text.test.ts` lists the codes) and an `errorText` at the `catch`; a bare `new Notice(e.message)` shows English. The validator library's texts have no code and stay English.
+- **The core throws `CoreError` (`src/vendor/kit-app/json-editor/core/errors.ts`): English `message` plus a `code` and the values the text names; the UI shows `errorText(e)` / `schemaErrorText(result)` (`src/vendor/kit-app/json-editor/obsidian/error-text.ts`), which translates from `err.<code>` and passes any other error through.** A new throw in `src/vendor/kit-app/json-editor/core/` gets a code, an `err.<code>` text in both languages (`tests/apps/json-editor/obsidian/error-text.test.ts` lists the codes) and an `errorText` at the `catch`; a bare `new Notice(e.message)` shows English. The validator library's texts have no code and stay English.

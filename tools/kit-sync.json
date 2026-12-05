@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.126.0"
+      "ref": "9a78a4cc"
     },
     "code-kit": {
-      "ref": "0.105.0"
+      "ref": "0.106.1"
     }
   },
   "targets": [
@@ -130,6 +130,98 @@
       "source": "obsidian-kit",
       "from": "src/testing",
       "modules": ["kit-css", "linear-probe", "obsidian-mock"]
+    },
+    {
+      "dir": "src/vendor/kit-app/json-editor",
+      "source": "obsidian-kit",
+      "from": "src/apps/json-editor",
+      "modules": ["css", "index", "strings"],
+      "rewrite": [
+        ["../../obsidian/", "../../kit-obsidian/"],
+        ["../../vendor/code-kit/pure/", "../../kit/"],
+        ["../../pure/", "../../kit/"]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/json-editor/core",
+      "source": "obsidian-kit",
+      "from": "src/apps/json-editor/core",
+      "modules": [
+        "collapse-state",
+        "document",
+        "draft07-meta-schema",
+        "edit",
+        "errors",
+        "jsonc",
+        "parse",
+        "path",
+        "paths",
+        "render",
+        "render-budget",
+        "roundtrip",
+        "schema",
+        "search",
+        "serialize",
+        "type-labels",
+        "types"
+      ],
+      "rewrite": [
+        ["../../../obsidian/", "../../../kit-obsidian/"],
+        ["../../../vendor/code-kit/pure/", "../../../kit/"],
+        ["../../../pure/", "../../../kit/"]
+      ],
+      "vendorJson": "src/vendor/kit-app/json-editor"
+    },
+    {
+      "dir": "src/vendor/kit-app/json-editor/core/repair",
+      "source": "obsidian-kit",
+      "from": "src/apps/json-editor/core/repair",
+      "modules": ["client", "fence", "prompt", "window", "windowed"],
+      "rewrite": [
+        ["../../../../obsidian/", "../../../../kit-obsidian/"],
+        ["../../../../vendor/code-kit/pure/", "../../../../kit/"],
+        ["../../../../pure/", "../../../../kit/"]
+      ],
+      "vendorJson": "src/vendor/kit-app/json-editor"
+    },
+    {
+      "dir": "src/vendor/kit-app/json-editor/obsidian",
+      "source": "obsidian-kit",
+      "from": "src/apps/json-editor/obsidian",
+      "modules": [
+        "AddAffordance",
+        "Breadcrumb",
+        "CodeblockProcessor",
+        "CopyButton",
+        "FileEmbedProcessor",
+        "GoToPathModal",
+        "JsonFileView",
+        "LargeFileBanner",
+        "LossBanner",
+        "RepairModal",
+        "RowActions",
+        "RowMenu",
+        "SchemaBanner",
+        "SearchBar",
+        "SettingsTab",
+        "SourceView",
+        "Tooltip",
+        "TreeView",
+        "TypeMenu",
+        "app",
+        "cli",
+        "clipboard",
+        "dom",
+        "error-text",
+        "repair-flow",
+        "repair-service"
+      ],
+      "rewrite": [
+        ["../../../obsidian/", "../../../kit-obsidian/"],
+        ["../../../vendor/code-kit/pure/", "../../../kit/"],
+        ["../../../pure/", "../../../kit/"]
+      ],
+      "vendorJson": "src/vendor/kit-app/json-editor"
     }
   ]
 }

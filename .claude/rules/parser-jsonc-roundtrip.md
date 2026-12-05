@@ -1,19 +1,18 @@
 ---
 paths:
-  - "src/core/parse.ts"
-  - "src/core/jsonc.ts"
-  - "src/core/roundtrip.ts"
-  - "src/core/edit.ts"
-  - "src/core/serialize.ts"
-  - "tests/core/parse.test.ts"
-  - "tests/core/jsonc.test.ts"
-  - "tests/core/roundtrip.test.ts"
-  - "tests/core/edit*.test.ts"
+  - "src/vendor/kit-app/json-editor/core/parse.ts"
+  - "src/vendor/kit-app/json-editor/core/jsonc.ts"
+  - "src/vendor/kit-app/json-editor/core/roundtrip.ts"
+  - "src/vendor/kit-app/json-editor/core/edit.ts"
+  - "src/vendor/kit-app/json-editor/core/serialize.ts"
 ---
 
 # Parser, JSONC und Zahlen-Roundtrip — Gotchas
 
-Gotchas zu den reinen Bearbeitungs-Modulen unter `src/core/`.
+> Der Code liegt seit dem Umzug ins Kit (Welle 42) in obsidian-kit `src/apps/json-editor/`, die Tests in `tests/apps/json-editor/`; hier liegt nur die vendorte Kopie unter `src/vendor/kit-app/json-editor/`. Änderungen entstehen im Kit (Gate dort), dann Tag und Neu-Vendoring. Test-Pfade `tests/…` unten meinen das Kit.
+
+
+Gotchas zu den reinen Bearbeitungs-Modulen unter `src/vendor/kit-app/json-editor/core/`.
 
 - **`parse.ts`:** `lastIndexOf` heuristic for V8 error position can misidentify when the unexpected-token char also appears earlier in valid content (e.g. inside a string). Acceptable for v1.0/v1.1; rewrite-parser deferred.
 - **`.jsonc` has a dual mutation path.** `core/jsonc.ts` maps every structural edit onto a targeted source-text edit so comments and formatting survive; `.json` stays byte-for-byte unchanged. Rename is a key-token edit, reorder a CST rebuild: `attachedLead()` decides which comment lines travel with an element (a blank line severs the bond and keeps a comment as a heading for its position); free-standing comment lines keep their absolute position — nothing is ever lost.

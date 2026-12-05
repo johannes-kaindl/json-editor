@@ -34,23 +34,22 @@ git clone https://git.jkaindl.de/jkaindl/json-editor.git
 cd json-editor
 npm install            # uses .npmrc with legacy-peer-deps if needed
 npm test               # confirm green baseline
-npm run test:coverage  # all tests + v8 coverage (text + html in coverage/)
+npm run gate           # typechecks, tests, both linters, build
 npm run build          # confirm clean build
 ```
 
 ### Workflow
 
 1. **Branch:** `feat/<short-name>` for features, `fix/<short-name>` for bug fixes. Branch from `main`.
-2. **TDD:** write a failing test first under `tests/core/` or `tests/obsidian/`, then the implementation, then watch it go green. The codebase is strict TDD — PRs that add untested code will be asked to add tests before merge.
+2. **TDD:** the application code lives in [obsidian-kit](https://git.jkaindl.de/jkaindl/obsidian-kit) (`src/apps/json-editor/`, tests in `tests/apps/json-editor/`). Write a failing test there first, then the implementation, then watch it go green; this repository only re-vendors the result (`bash tools/sync-kit.sh && npm run styles`). PRs that add untested code will be asked to add tests before merge.
 3. **Commit:** Conventional Commits prefix with scope, e.g. `feat(core): add foo`, `fix(obsidian): bar`, `docs: baz`. One logical change per commit.
 4. **Build cleanly:** `npm test` green and `npm run build` clean (no `tsc` errors) before pushing.
 5. **PR description:** what changed, why, and how you tested it. Link the issue if there is one.
 
 ### Architecture notes
 
-- **`src/core/`** is pure TypeScript with no Obsidian imports. It is fully unit-testable and must stay that way — anything that needs the Obsidian API belongs in `src/obsidian/`.
-- **`src/obsidian/`** is the adapter layer. Tests here use the Vitest mock at `src/__mocks__/obsidian.ts`.
-- **Two tsconfigs:** `tsconfig.json` (IDE + Vitest, has `paths` alias) and `tsconfig.build.json` (production check, no alias). The production build must pass `tsc -p tsconfig.build.json`.
+- **This repository is the shell:** `src/main.ts` mounts the vendored app (`src/vendor/kit-app/json-editor/`, never hand-edited). In the app, `core/` is pure TypeScript with no Obsidian imports and `obsidian/` is the adapter layer.
+- **tsconfigs:** `tsconfig.json` (IDE), `tsconfig.test.json` (tests) and `tsconfig.build.json` (production check). The Obsidian mock is only a Vitest alias. The production build must pass `tsc -p tsconfig.build.json`.
 - **No new settings in patch releases** unless a feature genuinely requires it — polish defaults-on instead.
 
 ### Releases (maintainer only)

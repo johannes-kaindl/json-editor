@@ -5,7 +5,9 @@
     // Der Treiber redet mit einem fremden Renderer (Obsidians `app`, CDP-Antworten) —
     // DOM-Typen fuer die Ausdruecke, die dort laufen, plus `lib.dom` fuer `WebSocket`.
     "lib": ["ES2022", "DOM"],
-    "noEmit": true
+    "noEmit": true,
+    // Der Treiber ist vor dem Umzug ohne diesen Schalter typisiert; er gilt fuer src/ und tests/.
+    "noUncheckedIndexedAccess": false
   },
   "include": ["scripts/**/*.ts"]
 }

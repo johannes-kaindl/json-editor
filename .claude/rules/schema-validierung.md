@@ -1,12 +1,14 @@
 ---
 paths:
-  - "src/core/schema.ts"
-  - "src/core/draft07-meta-schema.ts"
-  - "src/obsidian/SchemaBanner.ts"
-  - "tests/core/schema.test.ts"
+  - "src/vendor/kit-app/json-editor/core/schema.ts"
+  - "src/vendor/kit-app/json-editor/core/draft07-meta-schema.ts"
+  - "src/vendor/kit-app/json-editor/obsidian/SchemaBanner.ts"
 ---
 
 # Schema-Validierung — Gotchas
+
+> Der Code liegt seit dem Umzug ins Kit (Welle 42) in obsidian-kit `src/apps/json-editor/`, die Tests in `tests/apps/json-editor/`; hier liegt nur die vendorte Kopie unter `src/vendor/kit-app/json-editor/`. Änderungen entstehen im Kit (Gate dort), dann Tag und Neu-Vendoring. Test-Pfade `tests/…` unten meinen das Kit.
+
 
 Gotchas zu `@cfworker/json-schema` und dem Companion-Schema.
 
