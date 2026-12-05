@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.116.0"
+      "ref": "0.126.0"
     },
     "code-kit": {
-      "ref": "0.97.0"
+      "ref": "0.105.0"
     }
   },
   "targets": [
@@ -63,7 +63,7 @@
         "word-diff",
         "debounce",
         "regexp-escape",
-        { "name": "cli-contract", "ref": "0.103.0" }
+        "cli-contract"
       ]
     },
     {
@@ -117,7 +117,7 @@
         "llm-ask",
         "plugin-language",
         "plugin-settings",
-        { "name": "cli-actions", "ref": "0.121.0" }
+        "cli-actions"
       ],
       "rewrite": [
         ["../pure/", "../kit/"],
@@ -129,7 +129,7 @@
       "dir": "tests/vendor/kit",
       "source": "obsidian-kit",
       "from": "src/testing",
-      "modules": ["kit-css", "linear-probe", { "name": "obsidian-mock", "ref": "0.121.0" }]
+      "modules": ["kit-css", "linear-probe", "obsidian-mock"]
     }
   ]
 }

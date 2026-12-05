@@ -12,7 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- Kit pins for the command line: obsidian-kit `cli-actions` and the test mock at 0.121.0, code-kit `cli-contract` at 0.103.0. The tree and the command line share the choice of parser, the read-only rule for numbers that would change, and the value edit (`core/document.ts`).
+- Kit pins move to obsidian-kit 0.126.0 and code-kit 0.105.0. The language-model block on the settings tab now keeps the same inner spacing and divider line as the rows next to it. The tree and the command line share the choice of parser, the read-only rule for numbers that would change, and the value edit (`core/document.ts`).
 
 ## [1.26.0] — 2026-12-02
 
