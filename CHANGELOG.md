@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.27.1] — 2026-12-05
+
 ### Fixed
 
 - A repair answer that would close the code block is no longer written, neither by the button on a broken block nor by the command. Versions 1.13.0 to 1.27.0 wrote such an answer, so a manipulated model answer could place text and remote images outside the block. No data was lost.
