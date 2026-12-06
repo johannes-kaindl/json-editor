@@ -1,4 +1,4 @@
-// vendored from code-kit@0.112.0, src/ts/pure/json-indent.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.115.0, src/ts/pure/json-indent.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** How is this JSON or JSONC text indented? Ask the ORIGINAL text before you write it again, so a file somebody else owns keeps its layout.
  *  Pure: no I/O.
  *

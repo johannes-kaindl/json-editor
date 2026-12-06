@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.132.0"
+      "ref": "0.136.0"
     },
     "code-kit": {
-      "ref": "0.112.0"
+      "ref": "0.115.0"
     }
   },
   "targets": [
@@ -87,7 +87,8 @@
         "collapsible",
         "help-setting",
         "redline",
-        "redline-strings"
+        "redline-strings",
+        "settings-overview"
       ]
     },
     {

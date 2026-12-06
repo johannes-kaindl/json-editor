@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.132.0, src/apps/json-editor/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/json-editor/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Texte der Reparatur-Funktion. Die Texte der Verbindung (Endpunkt-Quelle, Endpunkt-Liste,
 // Abschnitt "Anfrage", Abweichungen) kommen seit dem Verbindungs-Tausch aus dem Kit
 // (`llm-connection-strings`) und stehen hier nicht mehr. Die uebrige Oberflaeche des Plugins
@@ -7,7 +7,10 @@ export const JSON_EDITOR_STRINGS = {
   en: {
     "request.dropped":
       "{0} saved setting(s) of the LLM repair were invalid and fell back to their defaults.",
-    "set.groupRepair": "Repair with an LLM",
+    "set.areaEditor": "Editor",
+    "set.areaEditorDesc": "View, indentation and folding",
+    "set.areaSchema": "Schema",
+    "set.areaSchemaDesc": "Validation against a JSON Schema",
     "repair.button": "Repair",
     "repair.buttonTip": "Repair this JSON with an LLM — you confirm a diff first",
     "cmd.repairCodeblock": "Repair JSON in the current code block",
@@ -160,7 +163,10 @@ export const JSON_EDITOR_STRINGS = {
   de: {
     "request.dropped":
       "{0} gespeicherte Einstellung(en) der LLM-Reparatur waren ungültig und stehen wieder auf der Vorgabe.",
-    "set.groupRepair": "Reparatur per LLM",
+    "set.areaEditor": "Editor",
+    "set.areaEditorDesc": "Ansicht, Einrückung und Einklappen",
+    "set.areaSchema": "Schema",
+    "set.areaSchemaDesc": "Prüfung gegen ein JSON-Schema",
     "repair.button": "Reparieren",
     "repair.buttonTip": "Dieses JSON per LLM reparieren — vorher bestätigst du einen Diff",
     "cmd.repairCodeblock": "JSON im aktuellen Codeblock reparieren",

@@ -1364,6 +1364,9 @@ body.is-mobile .json-large-file-load {
 @keyframes okit-status-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .okit-status.is-checking .okit-status-icon svg { animation: none; } }
 
+/* ── SETTINGS_OVERVIEW_CSS (src/vendor/kit-obsidian/settings-overview.ts) ── */
+.okit-overview-warning .okit-status { font-size: var(--font-ui-medium); color: var(--text-normal); }
+
 /* ── SETTING_BODY_HOST_CSS (src/vendor/kit-obsidian/setting-body-host.ts) ── */
 /* Der Wirt steht in der Kartengruppe wie eine Zeile: seitlicher Abstand und Trennlinie wie bei den Nachbarn. flow-root hält die Abstände der Kinder im Wirt. */
 .setting-group .okit-setting-body:not(.setting-item) { display: flow-root; position: relative; padding-inline: var(--setting-items-padding-x); }

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The settings page is now an overview with sections (Editor, Schema, Connection) and a help line on top. Stored values keep working; no keys change.
+
 ## [1.27.1] — 2026-12-05
 
 ### Fixed

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.132.0, src/apps/json-editor/core/document.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/json-editor/core/document.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** What the file view and the CLI actions decide the same way about the text of one `.json` or `.jsonc` file: which parser reads it,
  *  whether the tree may edit it, which value sits at a path, and the text a value edit produces. Pure: no Obsidian import. */
 import { editValue } from "./edit";

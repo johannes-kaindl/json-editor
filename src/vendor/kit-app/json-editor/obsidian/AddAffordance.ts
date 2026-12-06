@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.132.0, src/apps/json-editor/obsidian/AddAffordance.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/json-editor/obsidian/AddAffordance.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { t } from "../../../kit/i18n";
 import { makeEl } from "./dom";
 export interface AddAffordanceOptions {

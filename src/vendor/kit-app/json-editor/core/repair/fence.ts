@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.132.0, src/apps/json-editor/core/repair/fence.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/json-editor/core/repair/fence.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Zaun-Suche im Notiztext — obsidian-frei. Der Reparatur-Ablauf ersetzt nur den INHALT eines
  *  Codeblocks, nie die Notiz: dafuer braucht er die Zeilen des Blocks (`start`/`end` sind die
  *  Zaun-Zeilen selbst, wie bei `ctx.getSectionInfo`). Geschrieben wird mit `writeBlockBody` des Kits. */

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.132.0, src/apps/json-editor/core/repair/prompt.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/json-editor/core/repair/prompt.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { unwrapAnswer } from "../../../../kit/llm-answer";
 import type { TextWindow } from "../../../../kit/text-window";
 import { jsoncParse } from "../jsonc";

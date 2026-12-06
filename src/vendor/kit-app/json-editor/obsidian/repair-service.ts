@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.132.0, src/apps/json-editor/obsidian/repair-service.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/json-editor/obsidian/repair-service.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from "obsidian";
 import { MODE, type RepairResult, repairMaxTokens } from "../core/repair/client";
 import type { FenceLang } from "../core/repair/fence";

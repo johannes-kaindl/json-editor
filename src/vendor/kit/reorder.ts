@@ -1,4 +1,4 @@
-// vendored from code-kit@0.112.0, src/ts/pure/reorder.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.115.0, src/ts/pure/reorder.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Where a dragged entry of a list goes. Pure: no I/O, no DOM.
  *
  *  Origin: json-editor `core/edit.ts` `computeInsertionIndex` (obsidian-kit `src/apps/json-editor`, Welle 42; the reviewer of the

@@ -1,4 +1,4 @@
-// vendored from code-kit@0.112.0, src/ts/pure/history.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.115.0, src/ts/pure/history.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Undo and redo as a snapshot stack: `History<T>`. Mutable, no I/O, no host API.
  *
  *  **Contract.** The caller pushes a snapshot BEFORE it changes its state (`push(before)`), and hands over the CURRENT state when it steps back or forward:

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.132.0, src/apps/json-editor/core/repair/client.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/json-editor/core/repair/client.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { readLlmResult } from "../../../../kit-obsidian/llm-ask";
 import type { FenceLang } from "./fence";
 import { validateRepair } from "./prompt";

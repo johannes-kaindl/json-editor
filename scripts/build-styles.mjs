@@ -13,6 +13,7 @@ const SOURCES = [
   ["src/vendor/kit-obsidian/request-section.ts", "REQUEST_SECTION_CSS"],
   ["src/vendor/kit-obsidian/redline.ts", "REDLINE_CSS"],
   ["src/vendor/kit-obsidian/status-indicator.ts", "STATUS_INDICATOR_CSS"],
+  ["src/vendor/kit-obsidian/settings-overview.ts", "SETTINGS_OVERVIEW_CSS"],
   ["src/vendor/kit-obsidian/setting-body-host.ts", "SETTING_BODY_HOST_CSS"],
 ];
 

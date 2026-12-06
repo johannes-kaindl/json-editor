@@ -1,4 +1,4 @@
-// vendored from code-kit@0.112.0, src/ts/pure/json-roundtrip.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.115.0, src/ts/pure/json-roundtrip.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Would writing parsed JSON back change a number? `JSON.parse` turns every number into a double and `JSON.stringify` prints that double,
  *  so a rewrite of a file somebody else owns silently changes 64-bit ids beyond 2^53 and turns overflowing literals into `null`.
  *  Ask this about the ORIGINAL text before you serialize it again.

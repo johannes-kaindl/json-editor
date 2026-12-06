@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.132.0, src/apps/json-editor/obsidian/RepairModal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/json-editor/obsidian/RepairModal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { type App, ButtonComponent, Modal } from "obsidian";
 import type { RepairResult } from "../core/repair/client";
 import type { FenceLang } from "../core/repair/fence";

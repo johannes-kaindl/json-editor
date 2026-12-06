@@ -1,7 +1,7 @@
-// vendored from obsidian-kit@0.132.0, src/apps/json-editor/obsidian/SettingsTab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/json-editor/obsidian/SettingsTab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { type App, PluginSettingTab, type Setting, type SettingDefinitionItem } from "obsidian";
 import type { Plugin } from "obsidian";
-import { helpSettingDefinitionFor } from "../../../kit-obsidian/help-setting";
+import { installSettingsOverviewRefresh, settingsOverviewDefinitions, type SettingsArea } from "../../../kit-obsidian/settings-overview";
 import { type SettingControlHost, settingBodyHost } from "../../../kit-obsidian/settings_walker";
 import { getLang, t } from "../../../kit/i18n";
 import { type LlmSettings, defaultLlmSettings } from "../../../kit/llm-settings";
@@ -49,67 +49,84 @@ export class JsonEditorSettingsTab extends PluginSettingTab implements SettingCo
     private settingsPlugin: PluginWithSettings,
   ) {
     super(app, settingsPlugin);
+    installSettingsOverviewRefresh(this, () => this.areas());
   }
 
-  getSettingDefinitions(): SettingDefinitionItem[] {
+  /** Die Zeilen nach Bereichen: Fachbereiche „Editor“ und „Schema“, dann Verbindung (Reparatur per LLM; feste Namen und Texte aus dem Kit). */
+  private areas(): SettingsArea[] {
     return [
-      // UI-STANDARD §8 „Hilfe-Zeile": als erstes Element, vor jeder Überschrift.
-      helpSettingDefinitionFor({ repo: "json-editor", lang: getLang() }),
       {
-        name: t("set.defaultMode"),
-        desc: t("set.defaultModeDesc"),
-        control: {
-          type: "dropdown",
-          key: "defaultMode",
-          options: { tree: t("view.tree"), source: t("view.source") },
-        },
-      },
-      {
-        name: t("set.indent"),
-        desc: t("set.indentDesc"),
-        control: {
-          type: "dropdown",
-          key: "indent",
-          options: { "2": t("set.indent2"), "4": t("set.indent4"), tab: t("set.indentTab") },
-        },
-      },
-      {
-        name: t("set.marker"),
-        desc: t("set.markerDesc"),
-        control: {
-          type: "dropdown",
-          key: "markerStyle",
-          options: { modern: t("set.markerModern"), classic: t("set.markerClassic") },
-        },
-      },
-      {
-        name: t("set.autoCollapse"),
-        desc: t("set.autoCollapseDesc"),
-        control: { type: "text", key: "autoCollapseDepth" },
-      },
-      {
-        name: t("set.validate"),
-        desc: t("set.validateDesc"),
-        control: { type: "toggle", key: "validateAgainstSchema" },
-      },
-      {
-        name: t("set.suffix"),
-        desc: t("set.suffixDesc"),
-        control: { type: "text", key: "companionSchemaSuffix" },
-      },
-      {
-        type: "group",
-        heading: t("set.groupRepair"),
+        kind: "fach",
+        name: t("set.areaEditor"),
+        desc: t("set.areaEditorDesc"),
         items: [
-          // Endpunkte, Modell, Anfrage-Abschnitt (Sampling, Denken): alles aus der Kit-Verbindung.
           {
-            render: (setting: Setting) => {
-              this.renderConnection(setting);
+            name: t("set.defaultMode"),
+            desc: t("set.defaultModeDesc"),
+            control: {
+              type: "dropdown",
+              key: "defaultMode",
+              options: { tree: t("view.tree"), source: t("view.source") },
             },
+          },
+          {
+            name: t("set.indent"),
+            desc: t("set.indentDesc"),
+            control: {
+              type: "dropdown",
+              key: "indent",
+              options: { "2": t("set.indent2"), "4": t("set.indent4"), tab: t("set.indentTab") },
+            },
+          },
+          {
+            name: t("set.marker"),
+            desc: t("set.markerDesc"),
+            control: {
+              type: "dropdown",
+              key: "markerStyle",
+              options: { modern: t("set.markerModern"), classic: t("set.markerClassic") },
+            },
+          },
+          {
+            name: t("set.autoCollapse"),
+            desc: t("set.autoCollapseDesc"),
+            // K5: natives Zahlenfeld mit Grenze; außerhalb speichert Obsidian nichts und das Feld behält die Eingabe. 0 ist gültig (alles eingeklappt), `defaultValue` also die Vorgabe.
+            control: { type: "number", key: "autoCollapseDepth", min: 0, step: 1, defaultValue: DEFAULT_SETTINGS.autoCollapseDepth },
           },
         ],
       },
-    ] as unknown as SettingDefinitionItem[];
+      {
+        kind: "fach",
+        name: t("set.areaSchema"),
+        desc: t("set.areaSchemaDesc"),
+        items: [
+          {
+            name: t("set.validate"),
+            desc: t("set.validateDesc"),
+            control: { type: "toggle", key: "validateAgainstSchema" },
+          },
+          {
+            name: t("set.suffix"),
+            desc: t("set.suffixDesc"),
+            control: { type: "text", key: "companionSchemaSuffix" },
+          },
+        ],
+      },
+      {
+        kind: "connection",
+        // Endpunkte, Modell, Anfrage-Abschnitt (Sampling, Denken): alles aus der Kit-Verbindung.
+        items: [{
+          render: (setting: Setting) => {
+            this.renderConnection(setting);
+          },
+        } as unknown as SettingDefinitionItem],
+      },
+    ];
+  }
+
+  getSettingDefinitions(): SettingDefinitionItem[] {
+    // UI-STANDARD §8 „Hilfe-Zeile": als erstes Element, vor jeder Überschrift; die Übersicht setzt sie.
+    return settingsOverviewDefinitions({ help: { repo: "json-editor" }, areas: this.areas(), lang: getLang() });
   }
 
   /** Eigener Host, weil die Verbindung ihren Container bei jedem Neuzeichnen leert. */
@@ -135,7 +152,7 @@ export class JsonEditorSettingsTab extends PluginSettingTab implements SettingCo
       case "markerStyle":
         return s.markerStyle;
       case "autoCollapseDepth":
-        return String(s.autoCollapseDepth);
+        return s.autoCollapseDepth;
       case "validateAgainstSchema":
         return s.validateAgainstSchema;
       case "companionSchemaSuffix":
