@@ -58,13 +58,14 @@
     "@codemirror/search": "^6.7.0",
     "@codemirror/state": "^6.4.1",
     "@codemirror/view": "^6.26.3",
-    "@types/node": "^20.12.0",
-    "esbuild": "^0.21.0",
+    "@types/node": "^22.20.7",
+    "esbuild": "^0.28.2",
     "eslint": "^9.39.4",
     "eslint-plugin-obsidianmd": "^0.6.0",
     "obsidian": "^1.13.1",
     "typescript": "^5.4.5",
-    "vitest": "^1.6.0"
+    "vite": "^7.3.8",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "@cfworker/json-schema": "^4.1.1",

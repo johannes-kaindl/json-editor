@@ -135,7 +135,7 @@
       "dir": "tests/vendor/kit",
       "source": "obsidian-kit",
       "from": "src/testing",
-      "modules": ["kit-css", "linear-probe", "obsidian-mock"]
+      "modules": ["kit-css", { "name": "linear-probe", "ref": "0.139.0" }, "obsidian-mock"]
     },
     {
       "dir": "src/vendor/kit-app/json-editor",

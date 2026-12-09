@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/testing/linear-probe.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.139.0, src/testing/linear-probe.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Linearitätsprobe für Tests (ReDoS-Konvention). Nur in Tests (vitest, Node): importiert `node:vm`.
 //
 // Warum es sie gibt: zweimal wurde eine Regex mit überlinearer Laufzeit veröffentlicht (Welle 15 und 16),
@@ -30,7 +30,7 @@
 //   (ein lineares Stück liegt bei 5, unter Last 4,5 bis 20; quadratisch bei 25; der epub-exporter-Fund bei 49 bis 167) oder im Fuzz der Frühabbruch mit Faktor ab {@link LINEAR_PROBE_EINDEUTIG_FAKTOR_FRUEH} zwischen
 //   1 000 und 10 000 (linear 10, quadratisch 100). Die Probe versteckt einen echten Fund nicht hinter der Last.
 // - **nur das Band dazwischen ist „nicht gemessen“:** überlinear nach beiden Nachmessungen, aber unter der Eindeutigkeit. In einem vitest-Test wird der Test dann übersprungen (`skip` des laufenden Tests über
-//   `getCurrentTest()` aus `vitest/suite`, ohne Hülle im Träger) und die Probe schreibt den Grund als eine Zeile `[linear-probe] nicht gemessen, übersprungen: <Test> — <Last, Quotient, Tabelle>` auf stderr.
+//   `TestRunner.getCurrentTest()` aus `vitest`, ohne Hülle im Träger) und die Probe schreibt den Grund als eine Zeile `[linear-probe] nicht gemessen, übersprungen: <Test> — <Last, Quotient, Tabelle>` auf stderr.
 //   Außerhalb eines Tests, mit `beiLast: "werfen"` oder mit `LINEAR_PROBE_STRENG=1` wirft sie {@link LinearProbeNichtGemessen}, der Test ist rot.
 // Wie oft „nicht gemessen“ in Folge erlaubt ist: in einem Lauf einmal je Probe (nach den Nachmessungen wird nicht weiter gewartet: die Last der letzten Minute fällt nicht in Sekunden). Über Läufe zählt die Probe
 // nicht; das Gate zeigt jeden solchen Punkt in der Zeile „skipped“ und mit der stderr-Zeile. Für Zwischenstände genügt das. Ein Release-Gate verlangt jede übersprungene Probe einmal gemessen: Lauf bei Ruhe oder
@@ -38,7 +38,7 @@
 // {@link mitLastSchutz} und {@link lastGeschuetzt} bleiben gültig und sind seit Welle 39 nicht mehr nötig.
 import { cpus, loadavg } from "node:os";
 import { createContext, runInContext } from "node:vm";
-import { getCurrentTest } from "vitest/suite";
+import { TestRunner } from "vitest";
 
 /** Die Rechnerlast, an der die Probe ihre Gültigkeit misst: Mittel der letzten Minute und Zahl der Kerne. */
 export interface LinearProbeLast { load1: number; kerne: number }
@@ -106,7 +106,7 @@ let huellenTiefe = 0;
 function nichtGemessen(e: LinearProbeNichtGemessen, opts: { beiLast?: "ueberspringen" | "werfen" } | undefined): never {
   const streng = typeof process !== "undefined" && process.env.LINEAR_PROBE_STRENG === "1";
   if (opts?.beiLast === "werfen" || streng || huellenTiefe > 0) throw e;
-  const test = getCurrentTest();
+  const test = TestRunner.getCurrentTest();
   const skip = (test as { context?: { skip?: (note?: string) => unknown } } | undefined)?.context?.skip;
   if (test !== undefined && typeof skip === "function") {
     process.stderr.write(`[linear-probe] nicht gemessen, übersprungen: ${test.name} — ${e.message}\n`);
