@@ -2090,8 +2090,19 @@ const SECTIONS: Section[] = [
         return true;
       `);
       const zaehler: number[] = [];
+      // `app.setting.open()` zeigt den zuletzt offenen Tab wieder und baut ihn dabei auf. Stand dort dieser Tab, zählt ein Öffnen doppelt
+      // (2, 4, 6 statt 1, 3, 5 je nach Vorgeschichte, gemessen 2026-12-10). Deshalb liegt vor jedem Öffnen ein fremder Tab vorn.
+      const parkeAufFremdemTab = async (): Promise<void> => {
+        await cdp.evaluate(`app.setting.openTabById("editor"); return true;`);
+        await schlaf(300);
+      };
       if (gefunden) {
         try {
+          await cdp.evaluate(`app.setting.open(); return true;`);
+          await parkeAufFremdemTab();
+          await schliesseEinstellungen(cdp);
+          await schlaf(500);
+          await cdp.evaluate(`window.__aufbauten.n = 0; return true;`);
           for (let i = 0; i < 3; i++) {
             await cdp.evaluate(`
               app.setting.open();
@@ -2100,6 +2111,7 @@ const SECTIONS: Section[] = [
             `);
             await schlaf(1200);
             zaehler.push(await cdp.evaluate<number>(`return window.__aufbauten.n;`));
+            await parkeAufFremdemTab();
             // Die Brücke schließt und macht das Hauptfenster wieder zum aktiven Dokument (TREIBER-EINSTELLUNGEN).
             await schliesseEinstellungen(cdp);
             await schlaf(500);
@@ -2112,13 +2124,13 @@ const SECTIONS: Section[] = [
           `);
         }
       }
-      const waechst = zaehler.length === 3 && zaehler[0] >= 1 && zaehler[1] > zaehler[0] && zaehler[2] > zaehler[1];
+      const waechst = zaehler.join(",") === "1,2,3";
       check(
         "I1 Die Verbindungs-Zeile des Einstellungs-Tabs zeichnet bei jedem Öffnen neu, nicht nur beim ersten",
         waechst,
         zaehler.length === 0
           ? "Verbindung des Plugins nicht gefunden"
-          : `Aufbauten nach dem 1., 2., 3. Öffnen (kumuliert): ${zaehler.join(", ")}${waechst ? "" : " — ein späteres Öffnen baut nicht neu auf"}`,
+          : `Aufbauten nach dem 1., 2., 3. Öffnen (kumuliert): ${zaehler.join(", ")}${waechst ? "" : " — erwartet 1, 2, 3 (genau ein Aufbau je Öffnen)"}`,
       );
     },
   },
