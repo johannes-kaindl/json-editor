@@ -1,4 +1,4 @@
-// vendored from code-kit@0.115.0, src/ts/pure/llm-answer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.123.0, src/ts/pure/llm-answer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { stripThinkBlocks } from "./think-splitter";
 
 /** The shape of the whole answer: a Markdown fence from the first line to the last, language tag optional, a closing fence that may
@@ -37,4 +37,12 @@ export function unwrapAnswer(answer: string, opts: UnwrapAnswerOptions = {}): st
   const text = bare.trim();
   const fenced = FENCED.exec(text);
   return (fenced ? (fenced[1] ?? "") : text).trim();
+}
+
+/** Plain `-` and space for the two characters a model writes where a note wants the plain one: U+2011 (non-breaking hyphen) and U+202F (narrow no-break
+ *  space). gpt-oss sets about one per 150 characters (llm-configs 2026-12-08: 62 in 6 of 12 tasks) and no prompt switches it off; a search for
+ *  "Nextcloud-Instanz" then misses the word, and names and dates are no longer exact. Each is one UTF-16 unit, so it is safe on every chunk of a
+ *  stream by itself; nothing else is touched (a normal no-break space U+00A0 stays). */
+export function normalizeModelChars(text: string): string {
+  return text.replace(/\u2011/g, "-").replace(/\u202f/g, " ");
 }

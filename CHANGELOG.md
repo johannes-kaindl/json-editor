@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Security
+
+- A plaintext API key that is still stored in the settings file now moves to the keychain when the plugin loads, also when LLM Endpoint Manager is installed.
+
+### Fixed
+
+- Searching Obsidian's settings works again while JSON Editor is enabled. A settings row without a name stopped the search with an error, for all plugins.
+
+### Changed
+
+- In a model's repair answer, a non-breaking hyphen (U+2011) now becomes a plain hyphen and a narrow no-break space (U+202F) a plain space. The repair dialog shows the change before you apply it.
+
 ## [1.28.0] — 2026-12-06
 
 ### Changed

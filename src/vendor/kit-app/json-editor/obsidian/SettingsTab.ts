@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/json-editor/obsidian/SettingsTab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.150.0, src/apps/json-editor/obsidian/SettingsTab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { type App, PluginSettingTab, type Setting, type SettingDefinitionItem } from "obsidian";
 import type { Plugin } from "obsidian";
 import { installSettingsOverviewRefresh, settingsOverviewDefinitions, type SettingsArea } from "../../../kit-obsidian/settings-overview";

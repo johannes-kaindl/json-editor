@@ -1,4 +1,4 @@
-// vendored from code-kit@0.115.0, src/ts/pure/user-regex.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.123.0, src/ts/pure/user-regex.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Origin: obsidian-plugins `obsidian-transmute/src/core/regex/guard.ts` (`assessPattern`) and `compile.ts` (`compileRule`), moved here as the wish of
 // mailstone (Capture session `mailstone-34`: the Bibliothek gate refused its own build of the same thing). Moved, not rewritten: the rules of the guard are
 // the rules of the original, one by one. transmute keeps its own parts (`effectiveFlags`, `isMultilinePattern`, the `RuleDraft` type) and takes this over later.
@@ -15,7 +15,13 @@
 //     flag that cannot be added (`ii` → `i`, `uv` → `v`), found by building `new RegExp("", prefix)` for each prefix of the flags.
 // (d) Two rules more and a wider first one, decided by the kit master after the measurement below: `nested-quantifier` looks for an unbounded quantifier ANYWHERE in the body of
 //     a quantified group (the original: only at its end), `overlapping-alternation` (a branch that is a prefix of another in a quantified group) and `adjacent-quantifiers` (the
-//     same atom twice in a row, each unbounded) are new. The new guard refuses everything the original refuses (a test over 270 000 sources compares them) and some more.
+//     same atom twice in a row, each unbounded) are new. The new guard refuses everything the original refuses over every source up to length 5 (a test over 270 000 sources) and some more.
+//     One exception since Welle 46, in both directions of the old table below: a repeat with its own separator passes (`(\d+,)+$`, `(a+b)+$`, `(\d+)(?:\.\d+)*`,
+//     the FALSE ALARM rows). Measured on 7 939 patterns of a grammar around it, 2000 characters: the slowest 274 ms, and the slowest ones grow by 4 per
+//     doubling up to 8000 characters (quadratic, like `a+b`, which passes anyway); nothing cubic or exponential in that grammar. The review of the wave found
+//     three ways around it outside the grammar (a counted wrapper, a counted quantifier elsewhere, a nested class of the `v` flag); each refuses now.
+//     And a fixed count counts as a quantifier (second review of Welle 46): a group with `{n}`, n of two or more, was not read at all, so `(a+){20}$` and
+//     `(?:\w+\s?){12}$` passed and ran for more than 20 s on 30 characters. The original has the same gap.
 // (e) Names: `assessPattern` → `assessRegexRisk`, `RiskRule` → `RegexRiskRule`, `CompileResult` → the `UserRegexError` union plus the ok member.
 // Order of the checks, as in the original: flags, then risk (not with `allowRisky`), then syntax. `allowRisky` frees the risk and nothing else.
 //
@@ -50,7 +56,7 @@
 //   (a*)*$                           -      nested-quantifier        nested-quantifier        >2000     >2000       
 //   (a|a)*$                          -      quantified-alternation   quantified-alternation   >2000     >2000       
 //   (a|aa)+$                         -      ok                       overlapping-alternation  67        >2000       
-//   (.*a){12}                        -      ok                       ok                       0.40      20          
+//   (.*a){12}                        -      ok                       nested-quantifier        0.40      20          (verdict of 2026-12-11)
 //   (\w+\s?)+$                       -      ok                       nested-quantifier        >2000     >2000       
 //   ^(([a-z])+.)+[A-Z]([a-z])+$      -      ok                       nested-quantifier        19        >2000       
 //   (x+x+)+y                         -      nested-quantifier        nested-quantifier        >2000     >2000       
@@ -87,6 +93,11 @@
 // ── What it still lets through, and what it refuses wrongly ─────────────────────────────────────────
 // SLIPS that stay (measured slow, not read by any rule; pinned in the tests): overlapping atoms that are not the same text (`\d*\w*x`, 1.4 s at 2000 characters), an alternation of
 // atoms that overlap (`(.|\s)*x`, `(a|a?)+$`: over 2 s at 28), and a row of unbounded groups (`(.*)(.*)(.*)(.*)(.*)=`). The rules read text, not the language of the atoms.
+// SLIPS with a count (each over 3 s on 30 or 40 characters, 2026-12-11): a body whose length varies without `*`, `+` or `{n,}` is not read, whatever repeats
+// it (`(a{1,2}){40}$`, `^(a{1,2})+$`, `(?:\w{0,9}){20}x`); and groups written out one after the other are a row of groups (`(a+)(a+)(a+)…`, ten of them).
+// Closed the same day: a parenthesis in a class ended or opened a group for the scan, which then missed the quantifier (`([)]?a+)+$`), see `unescapedGroups`.
+// FALSE ALARMS with a count: the same ones as with `+`, now also behind `{n}`, `(?:[^,]*,){3}` (the third field of a line) and `([\w-]+\.){2}\w+`; and an exception
+// repeat inside a group or next to another `{…}` is refused, `((\d+\.){3}\d+)` and `(\d+\.){3}\d+:\d{2,5}`.
 // FALSE ALARMS that stay: a quantified group with an unbounded quantifier in its body is refused whatever else is in it, so `^(?:(?:Re|AW|Fwd|WG):\s*)+` (several reply prefixes) and
 // `(\d+)(?:\.\d+)*` (a number with dots) are refused, and since rule 1 looks anywhere in the body also the linear `(\d+,)+$` and `(a+b)+$`. transmute refused the first two before as
 // well. The remedy for a caller is `allowRisky: true` AFTER the user has said so (transmute asks the user), never by default.
@@ -102,14 +113,17 @@ export type RegexRiskRule =
   | "overlapping-alternation"
   | "adjacent-quantifiers";
 
-/** Opening parentheses that are not escaped, with the text between them and the matching close. A character class is NOT understood (`[(]` counts). */
-function unescapedGroups(source: string): { start: number; body: string; end: number }[] {
-  const out: { start: number; body: string; end: number }[] = [];
+type Group = { start: number; body: string; end: number };
+
+/** Opening parentheses that are not escaped, with the text between them and the matching close; with `skipClasses`, those in a character class do not count. */
+function pairParentheses(source: string, skipClasses: boolean): Group[] {
+  const out: Group[] = [];
   const stack: number[] = [];
   for (let i = 0; i < source.length; i++) {
     const ch = source[i];
     if (ch === "\\") { i++; continue; }
-    if (ch === "(") stack.push(i);
+    if (ch === "[" && skipClasses) i = classEnd(source, i);
+    else if (ch === "(") stack.push(i);
     else if (ch === ")") {
       const start = stack.pop();
       if (start !== undefined) out.push({ start, body: source.slice(start + 1, i), end: i });
@@ -118,7 +132,18 @@ function unescapedGroups(source: string): { start: number; body: string; end: nu
   return out;
 }
 
-const QUANTIFIER = /^[*+]|^\{\d*,\d*\}|^\{\d+,\}/;
+/** The groups of a source, read both ways, because the flags are not known here. Without `v` a parenthesis in a class is a character (`([)]?a+)+` is ONE group),
+ *  which the reading that skips classes sees. With `v` classes nest and such a parenthesis has to be escaped, so the plain reading finds every group there; it
+ *  also keeps what the original found behind a class that never closes. A group of either reading counts. */
+function unescapedGroups(source: string): Group[] {
+  const out = pairParentheses(source, false);
+  const seen = new Set(out.map((g) => `${g.start}:${g.end}`));
+  return out.concat(pairParentheses(source, true).filter((g) => !seen.has(`${g.start}:${g.end}`)));
+}
+
+/** What repeats a group: `*`, `+`, `{n,}`, `{n,m}` and a fixed count of two or more (`(a+){20}` is as bad as `(a+)+`; `{0}` and `{1}` repeat nothing).
+ *  A lazy `?` behind it changes nothing here. */
+const QUANTIFIER = /^(?:[*+]|\{\d*,\d*\}|\{0*(?:[2-9]|[1-9]\d+)\})/;
 
 /** Does the body of a group itself end on an unbounded quantifier? (The rule of the original.) */
 function bodyEndsUnbounded(body: string): boolean {
@@ -203,22 +228,23 @@ function branchPrefixesOverlap(body: string): boolean {
 const ESCAPE = /\\(?:[pP]\{[^}]{0,64}\}|u\{[^}]{0,64}\}|k<[^>]{0,64}>|[\s\S]?)/y;
 const UNBOUNDED = /(?:[*+]|\{\d+,\})\??/y;
 
+/** Where the atom that starts at `i` ends. */
+function atomEnd(source: string, i: number): number {
+  const ch = source.charAt(i);
+  if (ch === "\\") {
+    ESCAPE.lastIndex = i;
+    return i + (ESCAPE.exec(source)?.[0].length ?? 1);
+  }
+  return ch === "[" ? Math.min(classEnd(source, i) + 1, source.length) : i + 1;
+}
+
 /** Rule 3 (added here): the same atom twice or more IN A ROW, each with an unbounded quantifier (`\d*\d*`, `.*.*`, `[a-z]+[a-z]*`). Anything between them (an atom, a paren,
  *  a `|`, an anchor: each is an atom of its own here, without an unbounded quantifier) ends the row: `.*x.*` is not found. Overlapping atoms that are not the same text (`\d*\w*`) are not found either (a limit, in the header). */
 function hasAdjacentQuantifiers(source: string): boolean {
   let prev: string | null = null; // the atom just before, if it carried an unbounded quantifier
   let i = 0;
   while (i < source.length) {
-    const ch = source.charAt(i);
-    let end: number;
-    if (ch === "\\") {
-      ESCAPE.lastIndex = i;
-      end = i + (ESCAPE.exec(source)?.[0].length ?? 1);
-    } else if (ch === "[") {
-      end = Math.min(classEnd(source, i) + 1, source.length);
-    } else {
-      end = i + 1;
-    }
+    const end = atomEnd(source, i);
     const atom = source.slice(i, end);
     UNBOUNDED.lastIndex = end;
     const quantifier = UNBOUNDED.exec(source);
@@ -234,8 +260,78 @@ function hasAdjacentQuantifiers(source: string): boolean {
   return false;
 }
 
+/** An atom the exception below can judge: `\d`, `\w`, `\s` or one printable ASCII character (escaped punctuation included). */
+type Plain = { cls: "d" | "w" | "s" } | { cls: null; ch: string };
+const PLAIN = /\\([dws])|\\([!-/:-@[-`{-~])|([ !"#%&',\-/0-9:;<=>@A-Z_`a-z~])/y;
+function plainAt(s: string, at: number): { atom: Plain; end: number } | null {
+  PLAIN.lastIndex = at;
+  const m = PLAIN.exec(s);
+  if (m === null) return null;
+  const cls = m[1] as "d" | "w" | "s" | undefined;
+  return { atom: cls === undefined ? { cls: null, ch: m[2] ?? m[3] ?? "" } : { cls }, end: PLAIN.lastIndex };
+}
+
+const IN_CLASS = { d: /\d/, w: /\w/, s: /\s/ } as const;
+
+/** Can no character match both? Letters are compared without their case, because the flags are not known here. */
+function disjoint(a: Plain, b: Plain): boolean {
+  if (a.cls === null) return b.cls === null ? a.ch.toLowerCase() !== b.ch.toLowerCase() : !IN_CLASS[b.cls].test(a.ch);
+  if (b.cls === null) return !IN_CLASS[a.cls].test(b.ch);
+  return a.cls !== b.cls && (a.cls === "s" || b.cls === "s");
+}
+
+/** The exception to rule 1 (Welle 46): the group is exactly one repeated atom and one mandatory separator that cannot match the same character
+ *  (`(\d+,)+`, `(?:\.\d+)*`), so there is one way only to cut the text into rounds. And no other unbounded quantifier of the pattern may blur the cut:
+ *  each has to be a plain atom disjoint from the separator, and also from the repeated atom where it stands next to it (before the group when the
+ *  repeated atom comes first, behind it when the separator does). Anything this cannot judge refuses: a group inside another one (a wrapper with a count,
+ *  `(…){20}`, is exponential), a counted quantifier elsewhere (`.{0,99999}`), a quantified class, dot or group, a bare `]` (the end of a nested class
+ *  of the `v` flag). */
+function isDelimitedRepeat(source: string, group: Group): boolean {
+  const prefix = /^\?(?::|<[A-Za-z_$][\w$]*>)/.exec(group.body)?.[0].length ?? 0;
+  const parts: { atom: Plain; repeated: boolean }[] = [];
+  for (let at = prefix; at < group.body.length;) {
+    const p = plainAt(group.body, at);
+    if (p === null || parts.length === 2) return false;
+    UNBOUNDED.lastIndex = p.end;
+    const q = UNBOUNDED.exec(group.body);
+    parts.push({ atom: p.atom, repeated: q !== null });
+    at = p.end + (q?.[0].length ?? 0);
+  }
+  const [first, second] = parts;
+  if (first === undefined || second === undefined || first.repeated === second.repeated) return false;
+  const atomFirst = first.repeated;
+  const repeated = atomFirst ? first.atom : second.atom;
+  const separator = atomFirst ? second.atom : first.atom;
+  if (!disjoint(repeated, separator)) return false;
+  let depth = 0;
+  let seen = false;
+  for (let i = 0; i < source.length;) {
+    if (i === group.start) {
+      if (depth !== 0) return false;
+      seen = true;
+      i = group.end + 1 + (QUANTIFIER.exec(source.slice(group.end + 1))?.[0].length ?? 0);
+      continue;
+    }
+    const ch = source.charAt(i);
+    if (ch === "{") return false;
+    if (ch === "(") depth++;
+    else if (ch === ")") depth--;
+    const end = atomEnd(source, i);
+    UNBOUNDED.lastIndex = end;
+    const q = UNBOUNDED.exec(source);
+    if (q !== null) {
+      const other = plainAt(source, i);
+      if (other === null || other.end !== end || !disjoint(other.atom, separator)) return false;
+      if ((i < group.start) === atomFirst && !disjoint(other.atom, repeated)) return false;
+    }
+    i = end + (q?.[0].length ?? 0);
+  }
+  return seen;
+}
+
 /** The static check of a pattern source for the shapes of catastrophic backtracking. Never throws. A heuristic and a first line, not a guarantee: what it lets
- *  pass is in the header of this file. The rules: `nested-quantifier` (a quantified group with an unbounded quantifier anywhere in its body, `(a+)+`, `(\w+\s?)+`),
+ *  pass is in the header of this file. The rules: `nested-quantifier` (a quantified group with an unbounded quantifier anywhere in its body, `(a+)+`, `(\w+\s?)+`, `(a+){20}`; not a
+ *  repeat with its own separator, `(\d+,)+`, see `isDelimitedRepeat`),
  *  `quantified-alternation` (a quantified group with two equal branches, `(a|a)*`), `overlapping-alternation` (a quantified group in which one branch is a prefix of
  *  another, `(a|aa)+`), `unbounded-backreference` (`\1+`, `\2*`, `\3{2,}`) and `adjacent-quantifiers` (the same atom twice in a row, each unbounded, `\d*\d*`). */
 export function assessRegexRisk(source: string): { ok: true } | { ok: false; rule: RegexRiskRule } {
@@ -243,7 +339,10 @@ export function assessRegexRisk(source: string): { ok: true } | { ok: false; rul
     const after = source.slice(group.end + 1);
     const quantified = QUANTIFIER.test(after);
     if (!quantified) continue;
-    if (bodyEndsUnbounded(group.body) || bodyHasUnbounded(group.body)) return { ok: false, rule: "nested-quantifier" };
+    if (bodyEndsUnbounded(group.body) || bodyHasUnbounded(group.body)) {
+      if (!isDelimitedRepeat(source, group)) return { ok: false, rule: "nested-quantifier" };
+      continue;
+    }
     if (branchesOverlap(group.body)) return { ok: false, rule: "quantified-alternation" };
     if (branchPrefixesOverlap(group.body)) return { ok: false, rule: "overlapping-alternation" };
   }

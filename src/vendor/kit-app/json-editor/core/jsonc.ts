@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/json-editor/core/jsonc.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.150.0, src/apps/json-editor/core/jsonc.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Comment- and format-preserving JSONC edit engine, wrapping Microsoft's
 // jsonc-parser. Pure module (no Obsidian imports) — mirrors edit.ts's ops but
 // operates on the SOURCE TEXT so `//`, `/* */` comments and formatting survive
@@ -16,6 +16,7 @@ import {
   printParseErrorCode,
 } from "jsonc-parser";
 import { detectJsonIndent } from "../../../kit/json-indent";
+import { detectEol } from "../../../kit/text-window";
 import type { JsonType } from "./edit";
 import { offsetToLineCol } from "./parse";
 import type { JsonPath, JsonValue, ParseResult } from "./types";
@@ -30,7 +31,7 @@ function fmt(src: string): FormattingOptions {
   return {
     insertSpaces: !tabs,
     tabSize: tabs ? 2 : indent.length || 2,
-    eol: src.includes("\r\n") ? "\r\n" : "\n",
+    eol: detectEol(src),
   };
 }
 
