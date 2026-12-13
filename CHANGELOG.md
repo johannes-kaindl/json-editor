@@ -10,10 +10,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The copy button uses Obsidian's icon.
 
-### Fixed
-
-- Files ending in .JSONC are treated as JSONC regardless of letter case, so comments are kept.
-
 ## [1.28.1] — 2026-12-13
 
 ### Security
