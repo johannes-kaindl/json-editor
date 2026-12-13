@@ -645,7 +645,17 @@ The original 1.0.0 roadmap conflated all five into one release. Scope-decomposed
 - **Settings tab** — default open mode, indent style (2 / 4 / tab), tree marker style (modern / classic), auto-collapse depth.
 - **GitHub Actions release workflow** — tag push triggers build, test, and GitHub release with `main.js`, `manifest.json`, and `styles.css` as assets.
 
-[Unreleased]: https://git.jkaindl.de/jkaindl/json-editor/compare/1.22.2...HEAD
+[Unreleased]: https://git.jkaindl.de/jkaindl/json-editor/compare/1.28.1...HEAD
+[1.28.1]: https://git.jkaindl.de/jkaindl/json-editor/releases/tag/1.28.1
+[1.28.0]: https://git.jkaindl.de/jkaindl/json-editor/releases/tag/1.28.0
+[1.27.1]: https://git.jkaindl.de/jkaindl/json-editor/releases/tag/1.27.1
+[1.27.0]: https://git.jkaindl.de/jkaindl/json-editor/releases/tag/1.27.0
+[1.26.0]: https://git.jkaindl.de/jkaindl/json-editor/releases/tag/1.26.0
+[1.25.1]: https://git.jkaindl.de/jkaindl/json-editor/releases/tag/1.25.1
+[1.25.0]: https://git.jkaindl.de/jkaindl/json-editor/releases/tag/1.25.0
+[1.24.1]: https://git.jkaindl.de/jkaindl/json-editor/releases/tag/1.24.1
+[1.24.0]: https://git.jkaindl.de/jkaindl/json-editor/releases/tag/1.24.0
+[1.23.0]: https://git.jkaindl.de/jkaindl/json-editor/releases/tag/1.23.0
 [1.22.2]: https://git.jkaindl.de/jkaindl/json-editor/releases/tag/1.22.2
 [1.22.1]: https://git.jkaindl.de/jkaindl/json-editor/releases/tag/1.22.1
 [1.22.0]: https://git.jkaindl.de/jkaindl/json-editor/releases/tag/1.22.0
