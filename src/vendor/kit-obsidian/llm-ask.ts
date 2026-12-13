@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.150.0, src/obsidian/llm-ask.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/obsidian/llm-ask.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { ChatErrorKind } from "./chat-client";
 import type { AskReply, TextMessage } from "../kit/answer-retry";
 import type { SourceKind } from "../kit/endpoint-source";
@@ -100,6 +100,8 @@ export interface AskForOptions {
   onAttempt?: (n: number) => void;
   truncated?: ReadLlmOptions["truncated"];
   empty?: ReadLlmOptions["empty"];
+  /** `false`, wenn die Antwort ein vorhandenes Dokument zurückschreibt (`ChatRequest.normalizeChars`). */
+  normalizeChars?: boolean;
 }
 
 /** Eine Anfrage an das Modell als `ask` für `askUntilValid`. Bei einem Fehlschlag wirft sie {@link LlmAskError} (`askUntilValid` wiederholt keine
@@ -114,6 +116,7 @@ export function askFor(llm: Pick<LlmConnection, "complete">, o: AskForOptions): 
       { messages },
       {
         signal: o.signal,
+        ...(o.normalizeChars !== undefined ? { normalizeChars: o.normalizeChars } : {}),
         onToken: (text) => { streamed += text; o.onToken?.(text); },
         ...(o.onReasoning ? { onReasoning: o.onReasoning } : {}),
         onContentReset: () => { streamed = ""; o.onContentReset?.(); },

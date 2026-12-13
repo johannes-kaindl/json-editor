@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.150.0, src/apps/json-editor/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/json-editor/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`json-editor:<name>`), under the contract of the kit (`cli-actions`).
 // Each action translates parameters into the call the tree makes and the result into an answer; parsing, search, the path list and
 // the value edit are in `core/`. The answers are English and do not go through the plugin's i18n. Every action takes one `.json` or
@@ -18,7 +18,7 @@ import { exceedsRenderBudget } from "../core/render-budget";
 import { hasNumberRoundtripLoss } from "../../../kit/json-roundtrip";
 import { findMatches } from "../core/search";
 import type { JsonValue } from "../core/types";
-import type { CliAction, CliCall } from "../../../kit-obsidian/cli-actions";
+import { cliTargetFile, type CliAction, type CliCall } from "../../../kit-obsidian/cli-actions";
 import {
   CliActionError,
   type CliOutcome,
@@ -54,24 +54,15 @@ export function cliState(s: JsonEditorSettings, runtime: CliRuntime): Record<str
   };
 }
 
-function jsonFile(call: CliCall): TFile {
-  if (call.target?.kind !== "file") {
-    throw new CliActionError("usage", "this action needs one JSON file", "Give path= or file=.");
-  }
-  const { file } = call.target;
-  if (file.extension !== "json" && file.extension !== "jsonc") {
-    throw new CliActionError(
-      "usage",
-      `${file.path} is not a JSON file`,
-      "Give a .json or .jsonc file.",
-    );
-  }
-  return file;
-}
+const jsonFile = (call: CliCall): TFile =>
+  cliTargetFile(call, { noun: "a JSON file", extensions: ["json", "jsonc"], hint: "Give a .json or .jsonc file." });
+
+/** `.JSONC` is JSON with comments too: the extension counts without regard to case. */
+const isJsonc = (file: TFile): boolean => file.extension.toLowerCase() === "jsonc";
 
 const documentOf = (file: TFile, text: string): JsonDocument => ({
   text,
-  jsonc: file.extension === "jsonc",
+  jsonc: isJsonc(file),
 });
 
 /** A parser message without the excerpt of the file it may quote (V8 quotes the text around the error, a key included). */
@@ -281,7 +272,7 @@ function editOutcome(file: TFile, at: string, edit: PlannedEdit, preview: boolea
   return {
     summary: `${preview ? "Would set" : "Set"} the ${edit.type} at ${at} in ${file.path}.`,
     details:
-      file.extension === "json"
+      !isJsonc(file)
         ? [
             "A .json file is written again with the indentation of the settings, as after an edit in the tree.",
           ]

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.150.0, src/apps/json-editor/obsidian/JsonFileView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/json-editor/obsidian/JsonFileView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import {
   type App,
   Notice,
@@ -47,7 +47,8 @@ import { History } from "../../../kit/history";
 import { t } from "../../../kit/i18n";
 import { Breadcrumb } from "./Breadcrumb";
 import { makeRepairButton } from "./CodeblockProcessor";
-import { GoToPathModal } from "./GoToPathModal";
+import { pickPath } from "./GoToPathModal";
+import { actionNotice } from "../../../kit-obsidian/action-notice";
 import { LargeFileBanner } from "./LargeFileBanner";
 import { LossBanner } from "./LossBanner";
 import { openRowMenu } from "./RowMenu";
@@ -195,7 +196,7 @@ export class JsonFileView extends TextFileView {
     // The file's extension decides the parser + mutation path. `file` is set by
     // Obsidian's onLoadFile before setViewData; recompute here so leaf reuse
     // (a .json file swapped for a .jsonc one) picks the right path.
-    this.isJsonc = this.file?.extension === "jsonc";
+    this.isJsonc = this.file?.extension?.toLowerCase() === "jsonc";
     this.data = data;
     if (data.trim() === "") {
       this.invalid = false;
@@ -705,13 +706,14 @@ export class JsonFileView extends TextFileView {
     if (this.mode !== "tree" || this.currentValue === null) return;
     const { paths, truncated } = collectPaths(this.currentValue);
     if (paths.length === 0) return;
-    new GoToPathModal(app, paths, truncated, (pathStr) => {
+    void pickPath(app, paths, truncated).then((pathStr) => {
+      if (pathStr === null) return;
       const path = parsePathStr(pathStr);
       // A target outside the focused branch cannot be shown: widen back to the whole file first.
       if (this.treeView && !this.isInsideFocus(path)) this.clearFocus();
       this.treeView?.scrollToPath(path);
       this.showLocation(path);
-    }).open();
+    });
   }
 
   focusSearch(): void {
@@ -821,22 +823,11 @@ export class JsonFileView extends TextFileView {
   private noticeDeleted(path: JsonPath, children: number): void {
     const last = path[path.length - 1];
     const name = typeof last === "number" ? `[${last}]` : (last ?? "");
-    const doc = this.contentEl.ownerDocument;
-    const frag = (doc.win as Window & { createFragment(): DocumentFragment }).createFragment();
-    const text = makeEl("span", doc);
-    text.textContent = `${t("delete.done", name, String(children))} `;
-    frag.appendChild(text);
-    const undo = makeEl("button", doc);
-    undo.type = "button";
-    undo.className = "json-delete-undo";
-    undo.textContent = t("delete.undo");
-    let notice: Notice | null = null;
-    undo.addEventListener("click", () => {
-      this.undo();
-      notice?.hide();
-    });
-    frag.appendChild(undo);
-    notice = new Notice(frag, 8000);
+    actionNotice(
+      t("delete.done", name, String(children)),
+      [{ label: t("delete.undo"), run: () => this.undo() }],
+      { duration: 8000 },
+    );
   }
 
   private handleRename(path: JsonPath, newKey: string): void {

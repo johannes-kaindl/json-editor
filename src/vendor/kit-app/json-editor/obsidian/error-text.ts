@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.150.0, src/apps/json-editor/obsidian/error-text.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/json-editor/obsidian/error-text.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { SchemaCompileResult } from "../core/schema";
 import { codedErrorText } from "../../../kit/coded-error";
 import { t } from "../../../kit/i18n";

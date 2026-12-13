@@ -1305,13 +1305,13 @@ const SECTIONS: Section[] = [
       `, 8000, 300) : null;
       const meldung = weg
         ? await pollUntil<string>(cdp, `
-            const k = [...(typeof activeDocument !== "undefined" ? activeDocument : document).querySelectorAll(".notice .json-delete-undo")][0];
-            return k ? (k.parentElement?.textContent ?? "") : null;
+            const k = [...(typeof activeDocument !== "undefined" ? activeDocument : document).querySelectorAll(".okit-notice-actions button")][0];
+            return k ? (k.closest(".okit-notice")?.textContent ?? "") : null;
           `, 4000, 200)
         : null;
       if (shotPfad !== null && meldung) writeFileSync(shotPfad.replace(/(\.png)?$/, "-loeschen.png"), await capture(cdp));
       const zurueck = meldung
-        ? await klick(cdp, `[...(typeof activeDocument !== "undefined" ? activeDocument : document).querySelectorAll(".notice .json-delete-undo")][0] ?? null`)
+        ? await klick(cdp, `[...(typeof activeDocument !== "undefined" ? activeDocument : document).querySelectorAll(".okit-notice-actions button")][0] ?? null`)
         : false;
       const wieder = zurueck ? await fileContains(cdp, SMOKE_JSON, "alpha") : null;
       check(

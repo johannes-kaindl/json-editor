@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.150.0, src/apps/json-editor/core/collapse-state.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/json-editor/core/collapse-state.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Per-file collapse state for the tree view.
  *

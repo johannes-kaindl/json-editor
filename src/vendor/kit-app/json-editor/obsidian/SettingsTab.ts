@@ -1,7 +1,8 @@
-// vendored from obsidian-kit@0.150.0, src/apps/json-editor/obsidian/SettingsTab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/json-editor/obsidian/SettingsTab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { type App, PluginSettingTab, type Setting, type SettingDefinitionItem } from "obsidian";
 import type { Plugin } from "obsidian";
 import { installSettingsOverviewRefresh, settingsOverviewDefinitions, type SettingsArea } from "../../../kit-obsidian/settings-overview";
+import { rawSettingItem } from "../../../kit-obsidian/setting-rows";
 import { type SettingControlHost, settingBodyHost } from "../../../kit-obsidian/settings_walker";
 import { getLang, t } from "../../../kit/i18n";
 import { type LlmSettings, defaultLlmSettings } from "../../../kit/llm-settings";
@@ -115,11 +116,7 @@ export class JsonEditorSettingsTab extends PluginSettingTab implements SettingCo
       {
         kind: "connection",
         // Endpunkte, Modell, Anfrage-Abschnitt (Sampling, Denken): alles aus der Kit-Verbindung.
-        items: [{
-          render: (setting: Setting) => {
-            this.renderConnection(setting);
-          },
-        } as unknown as SettingDefinitionItem],
+        items: [rawSettingItem({ render: (setting: Setting) => { this.renderConnection(setting); } })],
       },
     ];
   }

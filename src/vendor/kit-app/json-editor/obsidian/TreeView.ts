@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.150.0, src/apps/json-editor/obsidian/TreeView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/json-editor/obsidian/TreeView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { canHoldInTree, valueAtStrict } from "../core/document";
 import { type JsonType, editValue, jsonTypeOf } from "../core/edit";
 import { CoreError } from "../core/errors";
@@ -9,7 +9,7 @@ import type { JsonPath, JsonValue, MarkerStyle } from "../core/types";
 import { t } from "../../../kit/i18n";
 import { computeInsertionIndex } from "../../../kit/reorder";
 import { createAddAffordance } from "./AddAffordance";
-import { createCopyButton } from "./CopyButton";
+import { addCopyButton } from "./CopyButton";
 import { createRowActions } from "./RowActions";
 import { openTypeMenu } from "./TypeMenu";
 import { activeDoc, elementFactory, makeEl } from "./dom";
@@ -961,10 +961,9 @@ export class TreeView {
       if (pathStr === null) return;
       const value = locateValueByPathStr(this.current, pathStr);
       const path = parsePathStr(pathStr);
-      const btn = createCopyButton(value, path, (what) =>
+      addCopyButton(row, value, path, (what) =>
         this.announce(what === "path" ? t("copy.pathDone") : t("copy.valueDone")),
       );
-      row.appendChild(btn);
     });
   }
 

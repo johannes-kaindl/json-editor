@@ -1,44 +1,28 @@
-// vendored from obsidian-kit@0.150.0, src/apps/json-editor/obsidian/CopyButton.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/json-editor/obsidian/CopyButton.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { pathToString } from "../core/path";
 import type { JsonPath, JsonValue } from "../core/types";
-import { copyToClipboard } from "../../../kit-obsidian/clipboard";
+import { createCopyButton } from "../../../kit-obsidian/copy-button";
 import { t } from "../../../kit/i18n";
-import { makeEl } from "./dom";
 
-export function createCopyButton(
+/** The copy button of a tree row (kit `createCopyButton`): a click copies the value as JSON, Alt-click the path. */
+export function addCopyButton(
+  row: HTMLElement,
   value: JsonValue,
   path: JsonPath,
-  /** Sagt den Erfolg an. Ohne das meldet der Knopf ihn nur ueber Klasse und Glyphe — und
-   *  die Glyphe hoert niemand, weil das aria-label den Textinhalt ueberschreibt. */
+  /** Announces the success. Without it only the glyph says so, and nobody hears a glyph: the aria-label replaces the content. */
   onCopied?: (what: "value" | "path") => void,
-): HTMLButtonElement {
-  const btn = makeEl("button");
-  btn.className = "json-copy-btn";
-  btn.type = "button";
-  btn.textContent = "⧉";
-  btn.title = t("copy.tip");
-  btn.setAttribute("aria-label", t("row.copyValue"));
-
-  btn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const what = e.altKey ? "path" : "value";
-    const text = e.altKey ? pathToString(path) : JSON.stringify(value, null, 2);
-    void copyToClipboard(text, {
-      onCopied: () => {
-        markCopied(btn);
-        onCopied?.(what);
-      },
-    });
+): HTMLElement {
+  let what: "value" | "path" = "value";
+  const { el } = createCopyButton(row, {
+    label: t("row.copyValue"),
+    cls: "json-copy-btn",
+    stopClick: true,
+    text: (event) => {
+      what = event?.altKey ? "path" : "value";
+      return what === "path" ? pathToString(path) : JSON.stringify(value, null, 2);
+    },
+    onCopied: () => onCopied?.(what),
   });
-
-  return btn;
-}
-
-function markCopied(btn: HTMLButtonElement): void {
-  btn.classList.add("copied");
-  btn.textContent = "✓";
-  window.setTimeout(() => {
-    btn.classList.remove("copied");
-    btn.textContent = "⧉";
-  }, 800);
+  el.title = t("copy.tip");
+  return el;
 }

@@ -443,7 +443,7 @@
   color: var(--jv-fg);
   background: var(--jv-hover);
 }
-.json-tree-root .json-row .json-copy-btn.copied {
+.json-tree-root .json-row .json-copy-btn.is-copied {
   color: var(--text-success, var(--jv-syntax-string));
   opacity: 1;
 }
@@ -1408,3 +1408,26 @@ body.is-mobile .json-large-file-load {
 .setting-group .okit-setting-body:not(.setting-item) > :last-child:not(.setting-item) > .setting-item:last-child { padding-bottom: 0; }
 /* Eine geschlossene Klapp-Sektion (collapsibleSection) am Ende des Wirts: unter ihrer Überschrift steht nichts, die Linie trennte nur Leerraum ab. */
 .setting-group .okit-setting-body:not(.setting-item) > .okit-collapsible.is-collapsed:last-child > .okit-collapsible-header { border-bottom: 0; }
+
+/* ── COPY_BUTTON_CSS (src/vendor/kit-obsidian/copy-button.ts) ── */
+.okit-copy-button { color: var(--text-faint); height: auto; padding: var(--size-2-1) var(--size-2-2); }
+.okit-copy-button.is-copied { color: var(--text-success); }
+.okit-copy-button .svg-icon { width: var(--icon-xs); height: var(--icon-xs); }
+.is-mobile .okit-copy-button { position: relative; }
+.is-mobile .okit-copy-button::after { content: ""; position: absolute; top: 50%; left: 50%; width: calc(var(--size-4-10) + var(--size-4-1)); height: calc(var(--size-4-10) + var(--size-4-1)); transform: translate(-50%, -50%); }
+
+/* ── ACTION_NOTICE_CSS (src/vendor/kit-obsidian/action-notice.ts) ── */
+.okit-notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-4-2);
+  margin-top: var(--size-4-2);
+}
+
+/* ── ROW_BUTTON_CSS (scripts/build-styles.mjs) ── */
+.json-tree-root .json-row .json-copy-btn {
+  height: var(--input-height);
+  background-color: var(--interactive-normal);
+  box-shadow: var(--input-shadow);
+  color: var(--text-normal);
+}

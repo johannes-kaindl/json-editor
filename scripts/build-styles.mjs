@@ -15,7 +15,20 @@ const SOURCES = [
   ["src/vendor/kit-obsidian/status-indicator.ts", "STATUS_INDICATOR_CSS"],
   ["src/vendor/kit-obsidian/settings-overview.ts", "SETTINGS_OVERVIEW_CSS"],
   ["src/vendor/kit-obsidian/setting-body-host.ts", "SETTING_BODY_HOST_CSS"],
+  ["src/vendor/kit-obsidian/copy-button.ts", "COPY_BUTTON_CSS"],
+  ["src/vendor/kit-obsidian/action-notice.ts", "ACTION_NOTICE_CSS"],
 ];
+
+// Angleich bis zur App in obsidian-kit: `createCopyButton` baut ein `clickable-icon`, die Nachbarn der Baumzeile (T, Stift, X) sind Obsidians
+// normale Knöpfe. Ohne diese Regel ist der Kopier-Knopf 20 statt 30 px hoch und sitzt 5 px höher (gemessen 1.15.1). Gehört nach `json-editor/css.ts` im Kit.
+const ROW_BUTTON_CSS = `
+.json-tree-root .json-row .json-copy-btn {
+  height: var(--input-height);
+  background-color: var(--interactive-normal);
+  box-shadow: var(--input-shadow);
+  color: var(--text-normal);
+}
+`;
 
 export function buildStyles() {
   const blocks = SOURCES.map(([file, name]) => {
@@ -25,6 +38,7 @@ export function buildStyles() {
     if (!m) throw new Error(`${name} fehlt in ${file}`);
     return `/* ── ${name} (${file}) ── */\n${m[1].trim()}`;
   });
+  blocks.push(`/* ── ROW_BUTTON_CSS (scripts/build-styles.mjs) ── */\n${ROW_BUTTON_CSS.trim()}`);
   return `/* Erzeugt von scripts/build-styles.mjs aus den vendorten CSS-Konstanten — nicht hier ändern, die Quelle liegt in obsidian-kit. Nur Theme-Variablen (UI-STANDARD §3). */\n\n${blocks.join("\n\n")}\n`;
 }
 

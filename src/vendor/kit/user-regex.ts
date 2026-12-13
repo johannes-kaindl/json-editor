@@ -1,4 +1,4 @@
-// vendored from code-kit@0.123.0, src/ts/pure/user-regex.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.124.0, src/ts/pure/user-regex.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Origin: obsidian-plugins `obsidian-transmute/src/core/regex/guard.ts` (`assessPattern`) and `compile.ts` (`compileRule`), moved here as the wish of
 // mailstone (Capture session `mailstone-34`: the Bibliothek gate refused its own build of the same thing). Moved, not rewritten: the rules of the guard are
 // the rules of the original, one by one. transmute keeps its own parts (`effectiveFlags`, `isMultilinePattern`, the `RuleDraft` type) and takes this over later.
@@ -408,6 +408,14 @@ function pick(m: RegExpExecArray, group: number | string | undefined): string | 
   return typeof text === "string" ? text : null;
 }
 
+/** Where the next try starts after an EMPTY match at `index`: one code unit on, or one code point for a `u`/`v` regex, which the engine would otherwise pull
+ *  back to the start of the pair it was pushed into (the same empty match again, without end). */
+export function indexAfterEmptyMatch(text: string, index: number, re: RegExp): number {
+  const unicode = re.flags.includes("u") || re.flags.includes("v");
+  const cp = text.codePointAt(index);
+  return index + (unicode && cp !== undefined && cp > 0xffff ? 2 : 1);
+}
+
 /** The text of the first match of `re` in `text`, or `null`. Starts at index 0 and works on a copy: `re.lastIndex` is neither read nor changed (so a
  *  regex with `g` or `y` answers the same twice). `nonEmpty: true` skips empty matches (`a*` on `"bbb"` is `null`, on `"baa"` it is `"aa"`) -- the WHOLE match is what
  *  counts as empty. `group` (a number, or the name of a named group) returns the text of that group from the first match (from the first non-empty one with
@@ -421,12 +429,10 @@ export function firstMatch(text: string, re: RegExp, opts: { nonEmpty?: boolean;
   // Empty matches are skipped, so the copy has to move on by itself: a regex without `g` or `y` does not advance, hence `g`. A `y` copy tries index 0 only.
   const sticky = copy.sticky;
   const scan = sticky || copy.global ? copy : new RegExp(re.source, `${re.flags}g`);
-  const unicode = scan.flags.includes("u") || scan.flags.includes("v");
   for (let m = scan.exec(text); m !== null; m = scan.exec(text)) {
     if (m[0] !== "") return pick(m, opts.group);
     if (sticky) return null;
-    const cp = text.codePointAt(m.index);
-    scan.lastIndex = m.index + (unicode && cp !== undefined && cp > 0xffff ? 2 : 1);
+    scan.lastIndex = indexAfterEmptyMatch(text, m.index, scan);
   }
   return null;
 }

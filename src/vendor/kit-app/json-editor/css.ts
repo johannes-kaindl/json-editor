@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.150.0, src/apps/json-editor/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/json-editor/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Styles der App JSON Editor (nur eigene Regeln, die Kit-Bausteine kommen aus ihren eigenen `*_CSS`-Konstanten). Das Plugin erzeugt daraus `styles.css`. Nur Theme-Variablen (UI-STANDARD). */
 export const JSON_EDITOR_CSS = `/* json-editor — eigene Regeln der App; die Kit-Bausteine kommen aus ihren eigenen *_CSS-Konstanten.
    Direction B visual redesign. Theme-aware: every colour derives from an
@@ -442,7 +442,7 @@ export const JSON_EDITOR_CSS = `/* json-editor — eigene Regeln der App; die Ki
   color: var(--jv-fg);
   background: var(--jv-hover);
 }
-.json-tree-root .json-row .json-copy-btn.copied {
+.json-tree-root .json-row .json-copy-btn.is-copied {
   color: var(--text-success, var(--jv-syntax-string));
   opacity: 1;
 }

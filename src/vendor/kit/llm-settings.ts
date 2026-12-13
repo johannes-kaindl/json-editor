@@ -1,9 +1,10 @@
-// vendored from obsidian-kit@0.150.0, src/pure/llm-settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/pure/llm-settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import {
   fillMissingRowModels,
   migrateEndpointListChecked,
   type EndpointConfig,
 } from "./endpoint_config";
+import { isRecord } from "./is-record";
 import {
   DEFAULT_REQUEST_SETTINGS, sanitizeRequestSettings, type LegacyRequestMigration, type RequestSettings,
 } from "./sampling-profiles";
@@ -64,8 +65,6 @@ export function defaultLlmSettings(options: LoadLlmSettingsOptions = {}): LlmSet
   };
 }
 
-const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === "object" && !Array.isArray(v);
-
 /** Liest den LLM-Teil aus dem gespeicherten Objekt `raw` (der ganze `data.json`-Inhalt oder der Teilblock, der die Felder
  *  trägt; kein Objekt ergibt die Vorgabe). Werte werden geprüft, nie durchgereicht; Fremdfelder von `raw` kommen nicht ins
  *  Ergebnis, der Aufrufer behält sie selbst.
@@ -81,7 +80,7 @@ export function loadLlmSettings(
   keys: LlmSettingsKeys = {},
   options: LoadLlmSettingsOptions = {},
 ): { llm: LlmSettings; dropped: string[] } {
-  const r = isObj(raw) ? raw : {};
+  const r = isRecord(raw) ? raw : {};
   const kEndpoints = keys.endpoints ?? "endpoints";
   const kChoice = keys.choice ?? "choice";
   const kRequest = keys.request ?? "request";

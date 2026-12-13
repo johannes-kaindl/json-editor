@@ -1,11 +1,6 @@
-// vendored from obsidian-kit@0.150.0, src/apps/json-editor/core/edit.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/json-editor/core/edit.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { CoreError } from "./errors";
 import type { JsonPath, JsonValue } from "./types";
-
-/** Own-property check that does not walk the prototype chain (audit 2.16). */
-function hasOwn(obj: object, key: string): boolean {
-  return Object.prototype.hasOwnProperty.call(obj, key);
-}
 
 /**
  * Rebuild a plain object from [key, value] entries WITHOUT triggering the
@@ -83,7 +78,7 @@ export function addObjectKey(
     throw new CoreError("parentNotObject", "Parent is not an object");
   }
   const obj = parent;
-  if (hasOwn(obj, key)) throw new CoreError("keyExists", `Key "${key}" already exists`, [key]);
+  if (Object.hasOwn(obj, key)) throw new CoreError("keyExists", `Key "${key}" already exists`, [key]);
   const updated: { [k: string]: JsonValue } = { ...obj, [key]: newVal };
   if (parentPath.length === 0) return updated;
   return editValue(value, parentPath, updated);
@@ -140,7 +135,7 @@ export function deleteAt(value: JsonValue, path: JsonPath): JsonValue {
       );
     }
     const obj = parent;
-    if (!hasOwn(obj, lastSeg)) return value;
+    if (!Object.hasOwn(obj, lastSeg)) return value;
     const updated = objectFromEntries(Object.entries(obj).filter(([k]) => k !== lastSeg));
     if (parentPath.length === 0) return updated;
     return editValue(value, parentPath, updated);
@@ -275,8 +270,8 @@ export function renameKey(value: JsonValue, path: JsonPath, newKey: string): Jso
     throw new CoreError("parentNotObject", "Parent is not an object");
   }
   const obj = parent;
-  if (!hasOwn(obj, oldKey)) return value;
-  if (hasOwn(obj, newKey))
+  if (!Object.hasOwn(obj, oldKey)) return value;
+  if (Object.hasOwn(obj, newKey))
     throw new CoreError("keyExists", `Key "${newKey}" already exists`, [newKey]);
 
   // Preserve insertion order: rebuild object replacing oldKey with newKey at
