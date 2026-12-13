@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.28.1] — 2026-12-13
+
 ### Security
 
 - A plaintext API key that is still stored in the settings file now moves to the keychain when the plugin loads, also when LLM Endpoint Manager is installed.
