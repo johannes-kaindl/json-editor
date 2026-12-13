@@ -100,7 +100,7 @@
       "modules": [
         "anthropic-transport",
         "backend-probe",
-        "chat-client",
+        { "name": "chat-client", "ref": "0.148.0" },
         "chat-transport",
         "clipboard",
         "clock",
