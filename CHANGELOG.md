@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.28.3] — 2026-12-15
+
 ### Security
 
 - A JSON schema can no longer slip an unsafe regular expression past the guard (a `pattern` written as an array and reached through `$ref`).
