@@ -1,5 +1,5 @@
-// vendored from obsidian-kit@0.151.0, src/apps/json-editor/core/draft07-meta-schema.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-import type { Schema } from "@cfworker/json-schema";
+// vendored from code-kit@0.127.0, src/ts/pure/json-schema-draft07.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// Origin: obsidian-plugins json-editor `core/draft07-meta-schema.ts` (Welle 48, D29). Data for `./json-schema`.
 
 /**
  * The canonical JSON Schema draft-07 meta-schema (from json-schema.org).
@@ -11,8 +11,11 @@ import type { Schema } from "@cfworker/json-schema";
  * pass. Like ajv's `strict: false`, the meta-schema does not forbid unknown
  * keywords (no top-level `additionalProperties: false`), so non-standard
  * keywords are tolerated rather than rejected.
+ *
+ * One difference from the app copy: the `uniqueItems` of `enum`, `type` and `required` are not here. An interpreter compares every
+ * pair, which is quadratic on a schema of a hundred thousand enum entries; `./json-schema` checks the same three lists with a set.
  */
-export const DRAFT_07_META_SCHEMA: Schema = {
+export const DRAFT_07_META_SCHEMA: object = {
   $schema: "http://json-schema.org/draft-07/schema#",
   $id: "http://json-schema.org/draft-07/schema#",
   title: "Core schema meta-schema",
@@ -25,7 +28,7 @@ export const DRAFT_07_META_SCHEMA: Schema = {
     simpleTypes: {
       enum: ["array", "boolean", "integer", "null", "number", "object", "string"],
     },
-    stringArray: { type: "array", items: { type: "string" }, uniqueItems: true, default: [] },
+    stringArray: { type: "array", items: { type: "string" }, default: [] },
   },
   type: ["object", "boolean"],
   properties: {
@@ -80,7 +83,7 @@ export const DRAFT_07_META_SCHEMA: Schema = {
     },
     propertyNames: { $ref: "#" },
     const: true,
-    enum: { type: "array", items: true, minItems: 1, uniqueItems: true },
+    enum: { type: "array", items: true, minItems: 1 },
     type: {
       anyOf: [
         { $ref: "#/definitions/simpleTypes" },
@@ -88,7 +91,6 @@ export const DRAFT_07_META_SCHEMA: Schema = {
           type: "array",
           items: { $ref: "#/definitions/simpleTypes" },
           minItems: 1,
-          uniqueItems: true,
         },
       ],
     },

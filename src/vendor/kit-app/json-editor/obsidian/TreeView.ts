@@ -1,10 +1,8 @@
-// vendored from obsidian-kit@0.151.0, src/apps/json-editor/obsidian/TreeView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-import { canHoldInTree, valueAtStrict } from "../core/document";
-import { type JsonType, editValue, jsonTypeOf } from "../core/edit";
-import { CoreError } from "../core/errors";
-import { parsePathStr, pathToString } from "../core/path";
+// vendored from obsidian-kit@0.156.0, src/apps/json-editor/obsidian/TreeView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import { canHoldInTree, valueAtStrict } from "../../../kit/json-document";
+import { type JsonType, JsonEditError, editValue, jsonTypeOf } from "../../../kit/json-edit";
+import { parsePathStr, pathToString, findMatches } from "../../../kit/json-path";
 import { renderTree } from "../core/render";
-import { findMatches } from "../core/search";
 import type { JsonPath, JsonValue, MarkerStyle } from "../core/types";
 import { t } from "../../../kit/i18n";
 import { computeInsertionIndex } from "../../../kit/reorder";
@@ -1001,7 +999,7 @@ export class TreeView {
         // big integers losslessly.
         if (!canHoldInTree(n)) {
           this.opts.onError?.(
-            new CoreError(
+            new JsonEditError(
               "numberTooLarge",
               "Number too large to edit in tree mode without losing precision — use Source mode.",
             ),

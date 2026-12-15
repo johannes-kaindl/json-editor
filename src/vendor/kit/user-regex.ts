@@ -1,4 +1,4 @@
-// vendored from code-kit@0.124.0, src/ts/pure/user-regex.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.127.0, src/ts/pure/user-regex.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Origin: obsidian-plugins `obsidian-transmute/src/core/regex/guard.ts` (`assessPattern`) and `compile.ts` (`compileRule`), moved here as the wish of
 // mailstone (Capture session `mailstone-34`: the Bibliothek gate refused its own build of the same thing). Moved, not rewritten: the rules of the guard are
 // the rules of the original, one by one. transmute keeps its own parts (`effectiveFlags`, `isMultilinePattern`, the `RuleDraft` type) and takes this over later.
@@ -23,7 +23,8 @@
 //     And a fixed count counts as a quantifier (second review of Welle 46): a group with `{n}`, n of two or more, was not read at all, so `(a+){20}$` and
 //     `(?:\w+\s?){12}$` passed and ran for more than 20 s on 30 characters. The original has the same gap.
 // (e) Names: `assessPattern` → `assessRegexRisk`, `RiskRule` → `RegexRiskRule`, `CompileResult` → the `UserRegexError` union plus the ok member.
-// Order of the checks, as in the original: flags, then risk (not with `allowRisky`), then syntax. `allowRisky` frees the risk and nothing else.
+// Order of the checks: flags, then syntax, then risk (not with `allowRisky`). The original checked the risk before the syntax; since 0.125.2 the syntax is
+// first, because the risk check of a source that cannot be built cost hundreds of ms. `allowRisky` frees the risk and nothing else.
 //
 // ── Never throws ────────────────────────────────────────────────────────────────────────────────────
 // Every string for `source` and `flags` gives a value: a flag twice, `u` with `v`, an unpaired bracket, a lone `\` at the end (tests, one per kind).
@@ -81,8 +82,8 @@
 //   (a+b)+$                          -      ok                       nested-quantifier        0.03      4.66        FALSE ALARM
 //   (?:\s*-\s*\w)+$                  -      nested-quantifier        nested-quantifier        0.04      4.14        FALSE ALARM
 //   \d*\w*x                          -      ok                       ok                       0.06      1891        SLIP
-//   (.|\s)*x                         -      ok                       ok                       >2000     >2000       SLIP
-//   (a|a?)+$                         -      ok                       ok                       >2000     >2000       SLIP
+//   (.|\s)*x                         -      ok                       overlapping-alternation  >2000     >2000       (refused since Welle 47)
+//   (a|a?)+$                         -      ok                       overlapping-alternation  >2000     >2000       (refused since Welle 47)
 //   (a|b|ab)+$                       -      ok                       overlapping-alternation  0.06      >2000       
 //   .*.*=.*                          -      ok                       adjacent-quantifiers     0.05      1927        
 //   (.*)(.*)(.*)(.*)(.*)=            -      ok                       ok                       7.18      >2000       SLIP
@@ -91,11 +92,12 @@
 // five of them through: `(\w+\s?)+$`, `(a|aa)+$`, `(a|b|ab)*c`, `^(([a-z])+.)+[A-Z]([a-z])+$`, `\d*\d*\d*\d*x`), and none of the ten ordinary patterns of the first run got a new false alarm.
 //
 // ── What it still lets through, and what it refuses wrongly ─────────────────────────────────────────
-// SLIPS that stay (measured slow, not read by any rule; pinned in the tests): overlapping atoms that are not the same text (`\d*\w*x`, 1.4 s at 2000 characters), an alternation of
-// atoms that overlap (`(.|\s)*x`, `(a|a?)+$`: over 2 s at 28), and a row of unbounded groups (`(.*)(.*)(.*)(.*)(.*)=`). The rules read text, not the language of the atoms.
-// SLIPS with a count (each over 3 s on 30 or 40 characters, 2026-12-11): a body whose length varies without `*`, `+` or `{n,}` is not read, whatever repeats
-// it (`(a{1,2}){40}$`, `^(a{1,2})+$`, `(?:\w{0,9}){20}x`); and groups written out one after the other are a row of groups (`(a+)(a+)(a+)…`, ten of them).
-// Closed the same day: a parenthesis in a class ended or opened a group for the scan, which then missed the quantifier (`([)]?a+)+$`), see `unescapedGroups`.
+// Since Welle 47 a last check, `pure/regex-ambiguity`, asks what the text rules cannot: does a repeated group read one text in two ways? It refuses
+// `(.|\s)*x`, `(a|a?)+$`, `^(a{1,2})+$`, `(?:[a-z]|\w)+:`, `(a{1,2}){40}$` and `(?:\w{0,9}){20}x`. It also counts the paths over one text and refuses more
+// than 100 000 of them (`(?:a{1,30}){7}`, four times `(?:a|[a]){7}`, `[ab]{1,30}` four times), and reads a back reference as a copy of its group (`(a)(?:\1|a)+$`).
+// SLIPS that stay (polynomial, pinned in the tests): overlapping atoms that are not the same text (`\d*\w*x`, 1.4 s at 2000 characters), a row of
+// unbounded groups (`(.*)(.*)(.*)(.*)(.*)=`, `(a+)(a+)(a+)…`, the same without a capture, `(?:[^:]+b|1)(?:[^:]+b|1)…`), and `\S+@\S+` on a very long line:
+// bound the length of the text for those. Below the limit of the count a search still costs that many paths at every start: a few hundred ms on 200 characters.
 // FALSE ALARMS with a count: the same ones as with `+`, now also behind `{n}`, `(?:[^,]*,){3}` (the third field of a line) and `([\w-]+\.){2}\w+`; and an exception
 // repeat inside a group or next to another `{…}` is refused, `((\d+\.){3}\d+)` and `(\d+\.){3}\d+:\d{2,5}`.
 // FALSE ALARMS that stay: a quantified group with an unbounded quantifier in its body is refused whatever else is in it, so `^(?:(?:Re|AW|Fwd|WG):\s*)+` (several reply prefixes) and
@@ -104,6 +106,8 @@
 // THE GUARD IS A HEURISTIC AND THE FIRST LINE, NOT A GUARANTEE. A caller that runs a user regex where a run cannot be cancelled (the UI thread, Obsidian has no Web Worker for it) should
 // also bound the length of the text it matches against.
 //
+
+import { findAmbiguousRepeat } from "./regex-ambiguity";
 
 /** The shapes the guard looks for: the three of the original and two added here (decision of the kit master 2026-11-18, after the measurement below). */
 export type RegexRiskRule =
@@ -334,7 +338,7 @@ function isDelimitedRepeat(source: string, group: Group): boolean {
  *  repeat with its own separator, `(\d+,)+`, see `isDelimitedRepeat`),
  *  `quantified-alternation` (a quantified group with two equal branches, `(a|a)*`), `overlapping-alternation` (a quantified group in which one branch is a prefix of
  *  another, `(a|aa)+`), `unbounded-backreference` (`\1+`, `\2*`, `\3{2,}`) and `adjacent-quantifiers` (the same atom twice in a row, each unbounded, `\d*\d*`). */
-export function assessRegexRisk(source: string): { ok: true } | { ok: false; rule: RegexRiskRule } {
+export function assessRegexRisk(source: string, flags?: string): { ok: true } | { ok: false; rule: RegexRiskRule } {
   for (const group of unescapedGroups(source)) {
     const after = source.slice(group.end + 1);
     const quantified = QUANTIFIER.test(after);
@@ -350,6 +354,8 @@ export function assessRegexRisk(source: string): { ok: true } | { ok: false; rul
     return { ok: false, rule: "unbounded-backreference" };
   }
   if (hasAdjacentQuantifiers(source)) return { ok: false, rule: "adjacent-quantifiers" };
+  const ambiguous = findAmbiguousRepeat(source, flags);
+  if (ambiguous !== null) return { ok: false, rule: ambiguous.alternates ? "overlapping-alternation" : "nested-quantifier" };
   return { ok: true };
 }
 
@@ -382,22 +388,25 @@ function firstBadFlag(flags: string): string | null {
   return null;
 }
 
-/** Builds the regex a user wrote: flags first, then (unless `opts.allowRisky === true`) the risk check, then the syntax, as the engine reads it. Never
+/** Builds the regex a user wrote: flags first, then the syntax, as the engine reads it, then (unless `opts.allowRisky === true`) the risk check. Never
  *  throws. No flag is added: `compileUserRegex("a")` has the flags `""`. An empty `source` is `{ kind: "empty" }`. */
 export function compileUserRegex(source: string, flags = "", opts: { allowRisky?: boolean } = {}): { ok: true; re: RegExp } | UserRegexError {
   const bad = firstBadFlag(flags);
   if (bad !== null) return { ok: false, kind: "flags", message: bad };
   if (source === "") return { ok: false, kind: "empty" };
-  // The release applies to the risk veto ONLY. A syntax error or a bad flag is not something to weigh, it cannot run: there is nothing to release.
-  if (opts.allowRisky !== true) {
-    const risk = assessRegexRisk(source);
-    if (!risk.ok) return { ok: false, kind: "risky", rule: risk.rule };
-  }
+  // The syntax comes first (0.125.2): building only parses, nothing runs, and a source that does not build must not pay for the risk check.
+  let re: RegExp;
   try {
-    return { ok: true, re: new RegExp(source, flags) };
+    re = new RegExp(source, flags);
   } catch (err) {
     return { ok: false, kind: "syntax", message: err instanceof Error ? err.message : String(err) };
   }
+  // The release applies to the risk veto ONLY. A syntax error or a bad flag is not something to weigh, it cannot run: there is nothing to release.
+  if (opts.allowRisky !== true) {
+    const risk = assessRegexRisk(source, flags);
+    if (!risk.ok) return { ok: false, kind: "risky", rule: risk.rule };
+  }
+  return { ok: true, re };
 }
 
 /** What `firstMatch` hands back for a match: the whole match, or the text of one group. A group that did not take part, does not exist or has no such name is `null`;

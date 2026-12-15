@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/json-editor/obsidian/SourceView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.156.0, src/apps/json-editor/obsidian/SourceView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { defaultKeymap } from "@codemirror/commands";
 import { json } from "@codemirror/lang-json";
 import { highlightSelectionMatches, openSearchPanel, searchKeymap } from "@codemirror/search";

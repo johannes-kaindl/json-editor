@@ -1,5 +1,5 @@
-// vendored from obsidian-kit@0.151.0, src/apps/json-editor/obsidian/TypeMenu.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-import type { JsonType } from "../core/edit";
+// vendored from obsidian-kit@0.156.0, src/apps/json-editor/obsidian/TypeMenu.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import type { JsonType } from "../../../kit/json-edit";
 import { JSON_TYPES, typeLabel } from "../core/type-labels";
 import { makeEl } from "./dom";
 

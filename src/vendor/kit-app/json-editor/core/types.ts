@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/json-editor/core/types.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.156.0, src/apps/json-editor/core/types.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 export type JsonValue =
   | null
   | boolean
@@ -47,15 +47,4 @@ export interface RenderOptions {
 
 export interface SerializeOptions {
   indent: number | "\t";
-}
-
-export interface SearchOptions {
-  matchKeys?: boolean;
-  matchValues?: boolean;
-}
-
-export interface SearchResult {
-  matches: Set<string>;
-  onPath: Set<string>;
-  counts: { keys: number; values: number };
 }

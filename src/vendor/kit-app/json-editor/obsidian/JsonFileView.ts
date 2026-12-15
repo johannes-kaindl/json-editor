@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/json-editor/obsidian/JsonFileView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.156.0, src/apps/json-editor/obsidian/JsonFileView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import {
   type App,
   Notice,
@@ -14,7 +14,8 @@ import {
   editDocumentValue,
   losesNumbers,
   parseDocument,
-} from "../core/document";
+  serializeJson,
+} from "../../../kit/json-document";
 import {
   type JsonType,
   addArrayItem,
@@ -25,22 +26,11 @@ import {
   moveArrayItem,
   moveObjectKey,
   renameKey,
-} from "../core/edit";
-import {
-  jsoncAddItem,
-  jsoncAddKey,
-  jsoncChangeType,
-  jsoncDelete,
-  jsoncMoveArrayItem,
-  jsoncMoveObjectKey,
-  jsoncParse,
-  jsoncRenameKey,
-} from "../core/jsonc";
-import { parsePathStr, pathToString } from "../core/path";
-import { collectPaths } from "../core/paths";
+} from "../../../kit/json-edit";
+import { jsonc } from "../core/jsonc";
+import { parsePathStr, pathToString, collectPaths } from "../../../kit/json-path";
 import { exceedsRenderBudget } from "../core/render-budget";
 import { type CompiledSchema, type PathError, compileSchema } from "../core/schema";
-import { serialize } from "../core/serialize";
 import type { JsonPath, JsonValue, ParseResult } from "../core/types";
 import { debounced } from "../../../kit/debounce";
 import { History } from "../../../kit/history";
@@ -246,7 +236,7 @@ export class JsonFileView extends TextFileView {
    */
   /** Parse `this.data` with the extension-appropriate parser (.jsonc tolerates comments). */
   private parseData(): ParseResult {
-    return parseDocument(this.document());
+    return parseDocument(this.document(), jsonc);
   }
 
   private document(): JsonDocument {
@@ -765,7 +755,7 @@ export class JsonFileView extends TextFileView {
   private handleValueEdit(path: JsonPath, newVal: JsonValue): void {
     try {
       const doc = this.document();
-      const next = editDocumentValue(doc, this.currentValue, path, newVal, this.settings.indent);
+      const next = editDocumentValue(doc, this.currentValue, path, newVal, this.settings.indent, jsonc);
       if (doc.jsonc && next.text === doc.text) return;
       this.commitSource(next.text, next.value);
     } catch (e) {
@@ -775,7 +765,7 @@ export class JsonFileView extends TextFileView {
 
   private handleAddKey(parentPath: JsonPath, key: string): void {
     try {
-      if (this.isJsonc) this.commitJsonc(jsoncAddKey(this.data, parentPath, key, null));
+      if (this.isJsonc) this.commitJsonc(jsonc.addObjectKey(this.data, parentPath, key, null));
       else
         this.applyMutation(
           addObjectKey(this.currentValue, parentPath, key, null),
@@ -788,7 +778,7 @@ export class JsonFileView extends TextFileView {
 
   private handleAddItem(parentPath: JsonPath): void {
     try {
-      if (this.isJsonc) this.commitJsonc(jsoncAddItem(this.data, parentPath, null));
+      if (this.isJsonc) this.commitJsonc(jsonc.addArrayItem(this.data, parentPath, null));
       else this.applyMutation(addArrayItem(this.currentValue, parentPath, null), "Add item");
     } catch (e) {
       new Notice(errorText(e));
@@ -798,7 +788,7 @@ export class JsonFileView extends TextFileView {
   private handleDelete(path: JsonPath): void {
     try {
       const children = this.childCountAt(path);
-      if (this.isJsonc) this.commitJsonc(jsoncDelete(this.data, path));
+      if (this.isJsonc) this.commitJsonc(jsonc.deleteAt(this.data, path));
       else this.applyMutation(deleteAt(this.currentValue, path), "Delete row");
       // Keine Rueckfrage, aber ein Objekt oder eine Liste mit Inhalt faellt nicht still weg: die Meldung nennt, was fehlt,
       // und bietet das Rueckgaengig an derselben Stelle an (Entscheidung Johannes 2026-10-15).
@@ -832,7 +822,7 @@ export class JsonFileView extends TextFileView {
 
   private handleRename(path: JsonPath, newKey: string): void {
     try {
-      if (this.isJsonc) this.commitJsonc(jsoncRenameKey(this.data, path, newKey));
+      if (this.isJsonc) this.commitJsonc(jsonc.renameKey(this.data, path, newKey));
       else this.applyMutation(renameKey(this.currentValue, path, newKey), `Rename to "${newKey}"`);
     } catch (e) {
       new Notice(errorText(e));
@@ -842,7 +832,7 @@ export class JsonFileView extends TextFileView {
   private handleMoveItem(parentPath: JsonPath, fromIdx: number, toIdx: number): void {
     try {
       if (this.isJsonc) {
-        this.commitJsonc(jsoncMoveArrayItem(this.data, parentPath, fromIdx, toIdx));
+        this.commitJsonc(jsonc.moveArrayItem(this.data, parentPath, fromIdx, toIdx));
         return;
       }
       const next = moveArrayItem(this.currentValue, parentPath, fromIdx, toIdx);
@@ -856,7 +846,7 @@ export class JsonFileView extends TextFileView {
   private handleMoveKey(parentPath: JsonPath, key: string, toPos: number): void {
     try {
       if (this.isJsonc) {
-        this.commitJsonc(jsoncMoveObjectKey(this.data, parentPath, key, toPos));
+        this.commitJsonc(jsonc.moveObjectKey(this.data, parentPath, key, toPos));
         return;
       }
       const next = moveObjectKey(this.currentValue, parentPath, key, toPos);
@@ -870,7 +860,7 @@ export class JsonFileView extends TextFileView {
   private handleChangeType(path: JsonPath, newType: JsonType): void {
     try {
       if (this.isJsonc) {
-        this.commitJsonc(jsoncChangeType(this.data, path, newType));
+        this.commitJsonc(jsonc.changeType(this.data, path, newType));
         return;
       }
       const next = changeType(this.currentValue, path, newType);
@@ -977,13 +967,13 @@ export class JsonFileView extends TextFileView {
   }
 
   private applyMutation(newValue: JsonValue, _description: string): void {
-    this.commitSource(serialize(newValue, { indent: this.settings.indent }), newValue);
+    this.commitSource(serializeJson(newValue, this.settings.indent), newValue);
   }
 
   /** .jsonc path: a source-text op produced `newText`; derive the value + commit. */
   private commitJsonc(newText: string): void {
     if (newText === this.data) return;
-    const parsed = jsoncParse(newText);
+    const parsed = jsonc.parse(newText);
     this.commitSource(newText, parsed.ok ? parsed.value : this.currentValue);
   }
 

@@ -1,12 +1,13 @@
-// vendored from obsidian-kit@0.151.0, src/apps/json-editor/obsidian/repair-flow.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.156.0, src/apps/json-editor/obsidian/repair-flow.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { type App, type Editor, type MarkdownFileInfo, type MarkdownPostProcessorContext, Notice } from "obsidian";
-import { jsoncParse } from "../core/jsonc";
-import { parse } from "../core/parse";
-import { type FenceLang, findFenceAt } from "../core/repair/fence";
+import { jsonc } from "../core/jsonc";
+import type { FenceLang } from "../core/repair/client";
 import { obsidianWritePorts } from "../../../kit-obsidian/write-ports";
 import { BlockChangedError, type BlockLocation, type WritePorts, writeBlockBody } from "../../../kit/block-writer";
 import { closesFence } from "../../../kit/fences";
 import { t } from "../../../kit/i18n";
+import { parseJson } from "../../../kit/json-document";
+import { findRepairFence } from "../../../kit/text-repair";
 import { type ApplyResult, RepairModal } from "./RepairModal";
 import type { JsonEditorSettings } from "./SettingsTab";
 import type { RepairService } from "./repair-service";
@@ -104,12 +105,12 @@ export function repairFromBlock(
 /** Palettenbefehl: der ```json-/```jsonc-Block unter dem Cursor. */
 export function repairAtCursor(deps: RepairDeps, editor: Editor, host: MarkdownFileInfo): void {
   const text = editor.getValue();
-  const fence = findFenceAt(text, editor.getCursor().line);
+  const fence = findRepairFence(text, editor.getCursor().line, ["json", "jsonc"]);
   if (fence === null) {
     new Notice(t("repair.notInBlock"));
     return;
   }
-  const parsed = fence.lang === "jsonc" ? jsoncParse(fence.content) : parse(fence.content);
+  const parsed = fence.lang === "jsonc" ? jsonc.parse(fence.content) : parseJson(fence.content);
   if (parsed.ok) {
     new Notice(t("repair.alreadyValid"));
     return;

@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.151.0"
+      "ref": "0.156.0"
     },
     "code-kit": {
-      "ref": "0.124.0"
+      "ref": "0.127.0"
     }
   },
   "targets": [
@@ -20,7 +20,10 @@
         "endpoint-secret-hook",
         "endpoint-source",
         "override-guard",
-        "link-target"
+        "link-target",
+        "vault-path",
+        "shared-settings",
+        "output-target"
       ],
       "rewrite": [["../vendor/code-kit/pure/", "./"], ["../vendor/code-kit/web/", "./"]]
     },
@@ -73,7 +76,25 @@
         "cli-contract",
         "fold-case",
         "folder-scope",
-        "rel-path"
+        "rel-path",
+        "json-document",
+        "json-edit",
+        "json-path",
+        "json-schema",
+        "jsonc-edit",
+        "text-repair",
+        "frontmatter-field",
+        "iso-date",
+        "json-schema-draft07",
+        "json-value",
+        "list-summary",
+        "regex-ambiguity",
+        "regex-compile",
+        "regex-execute",
+        "regex-probe",
+        "string-list",
+        "validate-input",
+        "filename-template"
       ]
     },
     {
@@ -93,8 +114,10 @@
         "help-setting",
         "redline",
         "redline-strings",
-        "settings-overview"
-      ]
+        "settings-overview",
+        "shared-settings"
+      ],
+      "rewrite": [["../pure/", "../kit/"], ["../vendor/code-kit/pure/", "../kit/"]]
     },
     {
       "dir": "src/vendor/kit-obsidian",
@@ -163,19 +186,10 @@
       "from": "src/apps/json-editor/core",
       "modules": [
         "collapse-state",
-        "document",
-        "draft07-meta-schema",
-        "edit",
-        "errors",
         "jsonc",
-        "parse",
-        "path",
-        "paths",
         "render",
         "render-budget",
         "schema",
-        "search",
-        "serialize",
         "type-labels",
         "types"
       ],
@@ -190,7 +204,7 @@
       "dir": "src/vendor/kit-app/json-editor/core/repair",
       "source": "obsidian-kit",
       "from": "src/apps/json-editor/core/repair",
-      "modules": ["client", "fence", "prompt", "window", "windowed"],
+      "modules": ["client"],
       "rewrite": [
         ["../../../../obsidian/", "../../../../kit-obsidian/"],
         ["../../../../vendor/code-kit/pure/", "../../../../kit/"],

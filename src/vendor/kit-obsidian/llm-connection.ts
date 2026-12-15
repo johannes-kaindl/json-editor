@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/obsidian/llm-connection.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.156.0, src/obsidian/llm-connection.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die LLM-Anbindung eines Fachplugins als EINE Komposition: Endpunkt-Quelle (Manager oder lokale
  *  Liste mit Schlüsselbund), gemerkte Auflösung, Modellliste, Anfrage-Parameter je Modus, Client mit
  *  Transport und Fristen, Prüfung der Antwort und beide Settings-Abschnitte.
@@ -132,6 +132,9 @@ export interface LlmConnectionOptions {
   capability: Exclude<Capability, "embedding">;
   getSettings(): LlmConnectionSettings;
   persist(patch: Partial<LlmConnectionSettings>): Promise<void>;
+  /** Führt das Plugin mehr als eine lokale Endpunkt-Liste (etwa Chat und Embedding), liefert dies die jeweils übrigen. Ohne sie kann eine
+   *  kopierte `secretId` den Schlüssel der Nachbarliste überschreiben oder löschen. */
+  otherEndpoints?(): readonly EndpointConfig[];
   /** Erreichbarkeit einer lokalen Zeile (Default: `GET /v1/models`, 5 s). Wird nur ohne Manager gerufen. */
   probe?: (cfg: EndpointConfig) => Promise<boolean>;
   /** Modell-Ids einer lokalen Zeile (Default: `GET /v1/models`). */
@@ -320,6 +323,7 @@ function createChatConnection(o: LlmConnectionOptions): LlmConnection {
   const clock = o.clock ?? realClock;
 
   const plumbing = createEndpointPlumbing<LlmConnectionSettings>({
+    ...(o.otherEndpoints ? { otherEndpoints: () => o.otherEndpoints?.() ?? [] } : {}),
     app: o.app, pluginId: o.pluginId, clock, getSettings: () => o.getSettings(), persist: (patch) => o.persist(patch),
     ...(o.probe ? { probe: o.probe } : {}), ...(o.listModels ? { listModels: o.listModels } : {}),
   });
@@ -376,7 +380,7 @@ function createChatConnection(o: LlmConnectionOptions): LlmConnection {
     const local = o.managerOnly || manager
       ? []
       : prepareLocalEndpoints({
-        app: o.app, pluginId: o.pluginId, list: s.endpoints,
+        app: o.app, pluginId: o.pluginId, list: s.endpoints, other: o.otherEndpoints?.() ?? [],
         persist: (list) => persist({ endpoints: list }),
       });
     const r = await resolveEndpointSource({
@@ -694,6 +698,7 @@ function createChatConnection(o: LlmConnectionOptions): LlmConnection {
           save: () => saved,
           reconnect: async () => { invalidate(); await resolve().catch(() => undefined); },
           rerender, app: o.app, pluginId: o.pluginId,
+          ...(o.otherEndpoints ? { other: () => o.otherEndpoints?.() ?? [] } : {}),
           ...(o.contextLength === false ? {} : { modelContext: plumbing.modelContext }),
           ...(o.isSearchOnly ? { isSearchOnly: o.isSearchOnly } : {}),
         });

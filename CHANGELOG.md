@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Security
+
+- A JSON schema can no longer slip an unsafe regular expression past the guard (a `pattern` written as an array and reached through `$ref`).
+
+### Fixed
+
+- Deleting the last entry of a list in a `.jsonc` file could corrupt the remaining values (`[1, 2]` became `[12]`).
+- A model repair that was cut off, or that loses lines of the document, is no longer applied.
+- Schema validation no longer treats `{}` as equal to `[]`.
+
+### Changed
+
+- Schema validation has size and time limits; when one is hit, it reports a single error for the whole document. `multipleOf` now compares exact decimals.
+
 ## [1.28.2] — 2026-12-13
 
 ### Changed

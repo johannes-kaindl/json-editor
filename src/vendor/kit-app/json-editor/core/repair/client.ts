@@ -1,45 +1,81 @@
-// vendored from obsidian-kit@0.151.0, src/apps/json-editor/core/repair/client.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.156.0, src/apps/json-editor/core/repair/client.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+/** The app's part of the repair run: sampling mode, the two system prompts, the parser of the block and the mapping of the connection
+ *  result. The run itself (windows, truncation, lost lines) is the kit's (code-kit `text-repair`). Pure: no Obsidian import. */
 import { readLlmResult } from "../../../../kit-obsidian/llm-ask";
-import type { FenceLang } from "./fence";
-import { validateRepair } from "./prompt";
+import { offsetFromMessage, offsetOfLineCol } from "../../../../kit/json-error-position";
+import { parseJson } from "../../../../kit/json-document";
+import {
+  type RepairFailure,
+  type RepairRequest,
+  type RepairResult as KitRepairResult,
+  repairWindowed,
+} from "../../../../kit/text-repair";
+import { jsonc } from "../jsonc";
 
 /** Modus dieses Plugins in der Sampling-Profile-Tabelle: der Ablauf liefert ein schema-
  *  gebundenes Dokument, kein Gespraech — „structured". Nur EIN Modus, deshalb fest verdrahtet. */
 export const MODE = "structured";
 
-/** Antwortbudget: das reparierte Dokument ist etwa so lang wie das kaputte. Zeichen/2 ist bei
- *  JSON (viele Kurz-Token) konservativ; der Deckel schuetzt vor einem Riesenblock. */
-export function repairMaxTokens(source: string): number {
-  return Math.min(16384, Math.max(2048, Math.ceil(source.length / 2) + 512));
+export type FenceLang = "json" | "jsonc";
+
+const SYSTEM = [
+  "You repair broken JSON.",
+  "You receive a document and the error message of a strict JSON parser.",
+  "Return the same document with the smallest possible change that makes it parse:",
+  "fix syntax only (missing or extra commas, quotes, brackets and braces, unquoted keys, single quotes, trailing commas, stray text).",
+  "Never rename keys, reorder entries, change values or add data that is not there.",
+  "Answer with the repaired document only — no explanation, no Markdown fence.",
+].join(" ");
+
+const SYSTEM_JSONC = `${SYSTEM} The document may contain // and /* */ comments; keep them exactly where they are.`;
+
+const SYSTEM_EXCERPT = [
+  "You repair broken JSON.",
+  "You receive an excerpt — consecutive lines — of a larger document, and the error message of a strict JSON parser for the whole document.",
+  "The excerpt starts and ends in the middle of the document: brackets and braces that are opened or closed outside of it are expected, so do not add or remove one just to balance the excerpt.",
+  "Return the same lines with the smallest possible change that fixes the syntax error at the reported spot:",
+  "fix syntax only (missing or extra commas, quotes, brackets and braces, unquoted keys, single quotes, trailing commas, stray text).",
+  "Never rename keys, reorder entries, change values or add data that is not there, and keep the indentation.",
+  "Answer with the repaired lines only — no explanation, no Markdown fence, nothing from outside the excerpt.",
+].join(" ");
+
+const SYSTEM_EXCERPT_JSONC = `${SYSTEM_EXCERPT} The excerpt may contain // and /* */ comments; keep them exactly where they are.`;
+
+/** The first error with the parser that rejected the text, `null` for a valid text. The offset is `null` for a strict message without
+ *  a position: guessing one would send the wrong window. */
+export function firstError(text: string, lang: FenceLang): RepairFailure | null {
+  if (lang === "jsonc") {
+    const r = jsonc.parse(text);
+    return r.ok ? null : { message: r.error, offset: offsetOfLineCol(text, r.line, r.col) };
+  }
+  const r = parseJson(text);
+  return r.ok ? null : { message: r.error, offset: offsetFromMessage(text, r.error) };
 }
 
-export type RepairError =
+export type ConnectionError =
   | { kind: "no-endpoint"; detail: string }
   | { kind: "http"; status: number; detail: string }
   | { kind: "network" }
   | { kind: "aborted" }
   | { kind: "timeout" }
-  | { kind: "empty" }
-  | { kind: "invalid"; detail: string; answer: string };
+  | { kind: "empty" };
 
-export type RepairResult = { ok: true; text: string } | { ok: false; error: RepairError };
+export type RepairError = ConnectionError | { kind: "invalid"; detail: string; answer: string };
+
+export type RepairResult = KitRepairResult<ConnectionError>;
 
 /** Ausgang der Verbindung, soweit die Abbildung ihn braucht — strukturell gehalten, damit der
  *  Kern die obsidian-Schicht (`LlmResult`) nicht importiert. */
 export type ConnectionOutcome =
-  | { ok: true; content: string }
+  | { ok: true; content: string; truncated?: boolean | undefined }
   | { ok: false; kind: string; detail: string; status?: number };
 
-/** Antwort der Verbindung als Text oder Fehler, ohne den Text zu prüfen. */
-export type Answer = { ok: true; content: string } | { ok: false; error: RepairError };
+export type Answer = { ok: true; content: string; truncated: boolean } | { ok: false; error: ConnectionError };
 
-/** `LlmResult` der Verbindung → Text oder Fehler der Reparatur. Eine abgeschnittene Antwort mit Text
- *  kommt als Erfolg an (`finishReason: "length"`) und scheitert, wenn ueberhaupt, an der Pruefung
- *  mit dem Parser. Die Pruefung ist Sache des Aufrufers: ein ganzes Dokument prueft `toRepairResult`,
- *  einen Ausschnitt erst das Dokument, in das er eingesetzt ist. */
+/** `LlmResult` der Verbindung → Text samt `truncated` (`finishReason: "length"`) oder Fehler der Reparatur. */
 export function outcomeToAnswer(r: ConnectionOutcome): Answer {
   const read = readLlmResult(r, { empty: "error" });
-  if (read.ok) return { ok: true, content: read.content };
+  if (read.ok) return { ok: true, content: read.content, truncated: read.truncated };
   switch (read.kind) {
     case "no-endpoint":
       return { ok: false, error: { kind: "no-endpoint", detail: read.detail } };
@@ -57,11 +93,17 @@ export function outcomeToAnswer(r: ConnectionOutcome): Answer {
   }
 }
 
-/** `LlmResult` der Verbindung → Ergebnis der Reparatur fuer ein ganzes Dokument, geprueft mit dem Parser des Blocks. */
-export function toRepairResult(r: ConnectionOutcome, lang: FenceLang): RepairResult {
-  const a = outcomeToAnswer(r);
-  if (!a.ok) return a;
-  const v = validateRepair(a.content, lang);
-  if (!v.ok) return { ok: false, error: { kind: "invalid", detail: v.error, answer: a.content } };
-  return { ok: true, text: v.text };
+/** One repair run over `source`: a large document goes to the model in windows, the result is always the whole text. */
+export function runRepair(
+  source: string,
+  errorMessage: string,
+  lang: FenceLang,
+  ask: (request: RepairRequest) => Promise<ConnectionOutcome>,
+): Promise<RepairResult> {
+  return repairWindowed<ConnectionError>(source, errorMessage, {
+    parse: (text) => firstError(text, lang),
+    prompts:
+      lang === "jsonc" ? { whole: SYSTEM_JSONC, excerpt: SYSTEM_EXCERPT_JSONC } : { whole: SYSTEM, excerpt: SYSTEM_EXCERPT },
+    ask: async (request) => outcomeToAnswer(await ask(request)),
+  });
 }

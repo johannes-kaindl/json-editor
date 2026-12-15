@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/obsidian/endpoint-plumbing.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.156.0, src/obsidian/endpoint-plumbing.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Verdrahtung der lokalen Endpunkt-Liste, die `createLlmConnection` (Chat) und `createLlmConnection` mit
  *  `capability: "embedding"` gemeinsam brauchen: der synchrone `persist`-Wächter, Erreichbarkeit und Modellliste einer Zeile
  *  (`GET /v1/models`, 5 s), die hydrierte Kopie mit Schlüssel und die Modellwahl eines Panels. Eigenes Modul statt zwei
@@ -51,6 +51,8 @@ export interface EndpointPlumbingOptions<S extends PlumbingSettings> {
   clock: ClockPort;
   getSettings(): S;
   persist(patch: Partial<S>): Promise<void>;
+  /** Die übrigen Endpunkt-Listen desselben Plugins (siehe `migrateLocalEndpoints`). */
+  otherEndpoints?(): readonly EndpointConfig[];
   probe?: (cfg: EndpointConfig) => Promise<boolean>;
   listModels?: (cfg: EndpointConfig) => Promise<string[]>;
   /** Transport für die Kontextlänge (Default: `requestUrlCapabilityFetch`; die Header der Zeile mischt die Hülle ein). */
@@ -186,6 +188,7 @@ export function createEndpointPlumbing<S extends PlumbingSettings>(o: EndpointPl
     migrateStoredEndpoints({
       app: o.app, pluginId: o.pluginId,
       list: () => o.getSettings().endpoints,
+      other: () => o.otherEndpoints?.() ?? [],
       persist: (endpoints) => persist({ endpoints } as Partial<S>),
     });
   };

@@ -1,8 +1,10 @@
-// vendored from obsidian-kit@0.151.0, src/apps/json-editor/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.156.0, src/apps/json-editor/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`json-editor:<name>`), under the contract of the kit (`cli-actions`).
 // Each action translates parameters into the call the tree makes and the result into an answer; parsing, search, the path list and
 // the value edit are in `core/`. The answers are English and do not go through the plugin's i18n. Every action takes one `.json` or
 // `.jsonc` file of the vault, so the plugin's own settings (endpoints, keys) are out of reach.
+import { JsonEditError } from "../../../kit/json-edit";
+import { jsonc } from "../core/jsonc";
 import type { App, TFile } from "obsidian";
 import {
   type JsonDocument,
@@ -11,12 +13,10 @@ import {
   losesNumbers,
   parseDocument,
   valueAtStrict,
-} from "../core/document";
-import { parsePathStr, pathToString } from "../core/path";
-import { PATH_COLLECT_LIMIT, collectPaths } from "../core/paths";
+} from "../../../kit/json-document";
+import { parsePathStr, pathToString, PATH_COLLECT_LIMIT, collectPaths, findMatches } from "../../../kit/json-path";
 import { exceedsRenderBudget } from "../core/render-budget";
 import { hasNumberRoundtripLoss } from "../../../kit/json-roundtrip";
-import { findMatches } from "../core/search";
 import type { JsonValue } from "../core/types";
 import { cliTargetFile, type CliAction, type CliCall } from "../../../kit-obsidian/cli-actions";
 import {
@@ -72,7 +72,7 @@ function parserReason(message: string): string {
 }
 
 function parsedValue(file: TFile, doc: JsonDocument): JsonValue {
-  const result = parseDocument(doc);
+  const result = parseDocument(doc, jsonc);
   if (result.ok) return result.value;
   const where = `line ${result.line}, column ${result.col}: ${parserReason(result.error)}`;
   throw new CliActionError(
@@ -90,7 +90,7 @@ async function readValue(app: App, call: CliCall): Promise<{ file: TFile; value:
 async function check(app: App, call: CliCall): Promise<CliOutcome> {
   const file = jsonFile(call);
   const doc = documentOf(file, await app.vault.cachedRead(file));
-  const result = parseDocument(doc);
+  const result = parseDocument(doc, jsonc);
   const empty = doc.text.trim() === "";
   const lossy = result.ok && losesNumbers(doc, result.value);
   const large = result.ok && exceedsRenderBudget(doc.text, result.value);
@@ -253,7 +253,13 @@ function plannedEdit(
     );
   }
   if (current === next) return { text: null, type };
-  const edited = editDocumentValue(doc, value, path, next, settings.indent);
+  let edited: ReturnType<typeof editDocumentValue>;
+  try {
+    edited = editDocumentValue(doc, value, path, next, settings.indent, jsonc);
+  } catch (e) {
+    if (!(e instanceof JsonEditError)) throw e;
+    throw new CliActionError("refused", `${file.path}: ${e.message}`, "Edit it in Source mode in the app.");
+  }
   if (valueAtStrict(edited.value, path) !== next) {
     throw new CliActionError(
       "refused",

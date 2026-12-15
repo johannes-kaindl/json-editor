@@ -1,7 +1,7 @@
-// vendored from obsidian-kit@0.151.0, src/apps/json-editor/obsidian/CodeblockProcessor.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.156.0, src/apps/json-editor/obsidian/CodeblockProcessor.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { type MarkdownPostProcessorContext, setIcon } from "obsidian";
-import { jsoncParse } from "../core/jsonc";
-import { parse } from "../core/parse";
+import { jsonc } from "../core/jsonc";
+import { parseJson } from "../../../kit/json-document";
 import { renderTree } from "../core/render";
 import { copyToClipboard } from "../../../kit-obsidian/clipboard";
 import { t } from "../../../kit/i18n";
@@ -27,7 +27,7 @@ export function renderJsonCodeblock(
   lang: CodeblockLang = "json",
   onRepair?: RepairHandler,
 ): void {
-  const parsed = lang === "jsonc" ? jsoncParse(source) : parse(source);
+  const parsed = lang === "jsonc" ? jsonc.parse(source) : parseJson(source);
   if (!parsed.ok) {
     renderFallback(el, parsed.error, lang, source, onRepair);
     return;

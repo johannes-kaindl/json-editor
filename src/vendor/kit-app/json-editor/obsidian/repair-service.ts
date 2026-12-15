@@ -1,14 +1,13 @@
-// vendored from obsidian-kit@0.151.0, src/apps/json-editor/obsidian/repair-service.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.156.0, src/apps/json-editor/obsidian/repair-service.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from "obsidian";
-import { MODE, type RepairResult, repairMaxTokens } from "../core/repair/client";
-import type { FenceLang } from "../core/repair/fence";
-import { repairWindowed } from "../core/repair/windowed";
+import { type FenceLang, MODE, type RepairResult, runRepair } from "../core/repair/client";
 import type { SseTransport } from "../../../kit-obsidian/chat-client";
 import { requestUrlTransport } from "../../../kit-obsidian/chat-transport";
 import { type LlmConnection, createLlmConnection } from "../../../kit-obsidian/llm-connection";
 import type { EndpointConfig } from "../../../kit/endpoint_config";
 import { getLang } from "../../../kit/i18n";
 import type { BackendId } from "../../../kit/sampling-profiles";
+import { repairMaxTokens } from "../../../kit/text-repair";
 import type { JsonEditorSettings } from "./SettingsTab";
 
 /** Nahtstellen fuer Tests; im Betrieb bleibt es bei den Vorgaben der Verbindung. */
@@ -69,7 +68,7 @@ export class RepairService {
   }
 
   /** Ein Reparaturlauf. Eine kleine Datei geht ganz an das Modell; bei einer großen schickt der Lauf nur die Zeilen um
-   *  den Fehler (`repairWindowed`), das Ergebnis ist trotzdem der GANZE reparierte Text. Abweichungen meldet die
+   *  den Fehler (`runRepair`), das Ergebnis ist trotzdem der GANZE reparierte Text. Abweichungen meldet die
    *  Verbindung selbst ans Sitzungsprotokoll. */
   async run(
     source: string,
@@ -77,7 +76,7 @@ export class RepairService {
     lang: FenceLang,
     signal?: AbortSignal,
   ): Promise<RepairResult> {
-    return repairWindowed(source, errorMessage, lang, ({ messages, payload }) => {
+    return runRepair(source, errorMessage, lang, ({ messages, payload }) => {
       // Das Budget folgt dem Text, der wirklich geht: ein Fenster braucht wenig, das ganze Dokument so viel wie bisher.
       this.repairBudget = repairMaxTokens(payload);
       return this.llm.complete({ messages }, signal ? { signal } : {});

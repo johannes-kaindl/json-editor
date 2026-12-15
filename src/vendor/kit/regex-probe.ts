@@ -1,0 +1,213 @@
+// vendored from code-kit@0.127.0, src/ts/pure/regex-probe.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// Origin: obsidian-plugins `obsidian-kit/src/apps/transmute/core/regex/probe.ts`, moved for the second user (the pseudonymizer). The rule parameter is the
+// structural minimum `RegexRule`. Since Welle 47 it probes the start and end of many lines instead of the start of the longest one only. `probeGrowth`
+// (Welle 48) is `tooSlow` and `classSamples` of the pattern file of the pseudonymizer (`apps/pseudonymizer/core/patterns`); one difference: its lines grew
+// 64, 128, … 3999 (doubling, one match of a high degree hung for minutes), here from 16 in steps of 2 up to 64, then 1.25.
+import { effectiveFlags, isMultilinePattern, type RegexRule } from "./regex-compile";
+import { runRule } from "./regex-execute";
+
+/**
+ * Most text characters of one excerpt (a character that does not fit is appended to it).
+ *
+ * Small enough that the probe itself is not the bomb: the search space of a nested quantifier grows exponentially with the input, at 20 characters that
+ * is about a million steps (milliseconds), at 40 it would be trillions.
+ */
+export const PROBE_CHARS = 20;
+
+/** Most excerpts that are probed: a head and a tail per line, so the 100 longest lines that differ. */
+export const PROBE_MAX_SAMPLES = 200;
+
+/** Length of the first round and growth per round. An exponential pattern is caught in a short round, before a long excerpt makes the probe itself hang. */
+const FIRST_CHARS = 4;
+const STEP_CHARS = 2;
+
+/** Budget of the whole probe, as a multiple of `budgetMs`, when the caller names none. */
+const TOTAL_FACTOR = 10;
+
+/** Appended to every excerpt, so that the match has to fail and backtrack: a pattern that succeeds at once shows nothing. */
+const MISMATCH = "\u0000";
+
+/** `budgetMs` is the limit of ONE excerpt, `totalBudgetMs` (default ten times that) the limit of the whole probe. Either one torn is a refusal. */
+export type ProbeOptions = { now: () => number; budgetMs: number; totalBudgetMs?: number };
+
+export type ProbeResult =
+  | { ok: true }
+  | { ok: false; ms: number; sampleChars: number; longestLine: number };
+
+type Source = { text: string; tail: boolean };
+
+/** Head and tail of the lines, longest first and without repeats. A multiline pattern runs over the whole text, so its head and tail come first then. */
+function sourcesOf(lines: readonly string[], whole: string | null): Source[] {
+  const seen = new Set<string>();
+  const out: Source[] = [];
+  const add = (text: string, tail: boolean): void => {
+    const part = tail ? text.slice(-PROBE_CHARS) : text.slice(0, PROBE_CHARS);
+    const key = `${tail ? "t" : "h"}${part}`;
+    if (part === "" || seen.has(key) || out.length >= PROBE_MAX_SAMPLES) return;
+    seen.add(key);
+    out.push({ text: part, tail });
+  };
+  if (whole !== null) {
+    add(whole, false);
+    add(whole, true);
+  }
+  for (const line of [...lines].sort((a, b) => b.length - a.length)) {
+    if (out.length >= PROBE_MAX_SAMPLES) break;
+    add(line, false);
+    add(line, true);
+  }
+  return out;
+}
+
+/**
+ * Canary run before a risky pattern the user has released.
+ *
+ * On the calling thread a running match can NOT be cancelled, and the time budget of `runRule` only takes effect between lines. The real protection
+ * against a match that does not return is a worker with a time limit (`web/regex-worker` `matchInWorker`); this probe is for callers that match on
+ * the main thread. One match
+ * that runs away on ONE line never returns and freezes the window (seen for real).
+ *
+ * So it is measured first: the same pattern runs on short excerpts, the start and the end of many lines, each with a character appended that does not
+ * fit. The rounds go from short to long excerpts and stop at the first one over the budget. The effort grows exponentially with the length, so a probe
+ * that is already slow here is practically endless on the full line. The reverse does not hold: a pattern that passes can still run away, on much longer
+ * lines (bound those with `maxLineChars` of `runRule`), in the middle of a long line or on a line beyond the cap. A slowly growing exponential stays under
+ * the budget at 20 characters and passes too (`^(a{1,2})+$`; the risk rules of `user-regex` refuse it). The probe is a brake, not a guarantee.
+ */
+export function probeRisky(rule: RegexRule, text: string, opts: ProbeOptions): ProbeResult {
+  let re: RegExp;
+  try {
+    re = new RegExp(rule.regex, effectiveFlags(rule.flags));
+  } catch {
+    // Broken syntax is no runtime risk; `evaluate` answers that.
+    return { ok: true };
+  }
+
+  const lines = text.split("\n");
+  let longestLine = 0;
+  for (const line of lines) longestLine = Math.max(longestLine, line.length);
+
+  const sources = sourcesOf(lines, isMultilinePattern(rule) ? text : null);
+  const totalBudgetMs = opts.totalBudgetMs ?? opts.budgetMs * TOTAL_FACTOR;
+  const probed = new Set<string>();
+  let total = 0;
+  for (let round = FIRST_CHARS; ; round += STEP_CHARS) {
+    const chars = Math.min(round, PROBE_CHARS);
+    for (const source of sources) {
+      const part = source.tail ? source.text.slice(-chars) : source.text.slice(0, chars);
+      // The same text gives the same effort: once is enough.
+      if (probed.has(part)) continue;
+      probed.add(part);
+      // One exec is enough: the expensive part is the first failing match attempt.
+      const ms = fastest(opts.now, (took) => took >= opts.budgetMs, () => {
+        re.lastIndex = 0;
+        re.exec(part + MISMATCH);
+      });
+      total += ms;
+      if (ms >= opts.budgetMs) return { ok: false, ms, sampleChars: part.length, longestLine };
+      if (total >= totalBudgetMs) return { ok: false, ms: total, sampleChars: part.length, longestLine };
+    }
+    if (chars === PROBE_CHARS) return { ok: true };
+  }
+}
+
+/** The time of one run. A run over the budget is repeated twice and the fastest counts: a loaded machine makes single runs slow, a
+ *  slow pattern is slow every time. */
+function fastest(now: () => number, over: (ms: number) => boolean, run: () => void): number {
+  let best = Infinity;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const before = now();
+    run();
+    const took = now() - before;
+    best = Math.min(best, took);
+    if (!over(took)) break;
+  }
+  return best;
+}
+
+/** Characters a pattern class can be asked about: printable ASCII and a few from elsewhere. */
+const CLASS_PROBES = [..."aA1 ", ...Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)), ..."\täÄéΩя中€\u00a0"];
+
+/** For every class, short class and hex spelling of the pattern one character it matches, so that the lines also reach a class without a literal
+ *  character (`[\x41-\x5a]`, `[^a-z]`). Eight at most. */
+function classSamples(rule: RegexRule): string[] {
+  const atoms = rule.regex.match(/\[(?:\\[\s\S]|[^\]\\])*\]|\\(?:x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|u\{[0-9a-fA-F]+\}|[pP]\{[^}]*\}|[wWdDsS])/g) ?? [];
+  const out: string[] = [];
+  for (const atom of new Set(atoms)) {
+    let one: RegExp;
+    try {
+      one = new RegExp(`^(?:${atom})$`, rule.flags);
+    } catch {
+      continue;
+    }
+    const hit = CLASS_PROBES.find((c) => one.test(c));
+    if (hit !== undefined && !out.includes(hit)) out.push(hit);
+  }
+  return out.slice(0, 8);
+}
+
+/** Lines every pattern is tried on. */
+const HOSTILE = ["a", "1", " ", "a ", "1 ", "a1", "a.", "1-", "a-", "a@", "a@a.", "A1 "];
+
+/** Length of the first long line and the growth from one length to the next. A single match cannot be stopped, so a step may only cost a few times the one
+ *  before: up to `ADDITIVE_UP_TO` two characters at a time (an exponential match grows at most four-fold), from there on by a factor (a search of the
+ *  eighth degree grows about six-fold per step, and an exponential pattern has torn the budget long before). */
+const FIRST_LINE = 16;
+const ADDITIVE_UP_TO = 64;
+const LINE_STEP = 2;
+const LINE_GROWTH = 1.25;
+
+export interface GrowthOptions {
+  now: () => number;
+  /** Longest the run over ONE line may take; the first pass (`probeRisky`) gets half of it per excerpt. Default 100. */
+  sampleBudgetMs?: number;
+  /** Longest all long lines together may take. Default 1000. */
+  patternBudgetMs?: number;
+  /** The longest line the caller will run the pattern on (its `maxLineChars`); the lines of the probe stay below it. Default 4000. */
+  maxLineChars?: number;
+  /** Ordinary text of the caller, probed with `probeRisky` beside the hostile lines. */
+  corpus?: string;
+}
+
+/**
+ * Probe for a pattern nobody vouches for (a JSON file, a model), when it is loaded: long lines that do not match, in growing length, built from the
+ * characters and classes of the pattern itself and from its fixed beginning. It stops at the first length that is too slow, so it also finds the
+ * polynomial patterns that pass `probeRisky` on 20 characters (`(a+)(a+)(a+)(a+)x`, `[\x41-\x5a]+-?[\x41-\x5a]+!`). A brake, not a guarantee: a text the
+ * lines do not resemble can still be slow (`maxLineChars`, a worker with a time limit).
+ */
+export function probeGrowth(rule: RegexRule, opts: GrowthOptions): ProbeResult {
+  const sampleBudgetMs = opts.sampleBudgetMs ?? 100;
+  const patternBudgetMs = opts.patternBudgetMs ?? 1000;
+  const longest = (opts.maxLineChars ?? 4000) - 1;
+  let re: RegExp;
+  try {
+    re = new RegExp(rule.regex, effectiveFlags(rule.flags));
+  } catch {
+    return { ok: true };
+  }
+
+  const short = probeRisky(rule, `${opts.corpus ?? ""}\n${HOSTILE.map((s) => s.repeat(40)).join("\n")}`, { now: opts.now, budgetMs: sampleBudgetMs / 2 });
+  if (!short.ok) return short;
+
+  const own = [...new Set(rule.regex.replace(/\\./g, "").replace(/[^\p{L}\p{N}@._\-/: ]/gu, ""))].slice(0, 8);
+  const classes = classSamples(rule);
+  const samples = [...new Set([...HOSTILE, ...own, own.join(""), ...classes, classes.join("")])].filter((s) => s !== "");
+  // A fixed beginning (`KD:…`) is put in front, otherwise no line reaches the expensive part behind it.
+  const prefix = /^(?:\\b|\^)?([\p{L}\p{N}@_\-/: ]+)/u.exec(rule.regex)?.[1] ?? "";
+  const heads = prefix === "" ? [""] : ["", prefix];
+  const lines = samples.flatMap((sample) => heads.map((head) => ({ sample, head })));
+
+  let total = 0;
+  for (let length = Math.min(FIRST_LINE, longest); ; length = Math.min(length < ADDITIVE_UP_TO ? length + LINE_STEP : Math.ceil(length * LINE_GROWTH), longest)) {
+    for (const { sample, head } of lines) {
+      const fill = sample.repeat(Math.ceil(length / sample.length)).slice(0, Math.max(0, length - head.length));
+      const line = `${head}${fill}${MISMATCH}`;
+      const ms = fastest(opts.now, (took) => took > sampleBudgetMs, () => {
+        runRule(line, re, "$&", false, { budgetMs: sampleBudgetMs, now: opts.now, maxHits: 1000 });
+      });
+      total += ms;
+      if (ms > sampleBudgetMs) return { ok: false, ms, sampleChars: line.length - 1, longestLine: longest };
+      if (total > patternBudgetMs) return { ok: false, ms: total, sampleChars: line.length - 1, longestLine: longest };
+    }
+    if (length >= longest) return { ok: true };
+  }
+}

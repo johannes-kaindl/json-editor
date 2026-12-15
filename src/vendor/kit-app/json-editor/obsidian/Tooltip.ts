@@ -1,5 +1,5 @@
-// vendored from obsidian-kit@0.151.0, src/apps/json-editor/obsidian/Tooltip.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-import { pathToString } from "../core/path";
+// vendored from obsidian-kit@0.156.0, src/apps/json-editor/obsidian/Tooltip.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import { pathToString } from "../../../kit/json-path";
 import type { JsonPath, JsonValue } from "../core/types";
 import { t } from "../../../kit/i18n";
 import { makeEl } from "./dom";

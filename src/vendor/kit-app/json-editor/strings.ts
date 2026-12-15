@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/json-editor/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.156.0, src/apps/json-editor/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Texte der Reparatur-Funktion. Die Texte der Verbindung (Endpunkt-Quelle, Endpunkt-Liste,
 // Abschnitt "Anfrage", Abweichungen) kommen seit dem Verbindungs-Tausch aus dem Kit
 // (`llm-connection-strings`) und stehen hier nicht mehr. Die uebrige Oberflaeche des Plugins
@@ -34,6 +34,8 @@ export const JSON_EDITOR_STRINGS = {
     "repair.discard": "Discard",
     "repair.noChanges": "The model returned the document unchanged.",
     "repair.invalid": "The model's answer is not valid JSON: {0}",
+    "repair.truncated": "The model's answer was cut off and was not applied.",
+    "repair.dropsLines": "The model's answer drops or changes lines of the document and was not applied.",
     "repair.noEndpoint": "No reachable LLM endpoint — set one up in the plugin settings.",
     "repair.http": "The endpoint answered with an error ({0}): {1}",
     "repair.network": "The endpoint could not be reached.",
@@ -99,6 +101,9 @@ export const JSON_EDITOR_STRINGS = {
     "schema.errors.one": "{0} schema error — hover the red rows for details.",
     "schema.errors.many": "{0} schema errors — hover the red rows for details.",
     "schema.notLoaded": "Schema not loaded — {0}",
+    "err.numberNotFinite": "{0} is not a number JSON can hold.",
+    "err.keyAmbiguous": 'The key "{0}" occurs more than once — edit this file in Source mode.',
+    "err.unsafeEdit": "The text could not be changed safely — use Source mode.",
     "err.keyEmpty": "Key cannot be empty.",
     "err.keyExists": 'Key "{0}" already exists.',
     "err.parentNotObject": "The parent is not an object.",
@@ -190,6 +195,8 @@ export const JSON_EDITOR_STRINGS = {
     "repair.discard": "Verwerfen",
     "repair.noChanges": "Das Modell hat das Dokument unverändert zurückgegeben.",
     "repair.invalid": "Die Antwort des Modells ist kein gültiges JSON: {0}",
+    "repair.truncated": "Die Antwort des Modells ist abgeschnitten und wurde nicht übernommen.",
+    "repair.dropsLines": "Die Antwort des Modells verliert oder ändert Zeilen des Dokuments und wurde nicht übernommen.",
     "repair.noEndpoint":
       "Kein erreichbarer LLM-Endpunkt — richte einen in den Plugin-Einstellungen ein.",
     "repair.http": "Der Endpunkt antwortete mit einem Fehler ({0}): {1}",
@@ -256,6 +263,9 @@ export const JSON_EDITOR_STRINGS = {
     "schema.errors.one": "{0} Schemafehler — fahre über die roten Zeilen für Details.",
     "schema.errors.many": "{0} Schemafehler — fahre über die roten Zeilen für Details.",
     "schema.notLoaded": "Schema nicht geladen — {0}",
+    "err.numberNotFinite": "{0} ist keine Zahl, die JSON speichern kann.",
+    "err.keyAmbiguous": "Den Schlüssel „{0}“ gibt es mehrfach — bearbeite die Datei in der Quellansicht.",
+    "err.unsafeEdit": "Der Text ließ sich nicht sicher ändern — nutze die Quellansicht.",
     "err.keyEmpty": "Der Schlüssel darf nicht leer sein.",
     "err.keyExists": "Den Schlüssel „{0}“ gibt es schon.",
     "err.parentNotObject": "Das übergeordnete Element ist kein Objekt.",

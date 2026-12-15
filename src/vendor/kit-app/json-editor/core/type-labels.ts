@@ -1,6 +1,6 @@
-// vendored from obsidian-kit@0.151.0, src/apps/json-editor/core/type-labels.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.156.0, src/apps/json-editor/core/type-labels.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { t } from "../../../kit/i18n";
-import type { JsonType } from "./edit";
+import type { JsonType } from "../../../kit/json-edit";
 
 /** The six JSON types in menu order — shared by the type popover (`TypeMenu`) and the row menu (`RowMenu`). */
 export const JSON_TYPES: readonly JsonType[] = [

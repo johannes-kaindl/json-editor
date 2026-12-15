@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/obsidian/llm-ask.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.156.0, src/obsidian/llm-ask.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { ChatErrorKind } from "./chat-client";
 import type { AskReply, TextMessage } from "../kit/answer-retry";
 import type { SourceKind } from "../kit/endpoint-source";
@@ -57,7 +57,8 @@ const KNOWN_KINDS: readonly string[] = ["aborted", "timeout", "network", "http",
 export function readLlmResult(r: LlmOutcome, o: ReadLlmOptions = {}): LlmReading {
   if (o.signal?.aborted) return { ok: false, kind: "aborted", detail: "aborted", sourceKind: null };
   if (!r.ok) {
-    const kind = (KNOWN_KINDS.includes(r.kind) ? r.kind : "network") as LlmFailureKind;
+    const known = r.kind === "deadline" ? "timeout" : r.kind; // harte Gesamtfrist des Chat-Clients (`totalTimeoutMs`)
+    const kind = (KNOWN_KINDS.includes(known) ? known : "network") as LlmFailureKind;
     return {
       ok: false,
       kind,

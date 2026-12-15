@@ -1,7 +1,7 @@
-// vendored from obsidian-kit@0.151.0, src/apps/json-editor/obsidian/RepairModal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.156.0, src/apps/json-editor/obsidian/RepairModal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { type App, ButtonComponent, Modal } from "obsidian";
 import type { RepairResult } from "../core/repair/client";
-import type { FenceLang } from "../core/repair/fence";
+import type { FenceLang } from "../core/repair/client";
 import {
   LLM_CONNECTION_STRINGS_DE,
   LLM_CONNECTION_STRINGS_EN,
@@ -125,6 +125,8 @@ export class RepairModal extends Modal {
       case "empty":
         return t("repair.empty");
       case "invalid":
+        if (e.detail === "Truncated answer") return t("repair.truncated");
+        if (e.detail === "Answer drops lines") return t("repair.dropsLines");
         return t("repair.invalid", e.detail);
       case "aborted":
       case "network":
