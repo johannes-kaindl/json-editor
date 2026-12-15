@@ -13,7 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - Deleting the last entry of a list in a `.jsonc` file could corrupt the remaining values (`[1, 2]` became `[12]`).
-- A model repair that was cut off, or that loses lines of the document, is no longer applied.
+- A model repair that was cut off, or that loses more than a few lines of the document, is no longer applied. Smaller losses can still pass, so check the diff preview before applying.
 - Schema validation no longer treats `{}` as equal to `[]`.
 
 ### Changed

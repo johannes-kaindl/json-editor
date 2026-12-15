@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.156.0",
-  "sha": "8ecfedf",
+  "version": "0.157.1",
+  "sha": "7336027",
   "vendored": "css.ts, index.ts, strings.ts, collapse-state.ts, jsonc.ts, render.ts, render-budget.ts, schema.ts, type-labels.ts, types.ts, client.ts, AddAffordance.ts, Breadcrumb.ts, CodeblockProcessor.ts, CopyButton.ts, FileEmbedProcessor.ts, GoToPathModal.ts, JsonFileView.ts, LargeFileBanner.ts, LossBanner.ts, RepairModal.ts, RowActions.ts, RowMenu.ts, SchemaBanner.ts, SearchBar.ts, SettingsTab.ts, SourceView.ts, Tooltip.ts, TreeView.ts, TypeMenu.ts, app.ts, cli.ts, clipboard.ts, dom.ts, error-text.ts, repair-flow.ts, repair-service.ts",
   "license": "AGPL-3.0-or-later"
 }

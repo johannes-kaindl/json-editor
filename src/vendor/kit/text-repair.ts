@@ -1,4 +1,4 @@
-// vendored from code-kit@0.127.0, src/ts/pure/text-repair.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.127.2, src/ts/pure/text-repair.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Repair of a broken text document by a model, in windows around the first parser error.
  *
  *  Origin: json-editor `src/core/repair/` (`windowed.ts`, `window.ts`, `prompt.ts`, `client.ts`, `fence.ts`; Welle 48, D30). The parser,
@@ -134,8 +134,32 @@ function unwrapFor(answer: string, sent: string, keepIndent: boolean): string {
   return unwrapAnswer(rest.replaceAll(THINK_OPEN, MASKED_OPEN), { keepIndent }).replaceAll(MASKED_OPEN, THINK_OPEN);
 }
 
+/** For every non-blank line: does it belong to a string value with real line breaks? That is a run from a line with an odd number
+ *  of unescaped quotes to the next such line, with no quote in between (a PEM block). A single odd line opens nothing. */
+function inMultilineString(lines: string[]): boolean[] {
+  const quotes = lines.map((l) => l.replace(/\\./g, "").split('"').length - 1);
+  const marked = lines.map(() => false);
+  for (let i = 0; i < lines.length; i++) {
+    if ((quotes[i] ?? 0) % 2 === 0) continue;
+    let j = i + 1;
+    while (j < lines.length && quotes[j] === 0) j++;
+    if ((quotes[j] ?? 0) % 2 === 0) continue;
+    marked.fill(true, i, j + 1);
+    i = j;
+  }
+  return marked;
+}
+
+/** The pieces of a line between escaped line breaks (the two characters `\n` or `\r`), trimmed, blank ones left out. */
+function escapedSegments(line: string): string[] {
+  return line.split(/(?:\\r)?\\n|\\r/).map((l) => l.trim()).filter((l) => l !== "");
+}
+
 /** Whether an answer deletes too much of what was sent (see the module comment). `errorLine` is the 0-based line of `sent` on which the
- *  parser stopped; `null` if it named no spot — then the edges are only required when the answer has fewer lines than were sent. */
+ *  parser stopped; `null` if it named no spot — then the edges are only required when the answer has fewer lines than were sent.
+ *
+ *  Repairing a string value with real line breaks joins its lines into `\n` escapes. Only THOSE lines may be found again as pieces
+ *  of an answer line; every other line must come back as a line, so a block folded into one string still counts as lost. */
 function dropsLines(sent: string, got: string, errorLine: number | null): boolean {
   const all = sent.split("\n").map((l) => l.trim());
   const before = all.filter((l) => l !== "");
@@ -144,18 +168,35 @@ function dropsLines(sent: string, got: string, errorLine: number | null): boolea
   if (first < 0) return false;
   let last = all.length - 1;
   while (all[last] === "") last--;
+  const marked = inMultilineString(before);
   if (errorLine !== null || after.length < before.length) {
-    if ((errorLine === null || errorLine > first + 1) && after[0] !== before[0]) return true;
-    if ((errorLine === null || errorLine < last - 1) && after[after.length - 1] !== before[before.length - 1]) return true;
+    const head = before[0] ?? "";
+    const tail = before[before.length - 1] ?? "";
+    const headBack = after[0] === head || (marked[0] === true && escapedSegments(after[0] ?? "")[0] === head);
+    const end = after[after.length - 1] ?? "";
+    const tailBack = end === tail || (marked[before.length - 1] === true && escapedSegments(end).pop() === tail);
+    if ((errorLine === null || errorLine > first + 1) && !headBack) return true;
+    if ((errorLine === null || errorLine < last - 1) && !tailBack) return true;
   }
   const have = new Map<string, number>();
   for (const l of after) have.set(l, (have.get(l) ?? 0) + 1);
+  const take = (from: Map<string, number>, l: string): boolean => {
+    const n = from.get(l) ?? 0;
+    if (n > 0) from.set(l, n - 1);
+    return n > 0;
+  };
   let lost = 0;
-  for (const l of before) {
-    const n = have.get(l) ?? 0;
-    if (n > 0) have.set(l, n - 1);
+  const joined: string[] = [];
+  before.forEach((l, i) => {
+    if (take(have, l)) return;
+    if (marked[i] === true) joined.push(l);
     else lost++;
+  });
+  const pieces = new Map<string, number>();
+  for (const [line, n] of have) {
+    for (const piece of escapedSegments(line)) pieces.set(piece, (pieces.get(piece) ?? 0) + n);
   }
+  for (const l of joined) if (!take(pieces, l)) lost++;
   return lost > MAX_LOST_LINES;
 }
 

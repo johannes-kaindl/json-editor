@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.156.0, src/apps/json-editor/obsidian/repair-flow.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.157.1, src/apps/json-editor/obsidian/repair-flow.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { type App, type Editor, type MarkdownFileInfo, type MarkdownPostProcessorContext, Notice } from "obsidian";
 import { jsonc } from "../core/jsonc";
 import type { FenceLang } from "../core/repair/client";

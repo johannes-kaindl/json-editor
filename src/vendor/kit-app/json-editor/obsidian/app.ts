@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.156.0, src/apps/json-editor/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.157.1, src/apps/json-editor/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, type Plugin, type WorkspaceLeaf } from "obsidian";
 import { registerCliActions } from "../../../kit-obsidian/cli-actions";
 import { t } from "../../../kit/i18n";

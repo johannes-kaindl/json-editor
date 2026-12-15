@@ -1,11 +1,11 @@
 {
   "source": "obsidian-kit",
-  "version": "0.156.0",
-  "sha": "8ecfedf",
-  "code_kit_version": "0.127.0",
+  "version": "0.157.1",
+  "sha": "7336027",
+  "code_kit_version": "0.127.2",
   "vendored": "block-writer.ts, unknown-overrides.ts, llm-settings.ts, note-edit.ts, endpoint-secret-hook.ts, endpoint-source.ts, override-guard.ts, link-target.ts, vault-path.ts, shared-settings.ts, output-target.ts",
   "note": "Verbatim snapshot aus ZWEI Quellen (obsidian-kit + code-kit); welche Datei woher stammt, sagt ihr eigener Kopf. Never hand-edit. Re-vendor via tools/sync-kit.sh. version/sha gelten AUSSCHLIESSLICH fuer die unter \"vendored\" gelisteten Dateien. kit-obsidian/ siehe dortige VENDOR.json.",
-  "code_kit_sha": "8ee84fe",
+  "code_kit_sha": "d0a5f2f",
   "code_kit_vendored": "anthropic-wire.ts, backend-probe.ts, capabilities.ts, coded-error.ts, embeddings-client.ts, embed-prefix.ts, endpoint.ts, endpoint_config.ts, endpoint_diagnostics.ts, error-message.ts, error_body.ts, answer-retry.ts, history.ts, run-slot.ts, fences.ts, i18n.ts, is-record.ts, json-error-position.ts, json-roundtrip.ts, llm-answer.ts, model-choice.ts, model-context.ts, model-list-cache.ts, reasoning.ts, redact.ts, replace-span.ts, sampling-profiles.ts, secrets.ts, settings.ts, sse.ts, text-clip.ts, reorder.ts, json-indent.ts, fence-body.ts, text-window.ts, think-splitter.ts, timeout.ts, user-regex.ts, word-diff.ts, debounce.ts, regexp-escape.ts, cli-contract.ts, fold-case.ts, folder-scope.ts, rel-path.ts, json-document.ts, json-edit.ts, json-path.ts, json-schema.ts, jsonc-edit.ts, text-repair.ts, frontmatter-field.ts, iso-date.ts, json-schema-draft07.ts, json-value.ts, list-summary.ts, regex-ambiguity.ts, regex-compile.ts, regex-execute.ts, regex-probe.ts, string-list.ts, validate-input.ts, filename-template.ts, clipboard.ts",
   "license": "AGPL-3.0-or-later"
 }
