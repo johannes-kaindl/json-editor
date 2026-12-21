@@ -62,11 +62,11 @@ import {
   releaseAlwaysOnTop,
   requireVisible,
   schliesseEinstellungen,
-} from "../../../tools/obsidian-cdp/cdp.js";
-import { echoText, startLlmStub } from "../../../tools/obsidian-cdp/llm-stub.js";
-import { type Bilanz, createBilanz, parseArgs, runDriver } from "../../../tools/obsidian-cdp/bilanz.js";
-import { capture } from "../../../tools/obsidian-cdp/shot.js";
-import { buildHerkunft, requireEigenerBuild } from "../../../tools/obsidian-cdp/vault.js";
+} from "../../tools/obsidian-cdp/cdp.js";
+import { echoText, startLlmStub } from "../../tools/obsidian-cdp/llm-stub.js";
+import { type Bilanz, createBilanz, parseArgs, runDriver } from "../../tools/obsidian-cdp/bilanz.js";
+import { capture } from "../../tools/obsidian-cdp/shot.js";
+import { buildHerkunft, requireEigenerBuild } from "../../tools/obsidian-cdp/vault.js";
 
 /** In-page: the repair modal shows ONE redline column (since Welle 34). `cols[0]` = the original (same + struck-through), `cols[1]` = the proposal (same + underlined); an absent redline gives `[]`. */
 const SPALTEN_JS = `
