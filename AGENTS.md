@@ -2,7 +2,7 @@
 
 Orientation for AI agents (Claude Code, Codex, …) and contributors working on this repository.
 
-> **Workspace standards (maintainer-local):** The binding Leitkonvention lives in `_docs/CONVENTIONS.md` in the maintainer's multi-project workspace, `../../workspace/_docs` relative to this repo — not part of this repository, ignore if absent in your clone. Model: comply-or-explain.
+> **Workspace standards (maintainer-local):** The binding Leitkonvention lives in `_docs/CONVENTIONS.md` in the maintainer's multi-project workspace, `../../../workspace/_docs` relative to this repo — not part of this repository, ignore if absent in your clone. Model: comply-or-explain.
 
 ## Project character
 
@@ -51,18 +51,18 @@ The gotchas to one area live in `.claude/rules/` and load when a file there is r
 - Before you change schema validation (`src/vendor/kit-app/json-editor/core/schema.ts`): `.claude/rules/schema-validierung.md`.
 - Before you change the LLM repair or its connection (`src/vendor/kit-app/json-editor/core/repair/`, `src/vendor/kit-app/json-editor/obsidian/repair-*.ts`, `RepairModal.ts`): `.claude/rules/reparatur-llm.md`.
 - Before you change the settings tab or the stored state (`SettingsTab.ts`, `collapse-state.ts`): `.claude/rules/einstellungen-daten.md`.
-- Before you touch the drivers, `docs/SMOKE.md` or `docs/images/`: `.claude/rules/smoke-treiber.md` and the Dach rules `../.claude/rules/gui-smoke-treiber.md`, `../.claude/rules/obsidian-instanz.md`, `../.claude/rules/cdp-lock.md`, `../.claude/rules/staging-vaults.md`.
+- Before you touch the drivers, `docs/SMOKE.md` or `docs/images/`: `.claude/rules/smoke-treiber.md` and the Dach rules `../../.claude/rules/gui-smoke-treiber.md`, `../../.claude/rules/obsidian-instanz.md`, `../../.claude/rules/cdp-lock.md`, `../../.claude/rules/staging-vaults.md`.
 - Before you re-vendor the kit or change tsconfig, eslint or biome config: `.claude/rules/vendor-und-lint.md`.
-- Before you edit `CHANGELOG.md` or release: `.claude/rules/changelog-links.md`, `../.claude/rules/release-und-store.md`, skills `plugin-release-setup` and `store-rescan`.
+- Before you edit `CHANGELOG.md` or release: `.claude/rules/changelog-links.md`, `../../.claude/rules/release-und-store.md`, skills `plugin-release-setup` and `store-rescan`.
 - Before you change the module layout: `docs/internal/architecture.md`.
 - Before you take over a "decided on purpose", a deliberately open item or a deviation: `docs/internal/decisions.md`.
-- Before you record README pictures: `docs/images/README.md`, `../.claude/rules/readme-shots.md`, skill `readme-shots`.
-- Before UI work or a `styles.css` change: `../UI-STANDARD.md`, `../.claude/rules/ui-bausteine.md`, `../.claude/rules/store-css.md`.
+- Before you record README pictures: `docs/images/README.md`, `../../.claude/rules/readme-shots.md`, skill `readme-shots`.
+- Before UI work or a `styles.css` change: `../../UI-STANDARD.md`, `../../.claude/rules/ui-bausteine.md`, `../../.claude/rules/store-css.md`.
 
 ## Memory
 
-- **SDD artifacts live in the cockpit, not in the repo** (CORE-META-14): specs, plans and task reports under `$VAULT/25_Coding/json-editor/_SDD/` (maintainer-local). The repo keeps the design essence in `docs/internal/decisions.md` and `CHANGELOG.md`; `docs/superpowers/` does not exist in the repo — do not add anything there.
-- **Cockpit (SSOT for status, tasks, history):** `$VAULT/25_Coding/json-editor/json-editor.md` (maintainer-local); read it at the start, update it at the end.
+- **SDD artifacts live in the cockpit, not in the repo** (CORE-META-14): specs, plans and task reports under `$VAULT/25_Coding/obsidian-plugins/json-editor/_SDD/` (maintainer-local). The repo keeps the design essence in `docs/internal/decisions.md` and `CHANGELOG.md`; `docs/superpowers/` does not exist in the repo — do not add anything there.
+- **Cockpit (SSOT for status, tasks, history):** `$VAULT/25_Coding/obsidian-plugins/json-editor/json-editor.md` (maintainer-local); read it at the start, update it at the end.
 - **Never in the repo:** absolute paths outside the repo (`/Users/…`, vault paths) — use placeholders (`$VAULT/…`, `~/…`, repo-relative). Provenance as repo name + `file:line` is welcome. Gate: `scripts/check-no-abs-paths.mjs` (part of `npm test`).
 - Session handoff buffer: `.remember/` (gitignored).
 
@@ -74,6 +74,6 @@ Keine offenen Abweichungen.
 
 Dieses Repo liegt unter dem Koordinations-Dach `obsidian-plugins/` (das Elternverzeichnis dieses Repos, `../`).
 
-**Vor dem Lösen eines Problems:** `../AGENTS.md` (Kit-first-Regel) und `../REGISTRY.md` (Lösungs-Registry) prüfen — viele Probleme sind in Nachbar-Plugins oder im `obsidian-kit` bereits gelöst.
+**Vor dem Lösen eines Problems:** `../../AGENTS.md` (Kit-first-Regel) und `../../REGISTRY.md` (Lösungs-Registry) prüfen — viele Probleme sind in Nachbar-Plugins oder im `obsidian-kit` bereits gelöst.
 
-**Vor jeder UI-Arbeit** (Views, Modals, Settings-Tabs, CSS): `../UI-STANDARD.md` ist verbindlich (Obsidian-nativ first, ein Frontend pro Plugin, nur Theme-CSS-Variablen).
+**Vor jeder UI-Arbeit** (Views, Modals, Settings-Tabs, CSS): `../../UI-STANDARD.md` ist verbindlich (Obsidian-nativ first, ein Frontend pro Plugin, nur Theme-CSS-Variablen).
