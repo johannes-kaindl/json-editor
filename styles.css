@@ -989,6 +989,16 @@ body.is-mobile .json-breadcrumb {
   flex: 1 1 100%;
   order: 2;
 }
+body.is-mobile .json-toolbar:not(.is-search-open) .json-search-bar {
+  display: none;
+}
+/* Im Quell- und Fehlermodus gibt es keine Suchzeile, also auch keinen Knopf dafür. */
+body.is-mobile .json-search-bar[hidden] ~ .json-search-toggle {
+  display: none;
+}
+body.is-mobile .json-search-toggle[aria-pressed="true"] {
+  background: var(--background-modifier-active-hover);
+}
 body.is-mobile .json-search-bar {
   flex: 1 1 100%;
   max-width: none;

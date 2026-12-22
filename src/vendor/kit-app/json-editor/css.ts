@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.160.0, src/apps/json-editor/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/json-editor/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Styles der App JSON Editor (nur eigene Regeln, die Kit-Bausteine kommen aus ihren eigenen `*_CSS`-Konstanten). Das Plugin erzeugt daraus `styles.css`. Nur Theme-Variablen (UI-STANDARD). */
 export const JSON_EDITOR_CSS = `/* json-editor — eigene Regeln der App; die Kit-Bausteine kommen aus ihren eigenen *_CSS-Konstanten.
    Direction B visual redesign. Theme-aware: every colour derives from an
@@ -987,6 +987,16 @@ body.is-mobile .json-toolbar {
 body.is-mobile .json-breadcrumb {
   flex: 1 1 100%;
   order: 2;
+}
+body.is-mobile .json-toolbar:not(.is-search-open) .json-search-bar {
+  display: none;
+}
+/* Im Quell- und Fehlermodus gibt es keine Suchzeile, also auch keinen Knopf dafür. */
+body.is-mobile .json-search-bar[hidden] ~ .json-search-toggle {
+  display: none;
+}
+body.is-mobile .json-search-toggle[aria-pressed="true"] {
+  background: var(--background-modifier-active-hover);
 }
 body.is-mobile .json-search-bar {
   flex: 1 1 100%;

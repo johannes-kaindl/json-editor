@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.160.0, src/apps/json-editor/obsidian/repair-service.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/json-editor/obsidian/repair-service.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from "obsidian";
 import { type FenceLang, MODE, type RepairResult, runRepair } from "../core/repair/client";
 import type { SseTransport } from "../../../kit-obsidian/chat-client";

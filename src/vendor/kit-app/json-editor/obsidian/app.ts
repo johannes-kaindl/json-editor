@@ -1,5 +1,6 @@
-// vendored from obsidian-kit@0.160.0, src/apps/json-editor/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/json-editor/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, type Plugin, type WorkspaceLeaf } from "obsidian";
+import { mainMarkdownView } from "../../../kit-obsidian/main-markdown-view";
 import { registerCliActions } from "../../../kit-obsidian/cli-actions";
 import { t } from "../../../kit/i18n";
 import { mergeSettings } from "../../../kit/settings";
@@ -116,8 +117,15 @@ export class JsonEditorApp {
     plugin.addCommand({
       id: "repair-codeblock",
       name: t("cmd.repairCodeblock"),
-      editorCallback: (editor, ctx) => {
-        repairAtCursor(deps, editor, ctx);
+      checkCallback: (checking: boolean) => {
+        // Der aktive Editor (auch in einer Canvas-Karte), sonst die Notiz hinter einer fokussierten Seitenleiste.
+        const active = plugin.app.workspace.activeEditor;
+        const main = active?.editor ? null : mainMarkdownView(plugin.app);
+        const editor = active?.editor ?? main?.editor ?? null;
+        const host = active?.editor ? active : (main?.view ?? null);
+        if (!editor || !host) return false;
+        if (!checking) repairAtCursor(deps, editor, host);
+        return true;
       },
     });
 

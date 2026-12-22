@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.160.0, src/apps/json-editor/obsidian/JsonFileView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/json-editor/obsidian/JsonFileView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import {
   type App,
   Notice,
@@ -91,6 +91,7 @@ export class JsonFileView extends TextFileView {
       },
     },
   );
+  private searchToggleBtn: HTMLButtonElement | null = null;
   private undoBtn: HTMLButtonElement | null = null;
   private redoBtn: HTMLButtonElement | null = null;
   private treePillEl!: HTMLButtonElement;
@@ -347,6 +348,14 @@ export class JsonFileView extends TextFileView {
     this.toolbarEl.className = "json-toolbar";
     this.toolbarEl.appendChild(this.breadcrumb.getElement());
     this.toolbarEl.appendChild(this.searchBar.getElement());
+    // Am Telefon kostet eine eigene Suchzeile Blatthöhe: sie klappt erst auf Knopfdruck auf (styles).
+    if (Platform.isMobile) {
+      this.searchToggleBtn = this.makeToolbarIconButton("json-search-toggle", "search", t("tb.search"), () =>
+        this.setSearchOpen(!this.toolbarEl.classList.contains("is-search-open")),
+      );
+      this.searchToggleBtn.setAttribute("aria-pressed", "false");
+      this.toolbarEl.appendChild(this.searchToggleBtn);
+    }
     this.toolbarEl.appendChild(this.toggleEl);
     // One button, both directions — the idiom of Obsidian's own file explorer.
     this.collapseBtn = this.makeToolbarIconButton(
@@ -381,6 +390,19 @@ export class JsonFileView extends TextFileView {
     this.tooltip = new Tooltip(this.contentEl);
 
     this.contentEl.appendChild(this.bodyEl);
+  }
+
+  /** Die Suchzeile am Telefon; zuklappen leert die Anfrage, damit keine unsichtbare Filterung stehen bleibt. */
+  private setSearchOpen(open: boolean): void {
+    if (!this.searchToggleBtn) return;
+    this.toolbarEl.classList.toggle("is-search-open", open);
+    this.searchToggleBtn.setAttribute("aria-pressed", String(open));
+    if (open) {
+      this.searchBar.focus();
+      return;
+    }
+    this.searchBar.clear();
+    this.onQueryChange("");
   }
 
   private makeToolbarIconButton(
@@ -717,6 +739,7 @@ export class JsonFileView extends TextFileView {
     if (this.mode !== "tree") {
       this.switchTo("tree");
     }
+    this.setSearchOpen(true);
     this.searchBar.focus();
   }
 

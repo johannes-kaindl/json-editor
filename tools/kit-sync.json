@@ -1,7 +1,7 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.160.0"
+      "ref": "0.161.0"
     },
     "code-kit": {
       "ref": "0.131.0"
@@ -119,7 +119,8 @@
         "redline-strings",
         "settings-overview",
         "shared-settings",
-        "external-settings"
+        "external-settings",
+        "main-markdown-view"
       ],
       "rewrite": [["../pure/", "../kit/"], ["../vendor/code-kit/pure/", "../kit/"]]
     },

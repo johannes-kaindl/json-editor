@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.160.0, src/apps/json-editor/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/json-editor/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Texte der Reparatur-Funktion. Die Texte der Verbindung (Endpunkt-Quelle, Endpunkt-Liste,
 // Abschnitt "Anfrage", Abweichungen) kommen seit dem Verbindungs-Tausch aus dem Kit
 // (`llm-connection-strings`) und stehen hier nicht mehr. Die uebrige Oberflaeche des Plugins
@@ -88,6 +88,7 @@ export const JSON_EDITOR_STRINGS = {
     "goto.noMatch": "No matching path",
     "tb.undo": "Undo",
     "tb.redo": "Redo",
+    "tb.search": "Search",
     "empty.title": "This file is empty",
     "empty.hint": "Create an empty object to get started.",
     "empty.create": "Create empty object",
@@ -250,6 +251,7 @@ export const JSON_EDITOR_STRINGS = {
     "goto.noMatch": "Kein passender Pfad",
     "tb.undo": "Rückgängig",
     "tb.redo": "Wiederholen",
+    "tb.search": "Suchen",
     "empty.title": "Diese Datei ist leer",
     "empty.hint": "Lege ein leeres Objekt an, um zu beginnen.",
     "empty.create": "Leeres Objekt anlegen",
