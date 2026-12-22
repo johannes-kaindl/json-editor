@@ -12,7 +12,7 @@
     "start": "node ./dist/cli.js"
   },
   "settings": {
-    "units": "metric",
+    "units": "km",
     "maxElevationGain": 1800,
     "offlineMaps": true,
     "telemetry": null,

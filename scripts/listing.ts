@@ -133,7 +133,18 @@ const MOTIVE: Motiv<Cdp>[] = VORLAGEN.flatMap((v): Motiv<Cdp>[] => [
       return box;
     },
   },
-  { name: `${v.name}-mobil`, mobil: true, hauptstelle: v.mobilStelle ?? v.hauptstelle, async run(cdp) { if (!(await v.mobil(cdp))) return null; await sleep(600); return TELEFON; } },
+  { name: `${v.name}-mobil`, mobil: true, hauptstelle: v.mobilStelle ?? v.hauptstelle, 
+    async run(cdp) {
+      // Der Zeiger der Desktop-Bilder bleibt sonst stehen und faerbt eine Zeile ein; am Telefon gibt es kein Hover.
+      await zeigerWeg(cdp);
+      if (!(await v.mobil(cdp))) return null;
+      await zeigerWeg(cdp);
+      await sleep(600);
+      const unterZeiger = await cdp.evaluate<number>(`return document.querySelectorAll(".json-row:hover").length;`);
+      if (unterZeiger > 0) throw new Error("der Mauszeiger steht ueber einer Zeile");
+      return TELEFON;
+    },
+  },
 ]);
 
 /** Die Sequenz fuer den Clip. Schreibt erst, wenn die Datei auf der Platte den neuen Wert und alle Kommentare traegt; danach steht die Fixture wieder. */
