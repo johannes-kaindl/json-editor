@@ -1,0 +1,14 @@
+{
+  // Comments are kept
+  "compilerOptions": {
+    // Always strict
+    "strict": true,
+    "noEmit": false,
+    // Build output
+    "outDir": "dist",
+    "jsx": "react"
+  },
+  /* Built separately */
+  "include": ["src"],
+  "exclude": ["dist"]
+}

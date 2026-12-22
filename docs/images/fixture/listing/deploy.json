@@ -1,0 +1,10 @@
+{
+  "region": "eu",
+  "replicas": 12,
+  "debug": false,
+  "environment": "staging",
+  "healthcheck": {
+    "path": "/healthz",
+    "timeoutMs": 500
+  }
+}

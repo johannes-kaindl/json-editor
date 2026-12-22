@@ -202,14 +202,14 @@ export async function quelltextJsonc(cdp: Cdp): Promise<boolean> {
   return true;
 }
 
-/** Baum von `trailhead.json` mit der Suche nach `distanceKm`. */
-export async function sucheDistanz(cdp: Cdp): Promise<boolean> {
+/** Baum von `trailhead.json` mit einer Suche, ohne Angabe nach `distanceKm`. */
+export async function sucheDistanz(cdp: Cdp, begriff = "distanceKm"): Promise<boolean> {
   if (!(await oeffneJson(cdp, JSON_DATEI))) return false;
   const treffer = await cdp.evaluate<number>(`
     const view = app.workspace.getMostRecentLeaf(app.workspace.rootSplit).view;
     const input = view.containerEl.querySelector(".json-search-input");
     if (!input) return 0;
-    input.value = "distanceKm";
+    input.value = ${JSON.stringify(begriff)};
     input.dispatchEvent(new Event("input", { bubbles: true }));
     await new Promise((r) => setTimeout(r, 600));
     return view.containerEl.querySelectorAll(".json-match").length;

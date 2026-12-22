@@ -9,7 +9,7 @@
  * npm run listing -- --port <port> [--only ergebnis,ergebnis-mobil,jsonc-baum]
  * ```
  */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { argv, cwd, exit } from "node:process";
 
@@ -24,6 +24,8 @@ import { codeblockInNotiz, JSON_DATEI, JSONC_DATEI, oeffneJson, PLUGIN_ID, quell
 
 const OUT_DIR = "out/listing";
 const FIXTURE = "docs/images/fixture/notes";
+/** Kuerzere Fassungen einiger Fixture-Dateien, nur fuer die Standbilder: In die Kaesten der Store-Bilder passen bei lesbarer Schrift rund 20 Zeichen je Zeile. */
+const KURZFASSUNG = "docs/images/fixture/listing";
 const ZOOM = 2;
 /** Breite und Hoehe des Blatts in CSS-Pixeln. Breiter als der Kasten im fertigen Bild (326 × 340 fuellen bei 200 % 652 × 680): schmaler laufen Knoepfe und Werte aus dem Blatt; den Ausschnitt waehlt clipwerk. */
 const BLATT = [420, 340] as const;
@@ -109,7 +111,7 @@ const VORLAGEN: Vorlage[] = [
   { name: "ergebnis", hauptstelle: ".json-row", desktop: baum(JSON_DATEI), mobil: baum(JSON_DATEI) },
   { name: "vorher", hauptstelle: QUELLZEILE, desktop: quelltextJsonc, mobil: quelltextJsonc },
   { name: "nachher", hauptstelle: ".json-row", desktop: baum(JSONC_DATEI), mobil: baum(JSONC_DATEI) },
-  { name: "suche", hauptstelle: ".json-match", desktop: sucheDistanz, mobil: sucheMobil },
+  { name: "suche", hauptstelle: ".json-match", desktop: (cdp) => sucheDistanz(cdp, "units"), mobil: sucheMobil },
   { name: "schema", hauptstelle: ".json-schema-banner", desktop: schemaMeldung, mobil: schemaMeldung },
   { name: "codeblock", hauptstelle: ".json-codeblock .json-row", desktop: codeblockInNotiz, mobil: codeblockInNotiz },
   { name: "kommentare", hauptstelle: QUELLZEILE, desktop: quelltextJsonc, mobil: quelltextJsonc },
@@ -183,6 +185,21 @@ async function sequenz(cdp: Cdp, herkunft: Herkunft): Promise<string> {
   }
 }
 
+/** Die Dateien mit kurzer Fassung aus `ordner` in den Vault schreiben: aus KURZFASSUNG vor den Standbildern, aus FIXTURE vor der Sequenz und am Ende. */
+async function dateienAus(cdp: Cdp, ordner: string): Promise<void> {
+  for (const name of readdirSync(join(cwd(), KURZFASSUNG))) {
+    const text = readFileSync(join(cwd(), ordner, name), "utf-8");
+    const steht = await cdp.evaluate<boolean>(`
+      const f = app.vault.getAbstractFileByPath(${JSON.stringify(name)});
+      if (!f) return false;
+      await app.vault.modify(f, ${JSON.stringify(text)});
+      return (await app.vault.read(f)) === ${JSON.stringify(text)};
+    `);
+    if (!steht) throw new Error(`${name} aus ${ordner} steht nicht im Vault`);
+  }
+  await sleep(500);
+}
+
 /** `bedienung` laesst den Wert zum Aendern offen; ungeschlossen kam das naechste Motiv nicht zustande (gemessen 2026-12-22). Escape verwirft wie beim Nutzer. */
 async function eingabeVerwerfen(cdp: Cdp): Promise<void> {
   if (!(await cdp.evaluate<boolean>(`return !!document.querySelector(${JSON.stringify(EINGABE)});`))) return;
@@ -222,10 +239,16 @@ async function main(): Promise<void> {
       await dunkelBereit(cdp, { zoom });
     };
     if (dran.some((n) => !n.endsWith("-mobil"))) await bereit(ZOOM);
+    await dateienAus(cdp, KURZFASSUNG);
     for (const name of dran) {
       try {
         await eingabeVerwerfen(cdp);
-        if (name === SEQUENZ.name) { await zustandZuruecksetzen(cdp); console.log(`  ✓ ${await sequenz(cdp, herkunft)}`); continue; }
+        if (name === SEQUENZ.name) {
+          await dateienAus(cdp, FIXTURE);
+          await zustandZuruecksetzen(cdp);
+          try { console.log(`  ✓ ${await sequenz(cdp, herkunft)}`); } finally { await dateienAus(cdp, KURZFASSUNG); }
+          continue;
+        }
         const motiv = MOTIVE.find((m) => m.name === name) as Motiv<Cdp>;
         if (motiv.mobil && !mobil) {
           await cdp.evaluate(`window.require("electron").webFrame.setZoomFactor(1); return true;`);
@@ -241,6 +264,7 @@ async function main(): Promise<void> {
       }
     }
   } finally {
+    await dateienAus(cdp, FIXTURE).catch((e: Error) => { fehler++; console.log(`  ✗ Fixture steht nicht wieder: ${e.message}`); });
     if (mobil) await mobilAus(cdp);
     cdp.close();
   }

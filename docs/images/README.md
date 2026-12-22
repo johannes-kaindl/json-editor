@@ -40,12 +40,14 @@ The pictures for the Obsidian store and the README clip are composed in clipwerk
 
 State: default theme in dark, no sidebars, no ribbon, no status bar. Desktop at 200 % zoom (sequence 150 %) (`Cmd` and `+`), because the tree font has only 13 px; phone in Obsidian's mobile emulation, 440 × 956 (iPhone Pro Max), four image pixels per CSS pixel. The emulation is not the device: layout and colours were compared with a real iPhone on 2026-12-22; at 402 × 874 the toolbar wraps in the emulation (it needs 360 of 354 points), on the device it does not (351).
 
+The still pictures use shorter versions of some notes, `fixture/listing/`: at a readable size a store picture holds about 20 characters per line. The driver writes them into the staging vault and puts the originals back at the end; the sequence and the README images use the originals.
+
 | Recording | Must show |
 |---|---|
 | `ergebnis` | `trailhead.json` as a tree. |
 | `vorher`, `nachher` | `tsconfig.jsonc` as raw text and as a tree. |
 | `bedienung` | The row `version` hovered, its buttons visible, its value open for editing with `2.5.0` typed (never saved). On the phone: the menu after a long press on the same row, because there are no buttons per row. |
-| `suche` | The search for `distanceKm`. |
+| `suche` | The search for `units`, on the phone for `distanceKm`. |
 | `schema` | `deploy.json` with the validation message. |
 | `codeblock` | The JSON block inside the note **Release notes**. |
 | `kommentare` | The comments of `tsconfig.jsonc` in source mode. |
