@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.29.0] — 2026-12-22
+
 ### Changed
 
 - On phones the search bar now sits behind a magnifier button to save screen space.
