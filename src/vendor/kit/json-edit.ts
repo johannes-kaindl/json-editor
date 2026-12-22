@@ -1,4 +1,4 @@
-// vendored from code-kit@0.127.2, src/ts/pure/json-edit.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.131.0, src/ts/pure/json-edit.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Origin: json-editor `core/edit.ts`, `core/errors.ts` (obsidian-kit `src/apps/json-editor`, Welle 48, D28). Immutable edits of a value as
 // `JSON.parse` returns it: set, add, delete, rename, change type, move. Every step looks at own properties only and builds objects without
 // the `__proto__` setter, so a key of that name stays a key. The text edits of a commented file are in `jsonc-edit`.

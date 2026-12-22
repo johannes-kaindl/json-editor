@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.157.1, src/apps/json-editor/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/json-editor/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Styles der App JSON Editor (nur eigene Regeln, die Kit-Bausteine kommen aus ihren eigenen `*_CSS`-Konstanten). Das Plugin erzeugt daraus `styles.css`. Nur Theme-Variablen (UI-STANDARD). */
 export const JSON_EDITOR_CSS = `/* json-editor — eigene Regeln der App; die Kit-Bausteine kommen aus ihren eigenen *_CSS-Konstanten.
    Direction B visual redesign. Theme-aware: every colour derives from an
@@ -441,6 +441,14 @@ export const JSON_EDITOR_CSS = `/* json-editor — eigene Regeln der App; die Ki
   opacity: 1;
   color: var(--jv-fg);
   background: var(--jv-hover);
+}
+/* createCopyButton baut ein clickable-icon, die Nachbarn der Baumzeile (T, Stift, X) sind Obsidians normale Knöpfe: ohne diese Regel ist der Kopier-Knopf
+   20 statt 30 px hoch und sitzt 5 px höher (gemessen 1.15.1). */
+.json-tree-root .json-row .json-copy-btn {
+  height: var(--input-height);
+  background-color: var(--interactive-normal);
+  box-shadow: var(--input-shadow);
+  color: var(--text-normal);
 }
 .json-tree-root .json-row .json-copy-btn.is-copied {
   color: var(--text-success, var(--jv-syntax-string));

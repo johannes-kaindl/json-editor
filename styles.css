@@ -443,6 +443,14 @@
   color: var(--jv-fg);
   background: var(--jv-hover);
 }
+/* createCopyButton baut ein clickable-icon, die Nachbarn der Baumzeile (T, Stift, X) sind Obsidians normale Knöpfe: ohne diese Regel ist der Kopier-Knopf
+   20 statt 30 px hoch und sitzt 5 px höher (gemessen 1.15.1). */
+.json-tree-root .json-row .json-copy-btn {
+  height: var(--input-height);
+  background-color: var(--interactive-normal);
+  box-shadow: var(--input-shadow);
+  color: var(--text-normal);
+}
 .json-tree-root .json-row .json-copy-btn.is-copied {
   color: var(--text-success, var(--jv-syntax-string));
   opacity: 1;

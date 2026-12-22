@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.157.1, src/testing/linear-probe.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/testing/linear-probe.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Linearitätsprobe für Tests (ReDoS-Konvention). Nur in Tests (vitest, Node): importiert `node:vm`.
 //
 // Warum es sie gibt: zweimal wurde eine Regex mit überlinearer Laufzeit veröffentlicht (Welle 15 und 16),
@@ -438,6 +438,23 @@ export function pruefeLinearFuzz(fn: (eingabe: string) => unknown, opts: LinearF
     nichtGemessen(new LinearProbeNichtGemessen(last.last, schwelle, last.zeitpunkt, verdaechtig.map((v) => v.message).join(" | ")), opts);
   }
   return { linear: verdaechtig.length === 0, verdaechtig, gemessen };
+}
+
+/** Die Gegenprobe zum Fuzz (CORE-TEST-01) ohne Wanduhr: eine quadratische Funktion, die ihre Kosten selbst auf eine Zähluhr bucht (Zahl der Zeilenumbrüche zum Quadrat).
+ *  Eine echte quadratische Regex (`s.replace(/\n*$/, …)`) auf der Wanduhr galt unter Last einmal als linear: die Gegenprobe war rot, ohne dass am Fuzz etwas fehlte.
+ *  Ob die Probe echte Laufzeiten erkennt, prüfen die Tests der Probe selbst. `fn` und `uhr` gehören zusammen:
+ *  `const q = quadratischeZaehlprobe(); pruefeLinearFuzz(q.fn, { alphabet: ["\n", "x"], maxLaenge: 1, verschachtelt: false, uhr: q.uhr })`. */
+export function quadratischeZaehlprobe(): { fn: (s: string) => number; uhr: () => number } {
+  let takte = 0;
+  return {
+    fn: (s) => {
+      let n = 0;
+      for (let i = s.indexOf("\n"); i !== -1; i = s.indexOf("\n", i + 1)) n += 1;
+      takte += (n * n) / 500_000;
+      return n;
+    },
+    uhr: () => takte,
+  };
 }
 
 /** Die drei Proben, an den vitest-Kontext gebunden: jede übersetzt „nichts gemessen“ in ein Übersprungen ({@link mitLastSchutz}). Für Tests mit mehreren Aufrufen:

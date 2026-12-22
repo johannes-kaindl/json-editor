@@ -1,4 +1,4 @@
-// vendored from code-kit@0.127.2, src/ts/pure/json-path.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.131.0, src/ts/pure/json-path.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Origin: obsidian-plugins json-editor `core/path.ts`, `core/paths.ts`, `core/search.ts` (Welle 48, D27). Paths into a JSON value:
 // text to path and back, all paths of a value, and a search over keys and primitive values. Path strings are built from the parent's
 // string, not from the root for every node, so that deep documents stay affordable.

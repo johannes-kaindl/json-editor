@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.157.1, src/apps/json-editor/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/json-editor/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, type Plugin, type WorkspaceLeaf } from "obsidian";
 import { registerCliActions } from "../../../kit-obsidian/cli-actions";
 import { t } from "../../../kit/i18n";
@@ -27,6 +27,7 @@ export interface JsonEditorSeam {
 /** Der Zustand des Plugins und seine Verdrahtung mit Obsidian (Ansicht, Codeblöcke, Embeds, Befehle, Einstellungs-Tab, CLI, Dateiendungen). */
 export class JsonEditorApp {
   settings: JsonEditorSettings = { ...DEFAULT_SETTINGS };
+  private settingTab: JsonEditorSettingsTab | null = null;
   collapseStates: CollapseStates = {};
   private readonly extensions = { json: false, jsonc: false };
   readonly repairService: RepairService;
@@ -40,14 +41,28 @@ export class JsonEditorApp {
     );
   }
 
+  /** Der eine Prüfweg für das Gespeicherte (Start und externe Änderung); die Einstellungen bleiben dasselbe Objekt, offene Ansichten halten es. */
+  private readSettings(stored: { collapseState?: CollapseStates } | null): string[] {
+    const { llm, dropped } = loadLlmSettings(stored);
+    Object.assign(this.settings, mergeSettings(DEFAULT_SETTINGS, stored), llm);
+    this.collapseStates = capStates(stored?.collapseState ?? {});
+    return dropped;
+  }
+
+  /** data.json kam von außen (Sync): derselbe Prüfweg wie beim Start; abhängige Zustände und der Einstellungs-Tab ziehen nach. */
+  reloadSettings(data: Record<string, unknown>): void {
+    const dropped = this.readSettings(data);
+    if (dropped.length > 0) console.warn("json-editor: request settings dropped", dropped);
+    this.repairService.llm.invalidate();
+    this.settingTab?.update();
+  }
+
   async load(): Promise<void> {
     const plugin = this.plugin;
     // One read, two consumers: mergeSettings only picks up known setting keys,
     // so the collapse state has to be pulled out of the same payload by hand.
     const stored = (await plugin.loadData()) as { collapseState?: CollapseStates } | null;
-    const { llm, dropped } = loadLlmSettings(stored);
-    this.settings = { ...mergeSettings(DEFAULT_SETTINGS, stored), ...llm };
-    this.collapseStates = capStates(stored?.collapseState ?? {});
+    const dropped = this.readSettings(stored);
     if (dropped.length > 0) {
       new Notice(t("request.dropped", String(dropped.length)));
       console.warn("json-editor: request settings dropped", dropped);
@@ -95,9 +110,8 @@ export class JsonEditorApp {
       processJsonFileEmbeds(plugin.app, el, ctx, this.settings),
     );
 
-    plugin.addSettingTab(
-      new JsonEditorSettingsTab(plugin.app, plugin as Plugin & JsonEditorSeam),
-    );
+    this.settingTab = new JsonEditorSettingsTab(plugin.app, plugin as Plugin & JsonEditorSeam);
+    plugin.addSettingTab(this.settingTab);
 
     plugin.addCommand({
       id: "repair-codeblock",

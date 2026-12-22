@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.157.1, src/obsidian/endpoint-plumbing.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/obsidian/endpoint-plumbing.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Verdrahtung der lokalen Endpunkt-Liste, die `createLlmConnection` (Chat) und `createLlmConnection` mit
  *  `capability: "embedding"` gemeinsam brauchen: der synchrone `persist`-Wächter, Erreichbarkeit und Modellliste einer Zeile
  *  (`GET /v1/models`, 5 s), die hydrierte Kopie mit Schlüssel und die Modellwahl eines Panels. Eigenes Modul statt zwei
@@ -6,7 +6,7 @@
 import { requestUrl, type App } from "obsidian";
 import { normalizeEndpoint } from "../kit/endpoint";
 import { errorMessage } from "../kit/error-message";
-import { applyEndpointEdit, authHeaders, type EndpointConfig } from "../kit/endpoint_config";
+import { applyEndpointEdit, authHeaders, EndpointInsecureError, type EndpointConfig } from "../kit/endpoint_config";
 import { classifyEndpointStatus, extractModelIds, type EndpointStatus } from "../kit/endpoint_diagnostics";
 import type { ModelListClient, ModelListResult } from "../kit/model-list-cache";
 import type { CapabilityFetch } from "../kit/capabilities";
@@ -108,7 +108,14 @@ export function createEndpointPlumbing<S extends PlumbingSettings>(o: EndpointPl
     // `normalizeEndpoint` streicht ein `/v1` am Ende — die OpenAI-kompatible Liste liegt aber unter `/v1/models`.
     // Ohne das Präfix antwortet LM Studio mit 200 und einem Fehlerkörper, Ollama mit 404; beides las
     // `classifyEndpointStatus` als „not-an-llm-api“ und jede lokale Zeile galt als unerreichbar (3d-codeblocks, 2026-10-04).
-    const request = requestUrl({ url: `${normalizeEndpoint(cfg.url)}/v1/models`, headers: authHeaders(cfg.apiKey), throw: false });
+    let headers: Record<string, string>;
+    try {
+      headers = authHeaders(cfg.apiKey, { url: cfg.url, allowInsecureHttp: cfg.allowInsecureHttp });
+    } catch (e) {
+      if (!(e instanceof EndpointInsecureError)) throw e;
+      return { status: classifyEndpointStatus({ kind: "error", message: "the key is not sent unencrypted to this address" }), ids: [] };
+    }
+    const request = requestUrl({ url: `${normalizeEndpoint(cfg.url)}/v1/models`, headers, throw: false });
     const timeout = new Promise<"timeout">((resolve) => { o.clock.setTimeout(() => resolve("timeout"), PROBE_TIMEOUT_MS); });
     try {
       const res = await Promise.race([request, timeout]);
@@ -172,7 +179,7 @@ export function createEndpointPlumbing<S extends PlumbingSettings>(o: EndpointPl
       const key = contextKey(cfg, provider);
       let hit = contextCache.get(key);
       if (!hit) {
-        hit = fetchEndpointContext(cfg.url, cfg.model ?? "", hydrated(cfg).apiKey, { timers: o.clock, ...(o.contextFetch ? { fetch: o.contextFetch } : {}), ...(provider ? { provider } : {}) });
+        hit = fetchEndpointContext(cfg.url, cfg.model ?? "", hydrated(cfg).apiKey, { timers: o.clock, allowInsecureHttp: cfg.allowInsecureHttp, ...(o.contextFetch ? { fetch: o.contextFetch } : {}), ...(provider ? { provider } : {}) });
         contextCache.set(key, hit);
       }
       return hit;

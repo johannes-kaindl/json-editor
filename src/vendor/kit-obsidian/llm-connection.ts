@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.157.1, src/obsidian/llm-connection.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/obsidian/llm-connection.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die LLM-Anbindung eines Fachplugins als EINE Komposition: Endpunkt-Quelle (Manager oder lokale
  *  Liste mit Schlüsselbund), gemerkte Auflösung, Modellliste, Anfrage-Parameter je Modus, Client mit
  *  Transport und Fristen, Prüfung der Antwort und beide Settings-Abschnitte.
@@ -340,7 +340,7 @@ function createChatConnection(o: LlmConnectionOptions): LlmConnection {
     ...(message ? (o.notice ? { notice: o.notice } : {}) : { notice: () => {} }),
   });
   const backendProbe = createObsidianBackendProbe();
-  const backendOf = o.backendOf ?? ((cfg: EndpointConfig) => backendProbe(cfg.url, cfg.model ?? "", cfg.apiKey));
+  const backendOf = o.backendOf ?? ((cfg: EndpointConfig) => backendProbe(cfg.url, cfg.model ?? "", cfg.apiKey, cfg.allowInsecureHttp));
   const modelCache = createModelListCache();
   const settingsCache = createModelListCache();
 
@@ -717,7 +717,7 @@ function createChatConnection(o: LlmConnectionOptions): LlmConnection {
       loadedModels: () => {
         const cfg = (shown ?? last)?.config;
         if (!cfg) return Promise.resolve(null);
-        return (o.loadedModels ?? ((c: EndpointConfig) => fetchLoadedModelsAt(c.url, c.apiKey, { timers: clock })))(cfg);
+        return (o.loadedModels ?? ((c: EndpointConfig) => fetchLoadedModelsAt(c.url, c.apiKey, { timers: clock, allowInsecureHttp: c.allowInsecureHttp })))(cfg);
       },
       ...(o.levelPicker !== undefined ? { levelPicker: o.levelPicker } : {}),
     });

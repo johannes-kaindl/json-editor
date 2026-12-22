@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.157.1, src/obsidian/chat-client.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/obsidian/chat-client.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Ein Chat-Aufruf gegen `/v1/chat/completions` (OpenAI-kompatibel) — Streaming, Tool-Calls,
  *  Abbruch, Idle-Timeout, Fehlerbody, Fallback ohne Stream. Kein `obsidian`-Import: der Transport
  *  wird injiziert (`chat-transport.ts` liefert XHR und `requestUrl`), die Uhr ebenso. Damit ist
@@ -39,8 +39,8 @@
  *  Feld; nie `0`. Im Strom schickt ein OpenAI-kompatibler Server die Zahlen in der Regel erst auf Anfrage:
  *  `includeUsage` (Default aus, weil mancher Server ein unbekanntes `stream_options` mit 400 beantwortet) sendet
  *  `stream_options: { include_usage: true }`, nur im Strom — ohne Stream stehen die Zahlen ohnehin in der Antwort.
- *  **Nicht über Anthropic:** der Übersetzer in code-kit (`anthropic-wire`) reicht die `usage` der Messages-API nicht
- *  weiter, mit `createAnthropicChatTransport` fehlt das Feld immer.
+ *  **Über Anthropic** setzt der Übersetzer in code-kit (`anthropic-wire`) die `usage` der Messages-API um (im Strom als
+ *  Schluss-Chunk mit leerem `choices`, ohne Stream als `completion.usage`), auch ohne `includeUsage`.
  *
  *  ── Schwärzung (Default an, seit 0.51.0) ─────────────────────────────────────────────────────
  *  Geheimnisse im Verlauf (PEM-Blöcke, Bearer, Präfix-Tokens, AKIA) gehen nie im Klartext an den
@@ -73,7 +73,7 @@ import { parseSSE, type SseUsage, type ToolCallDelta } from "../kit/sse";
 import { familyFromName, isTruncated } from "../kit/sampling-profiles";
 import { ThinkSplitter, type ThinkSplitResult } from "../kit/think-splitter";
 import { normalizeEndpoint } from "../kit/endpoint";
-import { authHeaders, type EndpointConfig } from "../kit/endpoint_config";
+import { authHeaders, EndpointInsecureError, type EndpointConfig } from "../kit/endpoint_config";
 import { errorMessageFromText } from "../kit/error_body";
 import { createRedactionSession, DEFAULT_REDACT_RULES, type RedactionSession, type RedactRules } from "../kit/redact";
 import { realClock, type ClockPort } from "./clock";
@@ -456,7 +456,14 @@ export function createChatClient(opts: ChatClientOptions & { totalTimeoutMs?: nu
       body.stream_options = { ...(isRecord(body.stream_options) ? body.stream_options : {}), include_usage: true };
     }
     const url = `${normalizeEndpoint(req.endpoint.url)}/v1/chat/completions`;
-    const headers = authHeaders(req.endpoint.apiKey);
+    // Der Schlüssel geht nur über https, an diese Maschine oder mit der Freigabe des Endpunkts (`allowInsecureHttp`); sonst keine Anfrage.
+    let headers: Record<string, string>;
+    try {
+      headers = authHeaders(req.endpoint.apiKey, { url: req.endpoint.url, allowInsecureHttp: req.endpoint.allowInsecureHttp });
+    } catch (e) {
+      if (!(e instanceof EndpointInsecureError)) throw e;
+      return fail("network", "the key of this endpoint is not sent unencrypted; allow it in the settings of this endpoint");
+    }
 
     const ctrl = new AbortController();
     const onCallerAbort = (): void => ctrl.abort();

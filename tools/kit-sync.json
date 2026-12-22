@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.157.1"
+      "ref": "0.160.0"
     },
     "code-kit": {
-      "ref": "0.127.2"
+      "ref": "0.131.0"
     }
   },
   "targets": [
@@ -23,7 +23,8 @@
         "link-target",
         "vault-path",
         "shared-settings",
-        "output-target"
+        "output-target",
+        "endpoint-origin"
       ],
       "rewrite": [["../vendor/code-kit/pure/", "./"], ["../vendor/code-kit/web/", "./"]]
     },
@@ -94,7 +95,9 @@
         "regex-probe",
         "string-list",
         "validate-input",
-        "filename-template"
+        "filename-template",
+        "loopback",
+        "race-abort"
       ]
     },
     {
@@ -115,7 +118,8 @@
         "redline",
         "redline-strings",
         "settings-overview",
-        "shared-settings"
+        "shared-settings",
+        "external-settings"
       ],
       "rewrite": [["../pure/", "../kit/"], ["../vendor/code-kit/pure/", "../kit/"]]
     },

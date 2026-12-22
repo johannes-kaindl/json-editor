@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.157.1, src/pure/endpoint-source.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/pure/endpoint-source.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { hydrateEndpointSecrets, resolveActiveEndpointConfig, type EndpointConfig } from "./endpoint_config";
 import type { SecretStore } from "./secrets";
 import { familyFromName, type BackendId, type FamilyId, type ModelFamilyId } from "./sampling-profiles";
@@ -51,6 +51,8 @@ export interface ApiEndpoint {
   defaultModel?: string; enabled: boolean; hasSecret: boolean;
   backend?: BackendId; models?: ApiModelInfo[];
   transport?: EndpointTransport; shortcut?: ShortcutTransportConfig;
+  /** Additiv: der Nutzer hat diesem Endpunkt erlaubt, den Schlüssel über http an einen fremden Rechner zu senden (Heimnetz). Fehlt = nein. */
+  allowInsecureHttp?: boolean;
 }
 export interface ResolvedEndpoint {
   id: string; label: string; config: EndpointConfig; defaultModel?: string; backend?: BackendId; models?: ApiModelInfo[];

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.157.1, src/apps/json-editor/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/json-editor/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`json-editor:<name>`), under the contract of the kit (`cli-actions`).
 // Each action translates parameters into the call the tree makes and the result into an answer; parsing, search, the path list and
 // the value edit are in `core/`. The answers are English and do not go through the plugin's i18n. Every action takes one `.json` or
@@ -20,6 +20,7 @@ import { hasNumberRoundtripLoss } from "../../../kit/json-roundtrip";
 import type { JsonValue } from "../core/types";
 import { cliTargetFile, type CliAction, type CliCall } from "../../../kit-obsidian/cli-actions";
 import {
+  cliCount,
   CliActionError,
   type CliOutcome,
   cliNumberParam,
@@ -131,7 +132,6 @@ function required(call: CliCall, name: string): string {
   return raw;
 }
 
-const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
 async function search(app: App, call: CliCall): Promise<CliOutcome> {
   const query = required(call, "query");
@@ -142,7 +142,7 @@ async function search(app: App, call: CliCall): Promise<CliOutcome> {
   const shown = all.slice(0, limit);
   const cut = shown.length < all.length;
   return {
-    summary: `${count(all.length, "match", "matches")} for "${cliStateText(query)}" in ${file.path}${cut ? `, showing ${shown.length}` : ""}.`,
+    summary: `${cliCount(all.length, "match", "matches")} for "${cliStateText(query)}" in ${file.path}${cut ? `, showing ${shown.length}` : ""}.`,
     details: shown,
     effect: "none",
     data: {
@@ -161,7 +161,7 @@ async function listPaths(app: App, call: CliCall): Promise<CliOutcome> {
   const { file, value } = await readValue(app, call);
   const { paths, truncated } = collectPaths(value, limit);
   return {
-    summary: `${truncated ? "The first " : ""}${count(paths.length, "path", "paths")} in ${file.path}${truncated ? " (there are more)" : ""}.`,
+    summary: `${truncated ? "The first " : ""}${cliCount(paths.length, "path", "paths")} in ${file.path}${truncated ? " (there are more)" : ""}.`,
     details: paths,
     effect: "none",
     data: { file: file.path, truncated, json_paths: paths },

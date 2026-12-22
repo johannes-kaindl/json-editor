@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.157.1, src/apps/json-editor/obsidian/CodeblockProcessor.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/json-editor/obsidian/CodeblockProcessor.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { type MarkdownPostProcessorContext, setIcon } from "obsidian";
 import { jsonc } from "../core/jsonc";
 import { parseJson } from "../../../kit/json-document";

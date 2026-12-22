@@ -1,4 +1,4 @@
-// vendored from code-kit@0.127.2, src/ts/pure/jsonc-edit.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.131.0, src/ts/pure/jsonc-edit.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Origin: json-editor `core/jsonc.ts` (Welle 48, D28). Edits of a JSON file with comments that work on the SOURCE TEXT, so comments and
 // layout survive. The parser is a port with the shape of Microsoft's `jsonc-parser` (`createJsoncEditor(jsoncParser)`), so that the kit
 // has no runtime dependency. Values, keys and appended entries go through the parser's `modify`; deleting and moving are done here,
@@ -338,6 +338,37 @@ function reorder<T>(items: T[], from: number, to: number): T[] {
   return out;
 }
 
+/** Where the comments of a text stand, `[start, end)`, strings skipped. Linear. */
+function commentSpans(text: string): [number, number][] {
+  const spans: [number, number][] = [];
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '"') {
+      for (i++; i < text.length && text[i] !== '"'; i++) if (text[i] === "\\") i++;
+    } else if (c === "/" && (text[i + 1] === "/" || text[i + 1] === "*")) {
+      const line = text[i + 1] === "/";
+      let end = line ? i + 2 : text.indexOf("*/", i + 2);
+      if (line) while (end < text.length && text[end] !== "\n" && text[end] !== "\r") end++;
+      else end = end === -1 ? text.length : end + 2;
+      spans.push([i, end]);
+      i = end - 1;
+    }
+  }
+  return spans;
+}
+
+/** The edits that leave every comment as it is. The formatter of `jsonc-parser` reads the `//` in `**\//* next *\/` as the start of a line
+ *  comment and puts a blank into the closing `*\/`, which opens the comment up. */
+function outsideComments(text: string, edits: JsoncTextEdit[]): JsoncTextEdit[] {
+  const spans = commentSpans(text);
+  let s = 0;
+  return [...edits].sort((a, b) => a.offset - b.offset).filter((e) => {
+    while (s < spans.length && (spans[s]?.[1] ?? 0) <= e.offset) s++;
+    const span = spans[s];
+    return !span || e.offset + e.length <= span[0] || (e.length === 0 && e.offset <= span[0]);
+  });
+}
+
 const BOM = "\uFEFF";
 
 export function createJsoncEditor(parser: JsoncParserPort): JsoncEditor {
@@ -360,7 +391,7 @@ export function createJsoncEditor(parser: JsoncParserPort): JsoncEditor {
       while (begin > 0 && text[begin - 1] !== "\n" && text[begin - 1] !== "\r") begin--;
       while (end < text.length && text[end] !== "\n" && text[end] !== "\r") end++;
     }
-    return applyAll(text, parser.format(text, { offset: begin, length: end - begin }, { ...formatting(src), keepLines: false }));
+    return applyAll(text, outsideComments(text, parser.format(text, { offset: begin, length: end - begin }, { ...formatting(src), keepLines: false })));
   };
 
   /** The safety net: `text` is only handed out when it parses to `expected`. */

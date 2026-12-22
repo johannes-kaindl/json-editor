@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.157.1, src/apps/json-editor/obsidian/LossBanner.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/json-editor/obsidian/LossBanner.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { makeEl } from "./dom";
 /**
  * Warn banner shown when the open file contains number literals that JSON
