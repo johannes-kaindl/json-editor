@@ -15,7 +15,7 @@ import { argv, cwd, exit } from "node:process";
 
 import { type Cdp, attachTo, bereiteInstanzVor, closeExtraLeaves, requireVisible } from "../../../tools/obsidian-cdp/cdp.js";
 import { mobilAus, mobilEin } from "../../../tools/obsidian-cdp/chat-layout.js";
-import { bereichSetzen, dunkelBereit, herkunftAus, nimmMotiv, type Herkunft, type Motiv } from "../../../tools/obsidian-cdp/listing.js";
+import { bereichSetzen, dunkelBereit, herkunftAus, nimmMotiv, sequenzSchrift, type Herkunft, type Motiv } from "../../../tools/obsidian-cdp/listing.js";
 import type { Schritt } from "../../../tools/obsidian-cdp/sequenz.js";
 import { aufnehmen, ergebnisSchreiben } from "../../../tools/obsidian-cdp/sequenz-aufnahme.js";
 import type { Rect } from "../../../tools/obsidian-cdp/shot.js";
@@ -27,9 +27,12 @@ const FIXTURE = "docs/images/fixture/notes";
 const ZOOM = 2;
 /** Breite und Hoehe des Blatts in CSS-Pixeln. Breiter als der Kasten im fertigen Bild (326 × 340 fuellen bei 200 % 652 × 680): schmaler laufen Knoepfe und Werte aus dem Blatt; den Ausschnitt waehlt clipwerk. */
 const BLATT = [420, 340] as const;
-const TELEFON: Rect = { x: 0, y: 0, width: 390, height: 844 };
-/** Sequenz: 1000 × 560 Fensterpixel bei 125 %. Niedriger rollt die Werkzeugleiste beim Aendern des Werts aus dem Blatt, und der Klick auf „Source“ geht daneben. */
-const SEQUENZ = { name: "jsonc-baum", zoom: 1.25, breite: 1000, hoehe: 560, dichte: 2 };
+/** `bedienung`: breiter, sonst stehen die Knoepfe der Zeile rechts neben dem Blatt. */
+const BLATT_ZEILE = [520, 400] as const;
+/** iPhone Pro Max. Bei 402 × 874 steht die Werkzeugleiste am Geraet in einer Zeile (351 von 354 Punkten), in der Emulation nicht: sie braucht dort 360 (Schrift breiter, gemessen 2026-12-22). */
+const TELEFON: Rect = { x: 0, y: 0, width: 440, height: 956 };
+/** Sequenz: 800 × 340 CSS-Pixel bei 150 %. Hoeher darf das Blatt nicht sein, sonst faellt die Baumzeile (13 px) im Clip unter 26 px (Fensterhoehe dort 688). */
+const SEQUENZ = { name: "jsonc-baum", zoom: 1.5, breite: 1200, hoehe: 510, dichte: 2 };
 const KOMMENTARE = ["// Comments survive tree edits", "// Strict mode is on deliberately", "/* Anything outside src/ is built separately. */"];
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -40,6 +43,7 @@ const flag = (name: string): string | undefined => {
 
 type Zustand = (cdp: Cdp) => Promise<boolean>;
 const ZEILE = '.json-row[data-path="version"]';
+const EINGABE = "input.json-inline-edit";
 
 const baum = (datei: string): Zustand => (cdp) => oeffneJson(cdp, datei);
 
@@ -55,7 +59,7 @@ const sucheMobil: Zustand = async (cdp) => {
   `);
 };
 
-/** Zeile mit Knoepfen; sie muessen deckend und innerhalb des Blatts stehen, sonst zeigt das Bild nur die Einfaerbung der Zeile. */
+/** Zeile mit Knoepfen, ihr Wert ist zum Aendern offen; die Knoepfe muessen deckend und innerhalb des Blatts stehen, sonst zeigt das Bild nur die Einfaerbung der Zeile. */
 const knoepfe: Zustand = async (cdp) => {
   if (!(await zeileMitKnoepfen(cdp))) return false;
   const lage = await cdp.evaluate<{ ok: boolean; text: string }>(`
@@ -65,7 +69,16 @@ const knoepfe: Zustand = async (cdp) => {
     return { ok: zeile.matches(":hover") && k.length > 0 && k.every((b) => b.o === "1" && b.r <= rechts), text: JSON.stringify({ hover: zeile.matches(":hover"), rechts, k }) };
   `);
   console.log(`      · Knoepfe: ${lage.text}`);
-  return lage.ok;
+  if (!lage.ok) return false;
+  // Der Wert wird wie vom Nutzer geaendert: Klick, neuer Text. Kein Enter, die Fixture bleibt, wie sie ist.
+  const p = await cdp.evaluate<{ x: number; y: number }>(`const r = document.querySelector(${JSON.stringify(`${ZEILE} .json-string`)}).getBoundingClientRect(); return { x: r.x + 20, y: r.y + r.height / 2 };`);
+  const m = { x: p.x, y: p.y, button: "left", clickCount: 1 };
+  await cdp.send("Input.dispatchMouseEvent", { ...m, type: "mousePressed" });
+  await cdp.send("Input.dispatchMouseEvent", { ...m, type: "mouseReleased" });
+  await sleep(400);
+  await cdp.send("Input.insertText", { text: "2.5.0" });
+  await sleep(300);
+  return cdp.evaluate<boolean>(`return document.querySelector(${JSON.stringify(EINGABE)})?.value === "2.5.0";`);
 };
 
 /** Langes Druecken auf die Zeile `version` als echte Touch-Geste; das Menue ist der Ersatz fuer die Knoepfe je Zeile. */
@@ -90,7 +103,7 @@ const menueMobil: Zustand = async (cdp) => {
   return offen();
 };
 
-interface Vorlage { name: string; hauptstelle: string; desktop: Zustand; mobil: Zustand; mobilStelle?: string; zeiger?: boolean }
+interface Vorlage { name: string; hauptstelle: string; desktop: Zustand; mobil: Zustand; mobilStelle?: string; zeiger?: boolean; blatt?: readonly [number, number] }
 const QUELLZEILE = ".workspace-leaf.mod-active .cm-line";
 const VORLAGEN: Vorlage[] = [
   { name: "ergebnis", hauptstelle: ".json-row", desktop: baum(JSON_DATEI), mobil: baum(JSON_DATEI) },
@@ -101,7 +114,7 @@ const VORLAGEN: Vorlage[] = [
   { name: "codeblock", hauptstelle: ".json-codeblock .json-row", desktop: codeblockInNotiz, mobil: codeblockInNotiz },
   { name: "kommentare", hauptstelle: QUELLZEILE, desktop: quelltextJsonc, mobil: quelltextJsonc },
   // Zuletzt: das Menue bleibt am Telefon offen stehen.
-  { name: "bedienung", hauptstelle: ZEILE, desktop: knoepfe, mobil: menueMobil, mobilStelle: ".menu .menu-item-title", zeiger: true },
+  { name: "bedienung", hauptstelle: EINGABE, desktop: knoepfe, mobil: menueMobil, mobilStelle: ".menu .menu-item-title", zeiger: true, blatt: BLATT_ZEILE },
 ];
 
 const zeigerWeg = (cdp: Cdp): Promise<unknown> => cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 1, y: 1, buttons: 0 });
@@ -111,7 +124,7 @@ const MOTIVE: Motiv<Cdp>[] = VORLAGEN.flatMap((v): Motiv<Cdp>[] => [
     name: v.name, mobil: false, hauptstelle: v.hauptstelle,
     async run(cdp) {
       await zeigerWeg(cdp);
-      const box = await bereichSetzen(cdp, BLATT[0], BLATT[1]);
+      const box = await bereichSetzen(cdp, ...(v.blatt ?? BLATT));
       if (!(await v.desktop(cdp))) return null;
       if (!v.zeiger) await zeigerWeg(cdp);
       await sleep(400);
@@ -158,13 +171,25 @@ async function sequenz(cdp: Cdp, herkunft: Herkunft): Promise<string> {
     const herk: Record<string, unknown> = { ...herkunft, license: "AGPL-3.0-or-later", theme: "Standard dunkel (Obsidian)", zoom: SEQUENZ.zoom, inhalt: `Fixture ${JSONC_DATEI}`, klicks };
     const ergebnis = await aufnehmen(cdp, SEQUENZ.name, schritte, { outDir: join(OUT_DIR, SEQUENZ.name), modus: "schritt", clip: f, scale: (SEQUENZ.dichte * SEQUENZ.zoom) / dpr, anschlag: 0.1, vorhalt: 0.8, herkunft: herk });
     let text = "";
+    // Der Baum hat die kleinste Schrift der Sequenz, gemessen wird sie dort.
+    await cdp.evaluate(`${pille("Tree")}?.click(); await new Promise((r) => setTimeout(r, 700)); return true;`);
+    const schrift = await sequenzSchrift(cdp, ".json-row", ergebnis.pixel_je_css);
     for (let i = 0; i < 30 && !text.includes('"./build"'); i++) { await sleep(200); text = readFileSync(platte, "utf-8"); }
     const fehlt = ['"./build"', ...KOMMENTARE].filter((t) => !text.includes(t));
     if (fehlt.length > 0) throw new Error(`in der Datei fehlt nach der Sequenz: ${fehlt.join(" | ")}`);
-    return ergebnisSchreiben(join(OUT_DIR, SEQUENZ.name), ergebnis);
+    return ergebnisSchreiben(join(OUT_DIR, SEQUENZ.name), { ...ergebnis, ...schrift });
   } finally {
     await cdp.evaluate(`await app.vault.modify(app.vault.getAbstractFileByPath(${JSON.stringify(JSONC_DATEI)}), ${JSON.stringify(quelle)}); return true;`);
   }
+}
+
+/** `bedienung` laesst den Wert zum Aendern offen; ungeschlossen kam das naechste Motiv nicht zustande (gemessen 2026-12-22). Escape verwirft wie beim Nutzer. */
+async function eingabeVerwerfen(cdp: Cdp): Promise<void> {
+  if (!(await cdp.evaluate<boolean>(`return !!document.querySelector(${JSON.stringify(EINGABE)});`))) return;
+  const k = { key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 };
+  await cdp.send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...k });
+  await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", ...k });
+  await sleep(500);
 }
 
 async function main(): Promise<void> {
@@ -199,12 +224,13 @@ async function main(): Promise<void> {
     if (dran.some((n) => !n.endsWith("-mobil"))) await bereit(ZOOM);
     for (const name of dran) {
       try {
+        await eingabeVerwerfen(cdp);
         if (name === SEQUENZ.name) { await zustandZuruecksetzen(cdp); console.log(`  ✓ ${await sequenz(cdp, herkunft)}`); continue; }
         const motiv = MOTIVE.find((m) => m.name === name) as Motiv<Cdp>;
         if (motiv.mobil && !mobil) {
           await cdp.evaluate(`window.require("electron").webFrame.setZoomFactor(1); return true;`);
           mobil = true;
-          cdp = await mobilEin(cdp, haenge, { dichte: 4 });
+          cdp = await mobilEin(cdp, haenge, { dichte: 4, breite: TELEFON.width, hoehe: TELEFON.height });
           await bereit(1);
         }
         await zustandZuruecksetzen(cdp);

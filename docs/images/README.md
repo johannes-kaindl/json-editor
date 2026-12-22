@@ -38,13 +38,13 @@ No servers, no accounts, no network: everything in these pictures is local files
 
 The pictures for the Obsidian store and the README clip are composed in clipwerk from recordings of this repo, made by `scripts/listing.ts` (`npm run listing`). It shares the recipes with `shots.ts` through `scripts/motive.ts` and never touches the images above. The output (`out/listing/`) is not tracked; next to each picture lies a JSON file with its size, the font size of the main spot, commit, versions and date.
 
-State: default theme in dark, no sidebars, no ribbon, no status bar. Desktop at 200 % zoom (sequence 125 %) (`Cmd` and `+`), because the tree font has only 13 px; phone in Obsidian's mobile emulation, 390 × 844, four image pixels per CSS pixel. The emulation is not the device: the first phone recording is compared with a real iPhone.
+State: default theme in dark, no sidebars, no ribbon, no status bar. Desktop at 200 % zoom (sequence 150 %) (`Cmd` and `+`), because the tree font has only 13 px; phone in Obsidian's mobile emulation, 440 × 956 (iPhone Pro Max), four image pixels per CSS pixel. The emulation is not the device: layout and colours were compared with a real iPhone on 2026-12-22; at 402 × 874 the toolbar wraps in the emulation (it needs 360 of 354 points), on the device it does not (351).
 
 | Recording | Must show |
 |---|---|
 | `ergebnis` | `trailhead.json` as a tree. |
 | `vorher`, `nachher` | `tsconfig.jsonc` as raw text and as a tree. |
-| `bedienung` | The row `version` hovered, its buttons visible. On the phone: the menu after a long press on the same row, because there are no buttons per row. |
+| `bedienung` | The row `version` hovered, its buttons visible, its value open for editing with `2.5.0` typed (never saved). On the phone: the menu after a long press on the same row, because there are no buttons per row. |
 | `suche` | The search for `distanceKm`. |
 | `schema` | `deploy.json` with the validation message. |
 | `codeblock` | The JSON block inside the note **Release notes**. |
