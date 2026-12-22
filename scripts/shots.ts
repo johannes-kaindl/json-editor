@@ -45,7 +45,6 @@
  *    Start steht.
  */
 
-import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { argv, cwd, env, exit } from "node:process";
@@ -73,6 +72,7 @@ import {
 } from "../../../tools/obsidian-cdp/shot.js";
 import { startLlmStub } from "../../../tools/obsidian-cdp/llm-stub.js";
 import { buildVault, stagingVaultDir } from "../../../tools/obsidian-cdp/vault.js";
+import { codeblockInNotiz, inhaltBox, JSON_DATEI, oeffneJson, PLUGIN_DATEIEN, PLUGIN_ID, quelltextJsonc, REPO_NAME, schemaMeldung, standAbgleich, sucheDistanz, zeileMitKnoepfen, zustandZuruecksetzen } from "./motive.js";
 
 /** In-page: the repair modal shows ONE redline column (since Welle 34). `cols[0]` = the original (same + struck-through), `cols[1]` = the proposal (same + underlined); an absent redline gives `[]`. */
 const SPALTEN_JS = `
@@ -84,18 +84,12 @@ const SPALTEN_JS = `
 `;
 
 
-const PLUGIN_ID = "json-editor";
-const REPO_NAME = "json-editor";
 const OUT_DIR = "docs/images";
 const CAPTURE_WIDTH = 1200;
 const THUMB_WIDTH = 380;
-const PADDING = 12;
 const FENSTER_BREITE = 1440;
 const FENSTER_HOEHE = 900;
 
-const JSON_DATEI = "trailhead.json";
-const JSONC_DATEI = "tsconfig.jsonc";
-const NOTIZ = "Release notes.md";
 /** Notiz mit einem Block, der ein Python-`None` statt `null` trägt — Motiv des Reparatur-Bildes (ein ganzes Wort wird ersetzt, damit Durchstreichung und Unterstreichung im Bild stehen). */
 const REPARATUR_NOTIZ = "Release checklist.md";
 const REPARATUR_BLOCK_KAPUTT = '  "signedBy": None,';
@@ -103,11 +97,6 @@ const REPARATUR_BLOCK_HEIL = '  "signedBy": null,';
 
 /** Der Fake-Endpunkt des Reparatur-Bildes (Zustand eines Laufs, vom naechsten Bild zurueckgesetzt). */
 let reparaturStub: { stop(): Promise<void> } | null = null;
-/** Eigene, kurze Datei fuers Schema-Bild: in `trailhead.json` liegt die verletzte Regel
- *  so weit unten, dass entweder das Fehler-Banner oder die markierte Zeile aus dem
- *  Ausschnitt faellt — ein Bild, das seine eigene Aussage nicht mehr traegt. */
-const SCHEMA_DATEI = "deploy.json";
-
 // --- Rezept ------------------------------------------------------------------
 
 interface Shot {
@@ -120,53 +109,11 @@ interface Shot {
   zeigerHalten?: boolean;
 }
 
-/** Eine Datei in der Plugin-Ansicht oeffnen und auf den fertig gerenderten Baum warten.
- *
- *  Gewartet wird auf den Baum, nicht auf „Datei ist aktiv": dazwischen liegt Obsidians
- *  asynchrones Oeffnen, und in dieser Luecke fotografiert man ein leeres Blatt. */
-async function oeffneJson(cdp: Cdp, pfad: string): Promise<boolean> {
-  const ok = await cdp.evaluate<boolean>(`
-    const file = app.vault.getAbstractFileByPath(${JSON.stringify(pfad)});
-    if (!file) return false;
-    // Ist die Datei BEREITS offen, laedt openFile() sie nicht neu — und alles, was am
-    // Laden haengt (Companion-Schema, Modus, Zuruecksetzen), passiert dann nicht. Das
-    // sah wie ein defektes Rezept aus: Einstellung gesetzt, Datei offen, kein Banner.
-    // Der Umweg ueber eine andere Datei erzwingt den Ladeweg.
-    const aktiv = app.workspace.getActiveFile();
-    if (aktiv && aktiv.path === file.path) {
-      const andere = app.vault.getFiles().find((f) => f.path !== file.path && f.extension === "md");
-      const blatt = app.workspace.getMostRecentLeaf(app.workspace.rootSplit);
-      if (andere && blatt) {
-        await blatt.openFile(andere);
-        await new Promise((r) => setTimeout(r, 500));
-      }
-    }
-    let leaf = app.workspace.getMostRecentLeaf(app.workspace.rootSplit);
-    if (!leaf || !leaf.parent) leaf = app.workspace.getLeaf(true);
-    await leaf.openFile(file);
-    app.workspace.setActiveLeaf(leaf, { focus: true });
-    return true;
-  `);
-  if (!ok) return false;
-  const baum = await pollUntil<boolean>(
-    cdp,
-    `
-      const view = app.workspace.getMostRecentLeaf(app.workspace.rootSplit)?.view;
-      if (!view || view.getViewType() !== ${JSON.stringify(`${PLUGIN_ID}-view`)}) return null;
-      const rows = view.containerEl.querySelectorAll(".json-row").length;
-      return rows > 0 ? true : null;
-    `,
-    15_000,
-    300,
-  );
-  return baum === true;
-}
-
 /** Ausschnitt eines Elements der Pruefling-Ansicht — der ERSTE SICHTBARE Treffer.
  *
  *  `boxOf` nimmt den ersten im DOM; nach einem Blattwechsel haelt Obsidian den alten
  *  Container kurz als 0x0-Leiche, und jedes Mass daran ist unbrauchbar. */
-async function ansichtBox(cdp: Cdp, selektor: string, padding = PADDING): Promise<Rect | null> {
+async function ansichtBox(cdp: Cdp, selektor: string, padding = 12): Promise<Rect | null> {
   return cdp.evaluate<Rect | null>(`
     const view = app.workspace.getMostRecentLeaf(app.workspace.rootSplit)?.view;
     if (!view) return null;
@@ -201,54 +148,6 @@ async function blattBox(cdp: Cdp, padding = 0): Promise<Rect | null> {
   `);
 }
 
-/** Auf ein Element WARTEN, das sichtbar ist — dieselbe Sichtbarkeitsregel wie oben. */
-async function warteAufSichtbar(cdp: Cdp, selektor: string, frist = 8000): Promise<boolean> {
-  const da = await pollUntil<boolean>(
-    cdp,
-    `
-      const view = app.workspace.getMostRecentLeaf(app.workspace.rootSplit)?.view;
-      if (!view) return null;
-      const el = [...view.containerEl.querySelectorAll(${JSON.stringify(selektor)})]
-        .find((e) => e.getBoundingClientRect().width > 1);
-      return el ? true : null;
-    `,
-    frist,
-    250,
-  );
-  return da === true;
-}
-
-/** Ausschnitt des Blattes, aber nur so hoch wie sein INHALT.
- *
- *  Ein Blatt ist immer fensterhoch; ein kurzer Baum darin fuellt ein Drittel und der
- *  Rest ist Leere, die jede Pruefung besteht. Gemessen wird deshalb die Unterkante des
- *  letzten sichtbaren BLATT-Elements (ohne Element-Kinder) — Container tragen den Text
- *  aller Nachfahren und reichen bis unten, ihre Kante waere wieder die des Blattes.
- */
-async function inhaltBox(cdp: Cdp, padding = PADDING): Promise<Rect | null> {
-  return cdp.evaluate<Rect | null>(`
-    const leaf = app.workspace.getMostRecentLeaf(app.workspace.rootSplit);
-    const wurzel = leaf?.containerEl ?? leaf?.view?.containerEl;
-    if (!wurzel) return null;
-    const r = wurzel.getBoundingClientRect();
-    let unten = 0;
-    for (const el of wurzel.querySelectorAll("*")) {
-      if (el.children.length > 0) continue;
-      const b = el.getBoundingClientRect();
-      if (b.width < 1 || b.height < 1) continue;
-      if (b.bottom > unten && b.bottom <= r.bottom) unten = b.bottom;
-    }
-    const p = ${padding};
-    const hoehe = unten > r.top ? unten - r.top + p : r.height;
-    return {
-      x: Math.max(0, Math.round(r.left)),
-      y: Math.max(0, Math.round(r.top)),
-      width: Math.round(r.width),
-      height: Math.round(Math.min(hoehe, r.height)),
-    };
-  `);
-}
-
 /** Das Reparatur-Bild laesst Modal, Fake-Endpunkt (Eintrag in den Einstellungen) und den Stub-Server zurueck. Der Server haelt den Prozess am Leben,
  *  solange er lauscht: Bis 2026-11-15 schloss ihn erst das Zuruecksetzen VOR dem naechsten Bild, also nie, wenn das Reparatur-Bild das letzte war
  *  (`--only repair-modal.png`; die Einstellungs-Aufnahme setzt nicht zurueck). Der Lauf stand danach, bis ihn jemand abbrach (gemessen am 2026-11-15:
@@ -277,54 +176,6 @@ async function mitFrist(p: Promise<unknown>, ms: number): Promise<void> {
   });
   await Promise.race([p.catch(() => undefined), frist]);
   clearTimeout(timer);
-}
-
-/** Zustand vor jedem Bild zuruecksetzen. Welcher Zustand zurueckbleibt, darf das
- *  naechste Bild nicht bestimmen: die Suche des Such-Bildes filterte im naechsten Motiv
- *  weiter, und das sah aus wie ein Fehlschlag des Rezepts (gemessen 2026-08-22). */
-async function zustandZuruecksetzen(cdp: Cdp): Promise<void> {
-  await reparaturAufraeumen(cdp);
-  // Der Auslieferungszustand, nicht der zuletzt gesetzte: das Schema-Bild schaltet die
-  // Validierung ein, und ohne dieses Zuruecksetzen trugen ALLE folgenden Bilder das
-  // Fehler-Banner — korrektes Verhalten, im falschen Motiv (gemessen 2026-08-22).
-  await setPluginSetting(cdp, PLUGIN_ID, "validateAgainstSchema", false);
-  await cdp
-    .evaluate(`
-      const view = app.workspace.getMostRecentLeaf(app.workspace.rootSplit)?.view;
-      const input = view?.containerEl?.querySelector(".json-search-input");
-      if (input && input.value !== "") {
-        input.value = "";
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-        await new Promise((r) => setTimeout(r, 300));
-      }
-      // Der Brotkrumen zeigt den zuletzt angeklickten Pfad. Innerhalb DERSELBEN Datei
-      // ist das richtig; fuers naechste Motiv ist es ein Rest, der wie ein Fehler aussieht.
-      view?.breadcrumb?.setPath([]);
-      for (const t of document.querySelectorAll(".tooltip")) t.remove();
-      return true;
-    `)
-    .catch(() => undefined);
-}
-
-/** Echter Maus-Hover auf ein Element: `Input.dispatchMouseEvent` loest CSS-:hover aus,
- *  ein synthetisches JS-Event in Electron nicht. Der Zeiger bleibt danach dort stehen —
- *  wer ihn wegbewegt, nimmt den Hover-Zustand mit. */
-async function zeigerAuf(cdp: Cdp, selektor: string): Promise<boolean> {
-  const punkt = await cdp.evaluate<{ x: number; y: number } | null>(`
-    const view = app.workspace.getMostRecentLeaf(app.workspace.rootSplit)?.view;
-    const el = [...(view?.containerEl?.querySelectorAll(${JSON.stringify(selektor)}) ?? [])]
-      .find((e) => e.getBoundingClientRect().width > 1);
-    if (!el) return null;
-    const r = el.getBoundingClientRect();
-    return { x: Math.round(r.left + 40), y: Math.round(r.top + r.height / 2) };
-  `);
-  if (!punkt) return false;
-  await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: punkt.x, y: punkt.y, buttons: 0 });
-  // Lange genug fuer die Einblendung: die Aktionen liegen unter einer CSS-Transition,
-  // und ein Bild mitten darin zeigt sie halbtransparent — was wie ein Rendering-Fehler
-  // aussieht statt wie ein Hover-Zustand.
-  await new Promise((r) => setTimeout(r, 900));
-  return true;
 }
 
 /** Kappt einen Ausschnitt auf ein Hoechst-Seitenverhaeltnis.
@@ -381,31 +232,7 @@ const SHOTS: Shot[] = [
     name: "tree-view.png",
     klasse: "feature",
     async run(cdp) {
-      if (!(await oeffneJson(cdp, JSON_DATEI))) return null;
-      // Eine Zeile aktiv setzen, damit der Brotkrumen den Pfad zeigt — das ist die
-      // halbe Aussage der Zeile darueber.
-      await cdp.evaluate(`
-        const view = app.workspace.getMostRecentLeaf(app.workspace.rootSplit).view;
-        const row = view.containerEl.querySelector('.json-row[data-path="version"]');
-        row?.querySelector(".json-key")?.click();
-        await new Promise((r) => setTimeout(r, 300));
-        return true;
-      `);
-      // ECHTER Maus-Hover: die Zeilen-Aktionen haengen an CSS-:hover, das ein
-      // synthetisches JS-Event in Electron nicht ausloest. Der Zeiger bleibt fuer die
-      // Aufnahme stehen (siehe `zeigerHalten`) — wer ihn wegbewegt, nimmt den Zustand mit.
-      // Eine Zeile OHNE verschachtelte Kinder: bei einem Container-Wert hovern Zeile und
-      // Container gleichzeitig, und im Bild stehen zwei Aktionsgruppen nebeneinander.
-      if (!(await zeigerAuf(cdp, '.json-row[data-path="version"]'))) return null;
-      const sichtbar = await cdp.evaluate<number>(`
-        const view = app.workspace.getMostRecentLeaf(app.workspace.rootSplit).view;
-        return [...view.containerEl.querySelectorAll(".json-row-action")]
-          .filter((e) => e.getBoundingClientRect().width > 1).length;
-      `);
-      if (!sichtbar) {
-        console.log("      · keine sichtbaren Zeilen-Aktionen — Hover-Zustand pruefen");
-        return null;
-      }
+      if (!(await zeileMitKnoepfen(cdp))) return null;
       const box = await inhaltBox(cdp);
       return box ? await kappeAnZeile(cdp, box, 1.55) : null;
     },
@@ -415,16 +242,7 @@ const SHOTS: Shot[] = [
     name: "source-view.png",
     klasse: "feature",
     async run(cdp) {
-      // Bewusst die .jsonc-Datei: die Kommentare sind das, was diesen Modus interessant
-      // macht, und ein Bild von reinem JSON zeigte nur Syntaxfarben.
-      if (!(await oeffneJson(cdp, JSONC_DATEI))) return null;
-      await cdp.evaluate(`
-        const view = app.workspace.getMostRecentLeaf(app.workspace.rootSplit).view;
-        view.toggleMode();
-        await new Promise((r) => setTimeout(r, 700));
-        return true;
-      `);
-      if (!(await warteAufSichtbar(cdp, ".cm-content"))) return null;
+      if (!(await quelltextJsonc(cdp))) return null;
       const box = await inhaltBox(cdp);
       return box ? kappeVerhaeltnis(box, 1.55) : null;
     },
@@ -433,17 +251,7 @@ const SHOTS: Shot[] = [
     name: "search.png",
     klasse: "feature",
     async run(cdp) {
-      if (!(await oeffneJson(cdp, JSON_DATEI))) return null;
-      const treffer = await cdp.evaluate<number>(`
-        const view = app.workspace.getMostRecentLeaf(app.workspace.rootSplit).view;
-        const input = view.containerEl.querySelector(".json-search-input");
-        if (!input) return 0;
-        input.value = "distanceKm";
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-        await new Promise((r) => setTimeout(r, 600));
-        return view.containerEl.querySelectorAll(".json-match").length;
-      `);
-      if (!treffer) return null;
+      if (!(await sucheDistanz(cdp))) return null;
       const box = await inhaltBox(cdp);
       return box ? kappeVerhaeltnis(box, 1.55) : null;
     },
@@ -452,25 +260,7 @@ const SHOTS: Shot[] = [
     name: "schema-validation.png",
     klasse: "feature",
     async run(cdp) {
-      // Opt-in: die Validierung ist im Auslieferungszustand AUS (Audit 1.3). Der Treiber
-      // schaltet sie fuer dieses eine Bild ein und im Einstellungs-Bild wieder zurueck —
-      // sonst zeigte die Einstellungsseite einen Wert, den der Treiber gesetzt hat.
-      await setPluginSetting(cdp, PLUGIN_ID, "validateAgainstSchema", true);
-      if (!(await oeffneJson(cdp, SCHEMA_DATEI))) return null;
-      const fehler = await pollUntil<number>(
-        cdp,
-        `
-          const view = app.workspace.getMostRecentLeaf(app.workspace.rootSplit)?.view;
-          if (!view) return null;
-          const banner = [...view.containerEl.querySelectorAll(".json-schema-banner")]
-            .find((e) => e.getBoundingClientRect().width > 1);
-          const marken = view.containerEl.querySelectorAll(".json-row-error").length;
-          return banner && marken > 0 ? marken : null;
-        `,
-        12_000,
-        400,
-      );
-      if (!fehler) return null;
+      if (!(await schemaMeldung(cdp))) return null;
       const box = await inhaltBox(cdp);
       return box ? await kappeAnZeile(cdp, box, 1.2) : null;
     },
@@ -479,18 +269,7 @@ const SHOTS: Shot[] = [
     name: "codeblock-in-note.png",
     klasse: "feature",
     async run(cdp) {
-      if (!(await openExisting(cdp, NOTIZ, "preview"))) return null;
-      const da = await pollUntil<boolean>(
-        cdp,
-        `
-          const preview = document.querySelector(".markdown-reading-view");
-          if (!preview) return null;
-          return preview.querySelectorAll(".json-codeblock .json-row").length > 0 ? true : null;
-        `,
-        15_000,
-        400,
-      );
-      if (!da) return null;
+      if (!(await codeblockInNotiz(cdp))) return null;
       // Der Lesebereich, nicht nur die Karte: dass das INNERHALB einer Notiz passiert,
       // ist die halbe Aussage des Bildes.
       const box = await boxOf(cdp, ".markdown-reading-view", 0);
@@ -607,27 +386,6 @@ async function settingsBild(cdp: Cdp, port: number, opts: ShotOptions): Promise<
 function flag(name: string): string | undefined {
   const i = argv.indexOf(name);
   return i === -1 ? undefined : argv[i + 1];
-}
-
-const PLUGIN_DATEIEN = ["main.js", "manifest.json", "styles.css"];
-
-function hash(pfad: string): string {
-  return createHash("sha256").update(readFileSync(pfad)).digest("hex").slice(0, 12);
-}
-
-/** Vergleicht Arbeitsbaum und Vault. Der Skill nennt „nimmt gegen den ALTEN Code auf"
- *  seine teuerste Falle und ueberlaesst sie der Disziplin — ein Hash macht daraus eine
- *  Zusicherung, und der Lauf kostet Millisekunden. */
-function standAbgleich(repoRoot: string, vaultDir: string): string[] {
-  const pluginDir = join(vaultDir, ".obsidian", "plugins", PLUGIN_ID);
-  const abweichend: string[] = [];
-  for (const datei of PLUGIN_DATEIEN) {
-    const hier = join(repoRoot, datei);
-    const dort = join(pluginDir, datei);
-    if (!existsSync(hier)) return [`${datei} fehlt im Arbeitsbaum — erst \`npm run build\``];
-    if (!existsSync(dort) || hash(hier) !== hash(dort)) abweichend.push(datei);
-  }
-  return abweichend;
 }
 
 async function main(): Promise<void> {
@@ -756,6 +514,7 @@ async function main(): Promise<void> {
       try {
         // VOR dem Bild aufraeumen, nicht danach: welcher Zustand zurueckbleibt, darf
         // das naechste Motiv nicht bestimmen.
+        await reparaturAufraeumen(cdp);
         await zustandZuruecksetzen(cdp);
         const box = await shot.run(cdp);
         if (!shot.zeigerHalten) {

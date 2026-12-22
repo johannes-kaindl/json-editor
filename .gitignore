@@ -40,3 +40,7 @@ coverage/
 # GUI-Smoke-Bundle (esbuild-Ausgabe, maintainer-lokal)
 .gui-smoke.mjs
 .shots.mjs
+.listing.mjs
+
+# Store-Aufnahmen (npm run listing), Rohmaterial fuer clipwerk
+out/

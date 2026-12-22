@@ -33,3 +33,26 @@ No servers, no accounts, no network: everything in these pictures is local files
 - **Drag-and-drop reordering.** HTML5 drag events cannot be reproduced honestly over CDP — a picture of it would be staged. `Alt`+`↑`/`↓` does the same thing and is documented in the README text.
 - **The mobile long-press menu.** It needs a real phone, not a debug port.
 - **Undo across a mode switch.** A still frame cannot show a sequence, and the one thing that would carry it — a GIF — is the single format in this workspace with a known budget trap. The README says it in one sentence instead.
+
+## Store listing
+
+The pictures for the Obsidian store and the README clip are composed in clipwerk from recordings of this repo, made by `scripts/listing.ts` (`npm run listing`). It shares the recipes with `shots.ts` through `scripts/motive.ts` and never touches the images above. The output (`out/listing/`) is not tracked; next to each picture lies a JSON file with its size, the font size of the main spot, commit, versions and date.
+
+State: default theme in dark, no sidebars, no ribbon, no status bar. Desktop at 200 % zoom (sequence 125 %) (`Cmd` and `+`), because the tree font has only 13 px; phone in Obsidian's mobile emulation, 390 × 844, four image pixels per CSS pixel. The emulation is not the device: the first phone recording is compared with a real iPhone.
+
+| Recording | Must show |
+|---|---|
+| `ergebnis` | `trailhead.json` as a tree. |
+| `vorher`, `nachher` | `tsconfig.jsonc` as raw text and as a tree. |
+| `bedienung` | The row `version` hovered, its buttons visible. On the phone: the menu after a long press on the same row, because there are no buttons per row. |
+| `suche` | The search for `distanceKm`. |
+| `schema` | `deploy.json` with the validation message. |
+| `codeblock` | The JSON block inside the note **Release notes**. |
+| `kommentare` | The comments of `tsconfig.jsonc` in source mode. |
+| `<name>-mobil` | The same on the phone, whole screen. |
+| `jsonc-baum/` | Sequence: source, click **Tree**, click the value `"./dist"`, type `./build`, Enter, click **Source**. The run fails without a result unless the file then contains `"./build"` and all three comments; the fixture is restored afterwards. |
+
+```bash
+npm run build && npm run shots -- --setup
+npm run listing -- --port <port>                    # everything; --only ergebnis,ergebnis-mobil,jsonc-baum for a selection
+```
