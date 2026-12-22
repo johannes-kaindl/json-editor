@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- On phones the search bar now sits behind a magnifier button to save screen space.
+
+### Fixed
+
+- "Repair code block" is also available while a sidebar view of the plugin has focus.
+
 ## [1.28.3] — 2026-12-15
 
 ### Security
