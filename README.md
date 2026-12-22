@@ -292,59 +292,22 @@ The codebase is strict TDD — every change to the app is backed by a failing te
 
 ## Project layout
 
+The plugin code lives in [obsidian-kit](https://git.jkaindl.de/jkaindl/obsidian-kit) under `src/apps/json-editor/`; this repository holds the entry point, a vendored copy of that code and the release files.
+
 ```
 json-editor/
 ├── src/
-│   ├── core/                  pure TS, no Obsidian imports — fully unit-testable
-│   │   ├── types.ts           JsonValue, JsonPath, ParseResult, RenderOptions
-│   │   ├── parse.ts           parse(text) → ParseResult (line/col errors)
-│   │   ├── serialize.ts       serialize(value, opts) → string
-│   │   ├── jsonc.ts           comment-preserving JSONC edit engine (text-in/text-out,
-│   │   │                      wraps jsonc-parser; used only on the .jsonc path)
-│   │   ├── edit.ts            structural ops (add/delete/rename/move/changeType), immutable
-│   │   ├── history.ts         generic undo/redo stack (unified text history)
-│   │   ├── render.ts          renderTree(value, opts) → HTMLElement
-│   │   ├── search.ts          findMatches(value, query) for the tree filter
-│   │   ├── schema.ts          compileSchema (@cfworker/json-schema) + Pointer→JsonPath + draft-07 meta-validation + ReDoS guards
-│   │   ├── draft07-meta-schema.ts  canonical draft-07 meta-schema (detects malformed companion schemas)
-│   │   ├── roundtrip.ts       detects lossy number literals (> 2^53, format)
-│   │   ├── render-budget.ts   large-file guard (byte + node budget)
-│   │   ├── textdiff.ts        minimal-span diff for source-mode undo
-│   │   └── path.ts            pathToString utility
-│   ├── obsidian/              adapter layer — imports core/ + obsidian API
-│   │   ├── JsonFileView.ts    TextFileView; mode toggle, view Scope, banners, per-file reset
-│   │   ├── TreeView.ts        wraps core/render + inline edit + copy/row actions + drag
-│   │   ├── SourceView.ts      CodeMirror 6 wrapper (@codemirror/lang-json + search)
-│   │   ├── CodeblockProcessor.ts  read-only tree for ```json blocks in notes
-│   │   ├── SettingsTab.ts     the six settings
-│   │   ├── Breadcrumb.ts      path display, segment-click → scrollToPath
-│   │   ├── SearchBar.ts       tree-filter input + match count
-│   │   ├── RowActions.ts      ✎ / ✕ / T hover buttons per row
-│   │   ├── AddAffordance.ts   + Add key / + Add item per container
-│   │   ├── TypeMenu.ts        JSON-type picker popover
-│   │   ├── SchemaBanner.ts    schema-error count banner
-│   │   ├── LossBanner.ts      lossy-number warn banner
-│   │   ├── LargeFileBanner.ts large-file banner + "Load tree anyway"
-│   │   ├── CopyButton.ts      hover-only buttons; click=value, Alt+click=path
-│   │   └── Tooltip.ts         singleton hover-tooltip
-│   └── main.ts                plugin entry — registers view (guarded .json claim),
-│                              codeblock processor, settings, and commands
-├── tests/                     core/ + obsidian/ + toolchain/ (640 tests)
-│   └── __mocks__/obsidian.ts  Vitest-only mock (resolved via vitest.config + tsconfig.test.json)
-├── .github/workflows/         release.yml + test.yml (CI: tests, lint:obsidian, build)
-├── eslint.config.mjs          eslint-plugin-obsidianmd guideline gate
+│   ├── main.ts                plugin entry — mounts the app
+│   └── vendor/                vendored from obsidian-kit and code-kit, never edited by hand
+├── tests/                     tests of the shell; the app's tests live in obsidian-kit
+├── scripts/                   release, GUI smoke test, README screenshots
+├── styles.css                 generated from the app's styles (`npm run build:styles`)
 ├── manifest.json              Obsidian plugin manifest
-├── styles.css                 token-based theme-aware stylesheet
-├── THIRD-PARTY-NOTICES.md      bundled-dependency license texts
-├── CHANGELOG.md               Keep-A-Changelog release notes
-├── CONTRIBUTING.md            bug reports, PRs, TDD workflow
+├── CHANGELOG.md               release notes
 └── SECURITY.md                security-reporting policy
 ```
 
-**Three tsconfigs:**
-- `tsconfig.json` — IDE + the community-portal eslint scan; **no** paths alias, so `obsidian` resolves to the real `obsidian.d.ts` (this is what keeps the portal review clean).
-- `tsconfig.build.json` — production `tsc` check (validates against real `obsidian.d.ts`).
-- `tsconfig.test.json` — editor typing of tests, with the `paths` alias `obsidian` → `tests/__mocks__/obsidian.ts` (Vitest itself resolves the mock via `vitest.config.ts`).
+**TypeScript configs:** `tsconfig.json` (IDE and the community-portal lint scan), `tsconfig.build.json` (production type check), `tsconfig.test.json` (tests).
 
 ---
 

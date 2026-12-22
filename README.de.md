@@ -101,6 +101,16 @@ Alles bleibt in deinem Vault. Das Plugin nutzt Obsidians eigene CSS-Variablen un
 
 Gelistet seit dem 12. Juli 2026. In Obsidian: **Einstellungen → Community-Plugins → Durchsuchen → nach „JSON Editor" suchen → Installieren → Aktivieren**. Aktualisierungen kommen danach wie bei jedem anderen Community-Plugin über Obsidian.
 
+### Mit dem AnySource Sideloader
+
+Der [AnySource Sideloader](https://git.jkaindl.de/jkaindl/anysource-sideloader) installiert und aktualisiert Obsidian-Plugins aus jedem Git-Forge. Abonniere nach der Installation unter **Browse catalogs** diesen Katalog:
+
+```
+https://git.jkaindl.de/jkaindl/anysource-sideloader/raw/branch/main/catalog.json
+```
+
+JSON Editor steht darin und wird aus dem Forgejo-Release installiert. Aktualisierungen erscheinen wie bei jedem Store-Update, sichtbar und nie ohne Rückfrage.
+
 ### Von Hand
 
 1. `main.js`, `manifest.json` und `styles.css` aus dem [neuesten Release](https://github.com/johannes-kaindl/json-editor/releases/latest) herunterladen.
