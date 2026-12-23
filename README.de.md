@@ -24,7 +24,7 @@ JSON in Obsidian — ohne auf die Bedienung zu verzichten, die man von einem ech
 
 Zusätzlich rendert das Plugin `` ```json ``-Blöcke in gewöhnlichen Markdown-Notizen als schreibgeschützte, aufklappbare Bäume — damit Konfigurations-Schnipsel und API-Beispiele aufhören, unlesbare Textwände zu sein.
 
-Alles bleibt in deinem Vault. Das Plugin nutzt Obsidians eigene CSS-Variablen und folgt damit dem Theme, das du gerade verwendest — hell, dunkel, minimal, was auch immer.
+Deine Dateien bleiben in deinem Vault; nur die optionale LLM-Reparatur kann einen Teil davon hinausschicken. Das Plugin nutzt Obsidians eigene CSS-Variablen und folgt damit dem Theme, das du gerade verwendest — hell, dunkel, minimal, was auch immer.
 
 ---
 
@@ -90,7 +90,7 @@ Alles bleibt in deinem Vault. Das Plugin nutzt Obsidians eigene CSS-Variablen un
 | **Obsidian** | 1.15.1 oder neuer (`minAppVersion`). API-Schlüssel der LLM-Reparatur liegen im Obsidian-Schlüsselbund (`app.secretStorage`). |
 | **Plattform** | Desktop und Mobile. Nicht desktop-only; der Baum hat ein eigenes Touch-Bedienmodell (Langdruck-Menü statt Hover-Schaltflächen, `Alt`+Pfeiltasten zum Umsortieren). |
 | **Abhängigkeiten** | Keine zu installieren. Die beiden Laufzeit-Bibliotheken (`@cfworker/json-schema`, `jsonc-parser`) sind in `main.js` eingebunden. |
-| **Netzwerk** | Von selbst keines: keine Telemetrie, keine entfernten Ressourcen, kein Nachladen von Schemata über das Netz — alles wird innerhalb des Vaults aufgelöst. Die einzige Ausnahme ist die optionale [LLM-Reparatur](#reparatur-per-llm): Drückst du *Reparieren*, geht der kaputte Block (bei einem langen die Zeilen um den Fehler) an den Endpunkt, den du eingerichtet hast — der eigene Rechner bei einem lokalen Server, Anthropic bei Claude, sonst der eingetragene Anbieter. |
+| **Netzwerk** | Keine Telemetrie, keine entfernten Ressourcen, kein Nachladen von Schemata über das Netz. Anfragen gehen nur an deine eingerichteten LLM-Endpunkte: eine Anfrage nach der Modellliste beim Start von Obsidian und im Einstellungs-Tab, um zu sehen, welcher erreichbar ist (ohne Notizinhalt, ein hinterlegter API-Schlüssel geht mit), und für die optionale [LLM-Reparatur](#reparatur-per-llm), wenn du *Reparieren* drückst, der kaputte Block (bei einem langen die Zeilen um den Fehler) an den Endpunkt, den du eingerichtet hast — der eigene Rechner bei einem lokalen Server, Anthropic bei Claude, sonst der eingetragene Anbieter. |
 | **Bauen aus dem Quelltext** | Node.js 20+ und npm (siehe [Entwicklung](#entwicklung)). |
 
 ---
@@ -213,7 +213,7 @@ Hat sich die Notiz zwischen Anfrage und *Anwenden* geändert, wird nichts geschr
 
 **Endpunkt.** Unter *Einstellungen → JSON Editor → Reparatur per LLM*. Ist das Plugin *LLM Endpoint Manager* installiert, kommen Endpunkt, API-Schlüssel und Modell von dort; ohne es trägst du eigene OpenAI-kompatible Endpunkte ein (LM Studio, Ollama, ein gehosteter Anbieter). Mit dem Manager geht auch Claude (native Messages-API) als Endpunkt; das Plugin schickt den Block dann an Anthropic, er verlässt also deinen Rechner. Ist der dort gewählte Endpunkt abgeschaltet, gelöscht oder ohne Schlüssel, geht nichts hinaus, und das Reparatur-Fenster nennt den Grund; nur *automatisch* nimmt den ersten erreichbaren. Der Abschnitt *Anfrage* zeigt die erkannte Modellfamilie und das Backend, die Werte der letzten Anfrage und Abweichungen der Antwort; jeder Wert lässt sich je Modellfamilie überschreiben. Die Reparatur nutzt das Profil *Strukturiert* (niedrige Temperatur, Denken aus); Claude bekommt keine Temperatur, und „aus“ heißt dort die niedrigste Denkstufe. Die Anfrage wartet bis zu 15 Minuten auf die Antwort; eine Zeitlimit-Einstellung gibt es nicht. Geheimnisse im Block (API-Schlüssel, `Bearer`-Token, Private-Key-Blöcke) werden vor dem Senden durch Platzhalter ersetzt und im Vorschlag, den du siehst, wieder eingesetzt.
 
-Das Plugin sendet nichts, bevor du *Reparieren* drückst — die Notiz wird nie im Hintergrund hochgeladen.
+Notiz- oder Dateiinhalt wird erst gesendet, wenn du *Reparieren* drückst — die Notiz wird nie im Hintergrund hochgeladen. Vorher gehen nur die Modelllisten-Anfragen an deine eingerichteten Endpunkte hinaus, beim Start von Obsidian und im Einstellungs-Tab.
 
 ---
 
