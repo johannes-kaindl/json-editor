@@ -1,4 +1,4 @@
-// vendored from code-kit@0.131.1, src/ts/pure/answer-retry.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.135.0, src/ts/pure/answer-retry.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** One turn of a chat. Structurally the same as the message types of the callers (`ChatMessage` in obsidian-transmute and slide-deck,
  *  `LlmMessage` in vault-crews, `LlmChatMessage` in `web/llm-stream`), so their arrays go in and come out without a conversion; it is
  *  declared here because `pure/` may not import from `web/`. */
@@ -80,11 +80,11 @@ export type AskUntilValidResult<T> =
   | { ok: false; problem: string; raw: string; attempts: number; truncated: boolean };
 
 /** Ask the model; if the answer is not valid, ask again with the bad answer and the reason, up to `maxRetries` times. The result is the
- *  value of the first valid answer, or the problem and the raw text of the LAST answer. `attempts` counts the asks, `truncated` is the
+ *  value of the first valid answer (`validate` may return a promise, e.g. for `mermaid.parse`), or the problem and the raw text of the LAST answer. `attempts` counts the asks, `truncated` is the
  *  flag of the last answer.
  *
  *  What is retried is an INVALID ANSWER, nothing else: an error thrown by `ask` (server error, abort, overflow) and an error thrown by
- *  `validate` (a bug) come through unchanged and are not retried — a second ask does not change a server state. A caller that wants a
+ *  `validate` (a bug; a rejected promise counts the same) come through unchanged and are not retried — a second ask does not change a server state. A caller that wants a
  *  failed ask retried catches it itself. Each retry carries the whole chain (every earlier bad answer and its problem), not only the
  *  last one.
  *
@@ -92,7 +92,7 @@ export type AskUntilValidResult<T> =
  *  and vault-crews (`orchestrator.ts`, one repair round); SVG Studio asks for "at most twice". */
 export async function askUntilValid<T>(
   ask: (messages: TextMessage[]) => Promise<AskReply>,
-  validate: (content: string) => Verdict<T>,
+  validate: (content: string) => Verdict<T> | Promise<Verdict<T>>,
   o: AskUntilValidOptions,
 ): Promise<AskUntilValidResult<T>> {
   if (!Number.isInteger(o.maxRetries) || o.maxRetries < 0) {
@@ -102,7 +102,7 @@ export async function askUntilValid<T>(
   for (let attempts = 1; ; attempts++) {
     const reply = await ask(messages);
     const truncated = reply.truncated === true;
-    const verdict = validate(reply.content);
+    const verdict = await validate(reply.content);
     if (verdict.ok) return { ok: true, value: verdict.value, attempts, truncated };
     if (attempts > o.maxRetries || (o.stopOnTruncated === true && truncated)) {
       return { ok: false, problem: verdict.problem, raw: reply.content, attempts, truncated };

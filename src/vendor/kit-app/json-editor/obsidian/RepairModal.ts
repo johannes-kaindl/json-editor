@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.162.2, src/apps/json-editor/obsidian/RepairModal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.1, src/apps/json-editor/obsidian/RepairModal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { type App, ButtonComponent, Modal } from "obsidian";
 import type { RepairResult } from "../core/repair/client";
 import type { FenceLang } from "../core/repair/client";
@@ -112,7 +112,7 @@ export class RepairModal extends Modal {
         // Ein Manager-Code mit eigener Abhilfe (abgeschaltet, Schluessel fehlt, Manager antwortet nicht, Wahl verwaist)
         // bekommt den Kit-Text. `no-endpoint` selbst und eine Konfigurationsmeldung bleiben beim lokalen Text:
         // dort entscheidet nicht der Manager, und der Text nennt die Plugin-Einstellungen.
-        return isManagerErrorCode(e.detail) && e.detail !== "no-endpoint"
+        return e.detail === "insecure-key" || (isManagerErrorCode(e.detail) && e.detail !== "no-endpoint")
           ? managerErrorText(
               getLang() === "de" ? LLM_CONNECTION_STRINGS_DE : LLM_CONNECTION_STRINGS_EN,
               e.detail,

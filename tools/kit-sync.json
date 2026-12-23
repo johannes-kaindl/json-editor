@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.162.2"
+      "ref": "0.164.1"
     },
     "code-kit": {
-      "ref": "0.131.1"
+      "ref": "0.135.0"
     }
   },
   "targets": [
@@ -247,7 +247,8 @@
         "dom",
         "error-text",
         "repair-flow",
-        "repair-service"
+        "repair-service",
+        "companion-schema"
       ],
       "rewrite": [
         ["../../../obsidian/", "../../../kit-obsidian/"],

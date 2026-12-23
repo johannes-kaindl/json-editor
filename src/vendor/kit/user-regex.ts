@@ -1,4 +1,4 @@
-// vendored from code-kit@0.131.1, src/ts/pure/user-regex.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.135.0, src/ts/pure/user-regex.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Origin: obsidian-plugins `obsidian-transmute/src/core/regex/guard.ts` (`assessPattern`) and `compile.ts` (`compileRule`), moved here as the wish of
 // mailstone (Capture session `mailstone-34`: the Bibliothek gate refused its own build of the same thing). Moved, not rewritten: the rules of the guard are
 // the rules of the original, one by one. transmute keeps its own parts (`effectiveFlags`, `isMultilinePattern`, the `RuleDraft` type) and takes this over later.
@@ -98,8 +98,15 @@
 // SLIPS that stay (polynomial, pinned in the tests): overlapping atoms that are not the same text (`\d*\w*x`, 1.4 s at 2000 characters), a row of
 // unbounded groups (`(.*)(.*)(.*)(.*)(.*)=`, `(a+)(a+)(a+)…`, the same without a capture, `(?:[^:]+b|1)(?:[^:]+b|1)…`), and `\S+@\S+` on a very long line:
 // bound the length of the text for those. Below the limit of the count a search still costs that many paths at every start: a few hundred ms on 200 characters.
-// FALSE ALARMS with a count: the same ones as with `+`, now also behind `{n}`, `(?:[^,]*,){3}` (the third field of a line) and `([\w-]+\.){2}\w+`; and an exception
-// repeat inside a group or next to another `{…}` is refused, `((\d+\.){3}\d+)` and `(\d+\.){3}\d+:\d{2,5}`.
+// Since Welle 50 the exception of (d) also reads a simple class as the repeated atom (`(?:[^,]*,){3}`, `([\w-]+\.){2}`), holds inside a group that is not repeated
+// (`((\d+\.){3}\d+)`) and next to a count of up to 16 on a single atom (`(\d+\.){3}\d+:\d{2,5}`). The separator has to be one character or `\d`, `\w`, `\s`; a class
+// repeat needs a separator without a case (no letter). Measured on 6 000 patterns it newly lets pass: see scripts/user-regex-exception-lab.mjs.
+// The slowest newly passed ones are the old slips with a group beside them that may run zero times (`\d*\w*x`, `[a-z]+(?:/\s*)*\w+$`, which is `[a-z]+\w+$`):
+// about 2 s per input at 2000 characters, cubic; with three or more overlapping parts beside the group it is over 1.5 s already at 400
+// characters (`([\d-]+,)*?[a-z]*[a-z0-9]*[^\s,]*$`). Most passed without the group before, not all: in `a*(\d+,)*a*` the group hides two equal
+// neighbours from the rule on adjacent quantifiers. Bound the length of the text.
+// FALSE ALARMS with a count that stay: `(\d+\.){2}\d+(-[\w.]+)?` (the class holds the separator), `(?:\w+\s+){3}`, `(?:\d+[ -]?){3}` (an optional separator) and
+// nested brackets `\((?:[^()]|\([^()]*\))*\)`.
 // FALSE ALARMS that stay: a quantified group with an unbounded quantifier in its body is refused whatever else is in it, so `^(?:(?:Re|AW|Fwd|WG):\s*)+` (several reply prefixes) and
 // `(\d+)(?:\.\d+)*` (a number with dots) are refused, and since rule 1 looks anywhere in the body also the linear `(\d+,)+$` and `(a+b)+$`. transmute refused the first two before as
 // well. The remedy for a caller is `allowRisky: true` AFTER the user has said so (transmute asks the user), never by default.
@@ -264,10 +271,15 @@ function hasAdjacentQuantifiers(source: string): boolean {
   return false;
 }
 
-/** An atom the exception below can judge: `\d`, `\w`, `\s` or one printable ASCII character (escaped punctuation included). */
-type Plain = { cls: "d" | "w" | "s" } | { cls: null; ch: string };
+/** An atom the exception below can judge: `\d`, `\w`, `\s`, one printable ASCII character (escaped punctuation included) or a simple character class. */
+type Plain = { cls: "d" | "w" | "s" } | { cls: null; ch: string } | { cls: "set"; source: string };
 const PLAIN = /\\([dws])|\\([!-/:-@[-`{-~])|([ !"#%&',\-/0-9:;<=>@A-Z_`a-z~])/y;
+// A class that reads the same with and without the `v` flag: `\d`, `\w`, `\s`, escaped punctuation, literals and ranges. No nested class, no `&&`, no `--`.
+const SIMPLE_SET = /\[\^?(?:\\[dws]|\\[!-/:-@[-`{-~]|-(?!-)|[ !"#$%'()*+,./0-9:;<=>?@A-Z^_`a-z{|}~])*\]/y;
 function plainAt(s: string, at: number): { atom: Plain; end: number } | null {
+  SIMPLE_SET.lastIndex = at;
+  const set = SIMPLE_SET.exec(s);
+  if (set !== null) return { atom: { cls: "set", source: set[0] }, end: SIMPLE_SET.lastIndex };
   PLAIN.lastIndex = at;
   const m = PLAIN.exec(s);
   if (m === null) return null;
@@ -277,19 +289,36 @@ function plainAt(s: string, at: number): { atom: Plain; end: number } | null {
 
 const IN_CLASS = { d: /\d/, w: /\w/, s: /\s/ } as const;
 
-/** Can no character match both? Letters are compared without their case, because the flags are not known here. */
+/** Can the class match this one character? Only a character without a case is judged (the flags are not known here, and `i` folds in more than the other case:
+ *  `ſ`, the Kelvin sign); a letter counts as "can", which refuses. A class that does not build counts as "can", too. */
+function setCanMatch(set: string, other: Plain): boolean {
+  if (other.cls !== null || other.ch.toLowerCase() !== other.ch.toUpperCase()) return true;
+  try {
+    return new RegExp(set).test(other.ch);
+  } catch {
+    return true;
+  }
+}
+
+/** Can no character match both? Letters are compared without their case, because the flags are not known here. A class is compared with a single character only. */
 function disjoint(a: Plain, b: Plain): boolean {
+  if (a.cls === "set") return !setCanMatch(a.source, b);
+  if (b.cls === "set") return !setCanMatch(b.source, a);
   if (a.cls === null) return b.cls === null ? a.ch.toLowerCase() !== b.ch.toLowerCase() : !IN_CLASS[b.cls].test(a.ch);
   if (b.cls === null) return !IN_CLASS[a.cls].test(b.ch);
   return a.cls !== b.cls && (a.cls === "s" || b.cls === "s");
 }
 
+// A small counted quantifier (`{3}`, `{2,5}`, up to 16): on a single atom it can do no more than `*` on it, so the exception judges it the same way. A larger
+// count stays refused: nothing measured asks for it.
+const BOUNDED = /\{(?:1[0-6]|[0-9])(?:,(?:1[0-6]|[0-9]))?\}\??/y;
+
 /** The exception to rule 1 (Welle 46): the group is exactly one repeated atom and one mandatory separator that cannot match the same character
- *  (`(\d+,)+`, `(?:\.\d+)*`), so there is one way only to cut the text into rounds. And no other unbounded quantifier of the pattern may blur the cut:
- *  each has to be a plain atom disjoint from the separator, and also from the repeated atom where it stands next to it (before the group when the
- *  repeated atom comes first, behind it when the separator does). Anything this cannot judge refuses: a group inside another one (a wrapper with a count,
- *  `(…){20}`, is exponential), a counted quantifier elsewhere (`.{0,99999}`), a quantified class, dot or group, a bare `]` (the end of a nested class
- *  of the `v` flag). */
+ *  (`(\d+,)+`, `(?:\.\d+)*`, `([^,]*,){3}`, `([\w-]+\.){2}`), so there is one way only to cut the text into rounds. And no other quantifier of the pattern
+ *  may blur the cut: each unbounded or counted (up to 16) one has to sit on a single atom disjoint from the separator, and also from the repeated atom where it stands
+ *  next to it (before the group when the repeated atom comes first, behind it when the separator does). Anything this cannot judge refuses: a quantified
+ *  class against a class or a letter, a quantified dot, a count above 16 or on another group, a bare `]` (the end of a nested class of the `v` flag). A group around this
+ *  one is fine as long as it is not repeated; a repeated one is a group of its own for rule 1 and fails there (its body holds a group). */
 function isDelimitedRepeat(source: string, group: Group): boolean {
   const prefix = /^\?(?::|<[A-Za-z_$][\w$]*>)/.exec(group.body)?.[0].length ?? 0;
   const parts: { atom: Plain; repeated: boolean }[] = [];
@@ -307,22 +336,18 @@ function isDelimitedRepeat(source: string, group: Group): boolean {
   const repeated = atomFirst ? first.atom : second.atom;
   const separator = atomFirst ? second.atom : first.atom;
   if (!disjoint(repeated, separator)) return false;
-  let depth = 0;
   let seen = false;
   for (let i = 0; i < source.length;) {
     if (i === group.start) {
-      if (depth !== 0) return false;
       seen = true;
       i = group.end + 1 + (QUANTIFIER.exec(source.slice(group.end + 1))?.[0].length ?? 0);
       continue;
     }
-    const ch = source.charAt(i);
-    if (ch === "{") return false;
-    if (ch === "(") depth++;
-    else if (ch === ")") depth--;
+    if (source.charAt(i) === "{") return false; // a count that no atom took: it repeats a group
     const end = atomEnd(source, i);
     UNBOUNDED.lastIndex = end;
-    const q = UNBOUNDED.exec(source);
+    BOUNDED.lastIndex = end;
+    const q = UNBOUNDED.exec(source) ?? BOUNDED.exec(source);
     if (q !== null) {
       const other = plainAt(source, i);
       if (other === null || other.end !== end || !disjoint(other.atom, separator)) return false;

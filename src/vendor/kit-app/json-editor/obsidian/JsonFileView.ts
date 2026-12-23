@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.162.2, src/apps/json-editor/obsidian/JsonFileView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.1, src/apps/json-editor/obsidian/JsonFileView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import {
   type App,
   Notice,
@@ -6,7 +6,6 @@ import {
   Scope,
   TextFileView,
   type WorkspaceLeaf,
-  normalizePath,
   setIcon,
 } from "obsidian";
 import {
@@ -43,6 +42,7 @@ import { LargeFileBanner } from "./LargeFileBanner";
 import { LossBanner } from "./LossBanner";
 import { openRowMenu } from "./RowMenu";
 import { SchemaBanner } from "./SchemaBanner";
+import { companionSchemaFile } from "./companion-schema";
 import { SearchBar } from "./SearchBar";
 import type { JsonEditorSettings } from "./SettingsTab";
 import { SourceView } from "./SourceView";
@@ -461,12 +461,7 @@ export class JsonFileView extends TextFileView {
   private async tryLoadCompanionSchema(): Promise<void> {
     if (!this.settings.validateAgainstSchema) return;
     if (!this.file || !this.app?.vault) return;
-    const path = this.file.path;
-    if (!path.endsWith(".json")) return;
-    const schemaPath = normalizePath(
-      path.slice(0, -".json".length) + this.settings.companionSchemaSuffix,
-    );
-    const sibling = this.app.vault.getFileByPath(schemaPath);
+    const sibling = companionSchemaFile(this.app, this.file.path, this.settings.companionSchemaSuffix);
     if (sibling !== null) {
       const generation = this.fileGeneration;
       try {

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.162.2, src/apps/json-editor/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.1, src/apps/json-editor/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, type Plugin, type WorkspaceLeaf } from "obsidian";
 import { mainMarkdownView } from "../../../kit-obsidian/main-markdown-view";
 import { registerCliActions } from "../../../kit-obsidian/cli-actions";
@@ -226,7 +226,10 @@ export class JsonEditorApp {
     // The commands at the Obsidian CLI (`json-editor:status` and the actions of `obsidian/cli.ts`); nothing on an app without the API.
     registerCliActions(
       plugin,
-      jsonCliActions(() => this.settings),
+      jsonCliActions(
+        () => this.settings,
+        (source, errorMessage, lang) => this.repairService.run(source, errorMessage, lang),
+      ),
       {
         state: () =>
           cliState(this.settings, {

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.162.2, src/apps/json-editor/obsidian/repair-service.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.1, src/apps/json-editor/obsidian/repair-service.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from "obsidian";
 import { type FenceLang, MODE, type RepairResult, runRepair } from "../core/repair/client";
 import type { SseTransport } from "../../../kit-obsidian/chat-client";
@@ -25,6 +25,9 @@ export class RepairService {
   /** Antwortbudget des naechsten Aufrufs. Die Verbindung liest es ueber `maxTokens`, damit die
    *  Familien-Reserve des Profils greift (ein `overrides.max_tokens` umginge sie). */
   private repairBudget: number | undefined;
+  /** Dialog und CLI teilen den Dienst, und die Verbindung liest das Budget erst nach ihrem `await resolve()`:
+   *  deshalb läuft je Zeit nur ein Aufruf, sonst bekäme einer das Budget des anderen. */
+  private turn: Promise<unknown> = Promise.resolve();
 
   constructor(
     app: App,
@@ -79,9 +82,13 @@ export class RepairService {
     signal?: AbortSignal,
   ): Promise<RepairResult> {
     return runRepair(source, errorMessage, lang, ({ messages, payload }) => {
-      // Das Budget folgt dem Text, der wirklich geht: ein Fenster braucht wenig, das ganze Dokument so viel wie bisher.
-      this.repairBudget = repairMaxTokens(payload);
-      return this.llm.complete({ messages }, signal ? { signal } : {});
+      const call = this.turn.then(() => {
+        // Das Budget folgt dem Text, der wirklich geht: ein Fenster braucht wenig, das ganze Dokument so viel wie bisher.
+        this.repairBudget = repairMaxTokens(payload);
+        return this.llm.complete({ messages }, signal ? { signal } : {});
+      });
+      this.turn = call.catch(() => undefined);
+      return call;
     });
   }
 }

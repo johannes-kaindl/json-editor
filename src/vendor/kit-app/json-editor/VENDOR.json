@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.162.2",
-  "sha": "8f78749",
-  "vendored": "css.ts, index.ts, strings.ts, collapse-state.ts, jsonc.ts, render.ts, render-budget.ts, schema.ts, type-labels.ts, types.ts, client.ts, AddAffordance.ts, Breadcrumb.ts, CodeblockProcessor.ts, CopyButton.ts, FileEmbedProcessor.ts, GoToPathModal.ts, JsonFileView.ts, LargeFileBanner.ts, LossBanner.ts, RepairModal.ts, RowActions.ts, RowMenu.ts, SchemaBanner.ts, SearchBar.ts, SettingsTab.ts, SourceView.ts, Tooltip.ts, TreeView.ts, TypeMenu.ts, app.ts, cli.ts, clipboard.ts, dom.ts, error-text.ts, repair-flow.ts, repair-service.ts",
+  "version": "0.164.1",
+  "sha": "85f9ba7",
+  "vendored": "css.ts, index.ts, strings.ts, collapse-state.ts, jsonc.ts, render.ts, render-budget.ts, schema.ts, type-labels.ts, types.ts, client.ts, AddAffordance.ts, Breadcrumb.ts, CodeblockProcessor.ts, CopyButton.ts, FileEmbedProcessor.ts, GoToPathModal.ts, JsonFileView.ts, LargeFileBanner.ts, LossBanner.ts, RepairModal.ts, RowActions.ts, RowMenu.ts, SchemaBanner.ts, SearchBar.ts, SettingsTab.ts, SourceView.ts, Tooltip.ts, TreeView.ts, TypeMenu.ts, app.ts, cli.ts, clipboard.ts, dom.ts, error-text.ts, repair-flow.ts, repair-service.ts, companion-schema.ts",
   "license": "AGPL-3.0-or-later"
 }

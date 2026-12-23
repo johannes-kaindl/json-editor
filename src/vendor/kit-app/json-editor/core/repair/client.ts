@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.162.2, src/apps/json-editor/core/repair/client.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.1, src/apps/json-editor/core/repair/client.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** The app's part of the repair run: sampling mode, the two system prompts, the parser of the block and the mapping of the connection
  *  result. The run itself (windows, truncation, lost lines) is the kit's (code-kit `text-repair`). Pure: no Obsidian import. */
 import { readLlmResult } from "../../../../kit-obsidian/llm-ask";

@@ -1,8 +1,8 @@
-// vendored from obsidian-kit@0.162.2, src/apps/json-editor/obsidian/SettingsTab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.1, src/apps/json-editor/obsidian/SettingsTab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { type App, PluginSettingTab, type Setting, type SettingDefinitionItem } from "obsidian";
 import type { Plugin } from "obsidian";
 import { installSettingsOverviewRefresh, settingsOverviewDefinitions, type SettingsArea } from "../../../kit-obsidian/settings-overview";
-import { rawSettingItem } from "../../../kit-obsidian/setting-rows";
+import { descRow, rawSettingItem } from "../../../kit-obsidian/setting-rows";
 import { type SettingControlHost, settingBodyHost } from "../../../kit-obsidian/settings_walker";
 import { getLang, t } from "../../../kit/i18n";
 import { type LlmSettings, defaultLlmSettings } from "../../../kit/llm-settings";
@@ -116,7 +116,10 @@ export class JsonEditorSettingsTab extends PluginSettingTab implements SettingCo
       {
         kind: "connection",
         // Endpunkte, Modell, Anfrage-Abschnitt (Sampling, Denken): alles aus der Kit-Verbindung.
-        items: [rawSettingItem({ render: (setting: Setting) => { this.renderConnection(setting); } })],
+        items: [
+          descRow(t("set.repair"), t("set.repairDesc")),
+          rawSettingItem({ render: (setting: Setting) => { this.renderConnection(setting); } }),
+        ],
       },
     ];
   }

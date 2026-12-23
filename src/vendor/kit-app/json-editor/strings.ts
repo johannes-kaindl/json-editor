@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.162.2, src/apps/json-editor/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.1, src/apps/json-editor/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Texte der Reparatur-Funktion. Die Texte der Verbindung (Endpunkt-Quelle, Endpunkt-Liste,
 // Abschnitt "Anfrage", Abweichungen) kommen seit dem Verbindungs-Tausch aus dem Kit
 // (`llm-connection-strings`) und stehen hier nicht mehr. Die uebrige Oberflaeche des Plugins
@@ -11,6 +11,8 @@ export const JSON_EDITOR_STRINGS = {
     "set.areaEditorDesc": "View, indentation and folding",
     "set.areaSchema": "Schema",
     "set.areaSchemaDesc": "Validation against a JSON Schema",
+    "set.repair": "Repair with an LLM",
+    "set.repairDesc": "The Repair button on invalid JSON sends it to the model chosen here. You confirm a diff before anything is written.",
     "repair.button": "Repair",
     "repair.buttonTip": "Repair this JSON with an LLM — you confirm a diff first",
     "cmd.repairCodeblock": "Repair JSON in the current code block",
@@ -173,6 +175,8 @@ export const JSON_EDITOR_STRINGS = {
     "set.areaEditorDesc": "Ansicht, Einrückung und Einklappen",
     "set.areaSchema": "Schema",
     "set.areaSchemaDesc": "Prüfung gegen ein JSON-Schema",
+    "set.repair": "Reparatur per LLM",
+    "set.repairDesc": "Die Schaltfläche „Reparieren“ bei ungültigem JSON schickt es an das hier gewählte Modell. Vor dem Schreiben bestätigst du die Änderung.",
     "repair.button": "Reparieren",
     "repair.buttonTip": "Dieses JSON per LLM reparieren — vorher bestätigst du einen Diff",
     "cmd.repairCodeblock": "JSON im aktuellen Codeblock reparieren",

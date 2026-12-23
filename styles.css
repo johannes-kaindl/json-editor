@@ -623,9 +623,19 @@
   display: inline-flex;
   align-items: center;
   gap: var(--jv-space-1);
-  margin-left: var(--jv-space-2);
+  margin-left: auto;
+  padding-left: var(--jv-space-2);
+  /* In a narrow leaf the value pushes the row's end past the edge: the group then lies over the value instead of leaving the leaf. */
+  position: sticky;
+  right: 0;
+  background: var(--jv-bg);
   opacity: 0;
   transition: opacity var(--jv-dur-fast) var(--jv-ease);
+}
+/* A read-only row has no group; its copy button sticks by itself. */
+.json-row > .json-copy-btn {
+  position: sticky;
+  right: 0;
 }
 .json-row:hover > .json-row-actions,
 .json-row:focus-within > .json-row-actions,
@@ -1441,7 +1451,7 @@ body.is-mobile .json-large-file-load {
 .setting-group .okit-setting-body:not(.setting-item) > .okit-collapsible.is-collapsed:last-child > .okit-collapsible-header { border-bottom: 0; }
 
 /* ── COPY_BUTTON_CSS (src/vendor/kit-obsidian/copy-button.ts) ── */
-.okit-copy-button { color: var(--text-faint); height: auto; padding: var(--size-2-1) var(--size-2-2); }
+.okit-copy-button { color: var(--text-faint); height: auto; min-width: var(--size-4-6); min-height: var(--size-4-6); padding: var(--size-2-1) var(--size-2-2); }
 .okit-copy-button.is-copied { color: var(--text-success); }
 .okit-copy-button .svg-icon { width: var(--icon-xs); height: var(--icon-xs); }
 .is-mobile .okit-copy-button { position: relative; }

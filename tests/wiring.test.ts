@@ -56,6 +56,8 @@ describe("JsonEditorPlugin (Verdrahtung)", () => {
       "json-editor:search",
       "json-editor:paths",
       "json-editor:set-value",
+      "json-editor:validate",
+      "json-editor:repair-file",
     ]);
     const answer: unknown = JSON.parse(
       await runCli(plugin, "json-editor:status", { format: "json" }),

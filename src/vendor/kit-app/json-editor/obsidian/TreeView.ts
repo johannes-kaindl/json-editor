@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.162.2, src/apps/json-editor/obsidian/TreeView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.1, src/apps/json-editor/obsidian/TreeView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { canHoldInTree, valueAtStrict } from "../../../kit/json-document";
 import { type JsonType, JsonEditError, editValue, jsonTypeOf } from "../../../kit/json-edit";
 import { parsePathStr, pathToString, findMatches } from "../../../kit/json-path";
@@ -493,6 +493,9 @@ export class TreeView {
             ? () => this.opts.onFocusRequest?.(path)
             : undefined,
       });
+      // The copy button joins the group: the group sticks to the right edge of a narrow leaf and would cover it.
+      const copy = Array.from(row.children).find((c) => c.classList.contains("json-copy-btn"));
+      if (copy) actions.prepend(copy);
       row.appendChild(actions);
     });
 

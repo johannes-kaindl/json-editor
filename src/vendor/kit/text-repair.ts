@@ -1,4 +1,4 @@
-// vendored from code-kit@0.131.1, src/ts/pure/text-repair.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.135.0, src/ts/pure/text-repair.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Repair of a broken text document by a model, in windows around the first parser error.
  *
  *  Origin: json-editor `src/core/repair/` (`windowed.ts`, `window.ts`, `prompt.ts`, `client.ts`, `fence.ts`; Welle 48, D30). The parser,

@@ -1,4 +1,4 @@
-// vendored from code-kit@0.131.1, src/ts/pure/json-document.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.135.0, src/ts/pure/json-document.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Origin: json-editor `core/document.ts`, `core/parse.ts`, `core/serialize.ts` (Welle 48, D28). What a view and a command line decide the
 // same way about the text of one `.json` or `.jsonc` file: which parser reads it, whether it may be rewritten, which value sits at a path,
 // and the text a value edit produces. The `.jsonc` engine is passed in (`createJsoncEditor`), so that reading plain JSON needs no parser.

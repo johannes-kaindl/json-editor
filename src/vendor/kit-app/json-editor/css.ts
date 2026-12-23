@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.162.2, src/apps/json-editor/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.1, src/apps/json-editor/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Styles der App JSON Editor (nur eigene Regeln, die Kit-Bausteine kommen aus ihren eigenen `*_CSS`-Konstanten). Das Plugin erzeugt daraus `styles.css`. Nur Theme-Variablen (UI-STANDARD). */
 export const JSON_EDITOR_CSS = `/* json-editor — eigene Regeln der App; die Kit-Bausteine kommen aus ihren eigenen *_CSS-Konstanten.
    Direction B visual redesign. Theme-aware: every colour derives from an
@@ -622,9 +622,19 @@ export const JSON_EDITOR_CSS = `/* json-editor — eigene Regeln der App; die Ki
   display: inline-flex;
   align-items: center;
   gap: var(--jv-space-1);
-  margin-left: var(--jv-space-2);
+  margin-left: auto;
+  padding-left: var(--jv-space-2);
+  /* In a narrow leaf the value pushes the row's end past the edge: the group then lies over the value instead of leaving the leaf. */
+  position: sticky;
+  right: 0;
+  background: var(--jv-bg);
   opacity: 0;
   transition: opacity var(--jv-dur-fast) var(--jv-ease);
+}
+/* A read-only row has no group; its copy button sticks by itself. */
+.json-row > .json-copy-btn {
+  position: sticky;
+  right: 0;
 }
 .json-row:hover > .json-row-actions,
 .json-row:focus-within > .json-row-actions,

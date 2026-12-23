@@ -1,11 +1,14 @@
-// vendored from obsidian-kit@0.162.2, src/apps/json-editor/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.1, src/apps/json-editor/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`json-editor:<name>`), under the contract of the kit (`cli-actions`).
 // Each action translates parameters into the call the tree makes and the result into an answer; parsing, search, the path list and
 // the value edit are in `core/`. The answers are English and do not go through the plugin's i18n. Every action takes one `.json` or
 // `.jsonc` file of the vault, so the plugin's own settings (endpoints, keys) are out of reach.
 import { JsonEditError } from "../../../kit/json-edit";
 import { jsonc } from "../core/jsonc";
-import type { App, TFile } from "obsidian";
+import { type App, type TFile, normalizePath } from "obsidian";
+import { compileSchema } from "../core/schema";
+import type { FenceLang, RepairResult } from "../core/repair/client";
+import { companionSchemaFile } from "./companion-schema";
 import {
   type JsonDocument,
   canHoldInTree,
@@ -30,6 +33,10 @@ import type { JsonEditorSettings } from "./SettingsTab";
 
 const SEARCH_LIMIT = { fallback: 50, max: 1000 };
 const PATHS_LIMIT = { fallback: 100, max: PATH_COLLECT_LIMIT };
+const ERROR_LIMIT = 100;
+
+/** One repair run of the plugin's service: the same call the repair dialog makes. */
+export type CliRepair = (source: string, errorMessage: string, lang: FenceLang) => Promise<RepairResult>;
 
 /** What the plugin knows beside its settings. */
 export interface CliRuntime {
@@ -289,8 +296,93 @@ function editOutcome(file: TFile, at: string, edit: PlannedEdit, preview: boolea
   };
 }
 
+/** The schema to hold the file against: `target=`, else the companion file of the settings, which only counts with validation on. */
+function schemaFileOf(app: App, call: CliCall, file: TFile, settings: JsonEditorSettings): TFile {
+  const named = call.values["target"];
+  if (named !== undefined && named.trim() !== "") {
+    const found = app.vault.getFileByPath(normalizePath(named));
+    if (found === null) throw new CliActionError("not-found", `no file at target=${cliStateText(named)}`);
+    return found;
+  }
+  if (!settings.validateAgainstSchema) {
+    throw new CliActionError("refused", "schema validation is off in the settings", "Name the schema file with target=.");
+  }
+  const sibling = companionSchemaFile(app, file.path, settings.companionSchemaSuffix);
+  if (sibling === null) {
+    throw new CliActionError("not-found", `${file.path} has no companion schema file`, "Name the schema file with target=.");
+  }
+  return sibling;
+}
+
+async function validate(app: App, call: CliCall, settings: JsonEditorSettings): Promise<CliOutcome> {
+  const file = jsonFile(call);
+  const schemaFile = schemaFileOf(app, call, file, settings);
+  const value = parsedValue(file, documentOf(file, await app.vault.cachedRead(file)));
+  const compiled = compileSchema(await app.vault.cachedRead(schemaFile), "keyword");
+  if (!compiled.ok) {
+    // Without the parser's message: it can quote the file.
+    throw new CliActionError("refused", `${schemaFile.path} cannot be used as a JSON Schema (${compiled.errorCode ?? "not usable"})`);
+  }
+  const all = compiled.schema.validate(value);
+  // A sentence instead of a keyword means the schema could not be applied at all; it can quote too.
+  const errors = all
+    .slice(0, ERROR_LIMIT)
+    .map((e) => ({ at: pathToString(e.path), keyword: e.message.startsWith("Schema could not be applied") ? "not-applied" : e.message }));
+  const cut = errors.length < all.length;
+  return {
+    summary:
+      all.length === 0
+        ? `${file.path} matches ${schemaFile.path}.`
+        : `${cliCount(all.length, "error", "errors")} in ${file.path} against ${schemaFile.path}${cut ? `, showing ${errors.length}` : ""}.`,
+    details: errors.map((e) => `${e.at}: ${e.keyword}`),
+    effect: "none",
+    data: { file: file.path, schema: schemaFile.path, valid: all.length === 0, total: all.length, truncated: cut, errors },
+  };
+}
+
+/** The lines a proposal would replace, without their text: everything between the common first and last lines. */
+function changedRange(before: string, after: string): { first_line: number; lines_removed: number; lines_added: number } {
+  const a = before.split("\n");
+  const b = after.split("\n");
+  let head = 0;
+  while (head < a.length && head < b.length && a[head] === b[head]) head++;
+  let tail = 0;
+  while (tail < a.length - head && tail < b.length - head && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail++;
+  return { first_line: head + 1, lines_removed: a.length - head - tail, lines_added: b.length - head - tail };
+}
+
+/** What the repair dialog would propose. Asks the model, writes nothing, and answers without the text of the file. */
+async function repairPreview(app: App, call: CliCall, repair: CliRepair): Promise<CliOutcome> {
+  const file = jsonFile(call);
+  const source = await app.vault.cachedRead(file);
+  const parsed = parseDocument(documentOf(file, source), jsonc);
+  if (parsed.ok) return { summary: `${file.path} already parses.`, effect: "unchanged", data: { file: file.path } };
+  if (source.trim() === "") throw new CliActionError("refused", `${file.path} is empty`);
+  const result = await repair(source, parsed.error, isJsonc(file) ? "jsonc" : "json");
+  if (!result.ok) {
+    // Only the kind (and the HTTP status): the detail of a connection error can carry an address.
+    const status = result.error.kind === "http" ? ` ${result.error.status}` : "";
+    throw new CliActionError(
+      result.error.kind === "no-endpoint" ? "refused" : "failed",
+      `the repair run gave no result (${result.error.kind}${status})`,
+      "The repair dialog of the app says more.",
+    );
+  }
+  if (result.text.trim() === source.trim()) {
+    return { summary: `The model proposes no change to ${file.path}.`, effect: "unchanged", data: { file: file.path } };
+  }
+  const range = changedRange(source.trimEnd(), result.text.trimEnd());
+  return {
+    summary: `The model proposes a repair of ${file.path} from line ${range.first_line} (${range.lines_removed} removed, ${range.lines_added} added).`,
+    details: ["Review and apply it in the app: the repair button above the file."],
+    effect: "changed",
+    paths: [file.path],
+    data: { file: file.path, ...range },
+  };
+}
+
 /** The actions of this plugin. `current` gives the settings at the time of a call. */
-export function jsonCliActions(current: () => JsonEditorSettings): CliAction[] {
+export function jsonCliActions(current: () => JsonEditorSettings, repair: CliRepair): CliAction[] {
   const target = ["path", "file"] as const;
   const oneFile = "(path= or file= is required)";
   return [
@@ -374,6 +466,26 @@ export function jsonCliActions(current: () => JsonEditorSettings): CliAction[] {
           });
         }
         return editOutcome(file, request.at, edit, false);
+      },
+    },
+    {
+      name: "validate",
+      description: `Check one JSON file against a JSON Schema (draft-07): target=, else its companion schema file, which needs validation on ${oneFile}.`,
+      writes: false,
+      scope: target,
+      params: [{ name: "target", value: "<schema-path>", description: "The schema file to validate against" }],
+      run: (call) => validate(call.app, call, current()),
+    },
+    {
+      name: "repair-file",
+      description: `Preview how the repair by the language model would change a JSON file that does not parse; the file goes to the configured endpoint. Applying is only possible in the app ${oneFile}.`,
+      writes: true,
+      dryRun: true,
+      review: true,
+      scope: target,
+      preview: (call) => repairPreview(call.app, call, repair),
+      run: () => {
+        throw new CliActionError("needs-review", "a repair is applied in the app only");
       },
     },
   ];
