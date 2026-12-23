@@ -1454,11 +1454,3 @@ body.is-mobile .json-large-file-load {
   gap: var(--size-4-2);
   margin-top: var(--size-4-2);
 }
-
-/* ── ROW_BUTTON_CSS (scripts/build-styles.mjs) ── */
-.json-tree-root .json-row .json-copy-btn {
-  height: var(--input-height);
-  background-color: var(--interactive-normal);
-  box-shadow: var(--input-shadow);
-  color: var(--text-normal);
-}
