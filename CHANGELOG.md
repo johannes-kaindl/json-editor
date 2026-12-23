@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.29.1] — 2026-12-23
+
 ### Fixed
 
 - Repair with an LLM: when the endpoint you chose is switched off, deleted or has no key, the block no longer goes to another endpoint. Nothing is sent and the repair window says why.
