@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.162.1, src/obsidian/action-notice.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.162.2, src/obsidian/action-notice.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** action-notice — ein Hinweis (`Notice`) mit Aktionsknöpfen, etwa „Rückgängig“ (Welle 47, D8).
  *
  *  Vertrag: `actionNotice(text, actions, opts?) → Notice`. Ein Klick auf einen Knopf schließt den Hinweis und läuft dann `run`. `duration` in Millisekunden, Standard 0: der Hinweis bleibt stehen. Obsidian schließt einen Hinweis auch beim Klick neben die Knöpfe. Die Knopftexte und der Text kommen übersetzt vom Plugin.

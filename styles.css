@@ -985,7 +985,7 @@ body.is-mobile .json-breadcrumb:not(.is-expanded) {
 /* At 390 px the bar has 342 px inside its default padding; six 44 px buttons with 12 px gaps need 360 (English) to 364.5 (German). */
 body.is-mobile .json-toolbar {
   flex-wrap: wrap;
-  column-gap: var(--jv-space-3);
+  gap: var(--jv-space-5) var(--jv-space-3);
   padding-inline: var(--jv-space-4);
 }
 body.is-mobile .json-breadcrumb {

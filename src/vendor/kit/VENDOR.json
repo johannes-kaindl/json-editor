@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.162.1",
-  "sha": "2b149d2",
+  "version": "0.162.2",
+  "sha": "8f78749",
   "code_kit_version": "0.131.1",
   "vendored": "block-writer.ts, unknown-overrides.ts, llm-settings.ts, note-edit.ts, endpoint-secret-hook.ts, endpoint-source.ts, override-guard.ts, link-target.ts, vault-path.ts, shared-settings.ts, output-target.ts, endpoint-origin.ts",
   "note": "Verbatim snapshot aus ZWEI Quellen (obsidian-kit + code-kit); welche Datei woher stammt, sagt ihr eigener Kopf. Never hand-edit. Re-vendor via tools/sync-kit.sh. version/sha gelten AUSSCHLIESSLICH fuer die unter \"vendored\" gelisteten Dateien. kit-obsidian/ siehe dortige VENDOR.json.",

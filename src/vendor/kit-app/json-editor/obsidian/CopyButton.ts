@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.162.1, src/apps/json-editor/obsidian/CopyButton.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.162.2, src/apps/json-editor/obsidian/CopyButton.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { pathToString } from "../../../kit/json-path";
 import type { JsonPath, JsonValue } from "../core/types";
 import { createCopyButton } from "../../../kit-obsidian/copy-button";

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.162.1, src/apps/json-editor/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.162.2, src/apps/json-editor/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Styles der App JSON Editor (nur eigene Regeln, die Kit-Bausteine kommen aus ihren eigenen `*_CSS`-Konstanten). Das Plugin erzeugt daraus `styles.css`. Nur Theme-Variablen (UI-STANDARD). */
 export const JSON_EDITOR_CSS = `/* json-editor — eigene Regeln der App; die Kit-Bausteine kommen aus ihren eigenen *_CSS-Konstanten.
    Direction B visual redesign. Theme-aware: every colour derives from an
@@ -984,7 +984,7 @@ body.is-mobile .json-breadcrumb:not(.is-expanded) {
 /* At 390 px the bar has 342 px inside its default padding; six 44 px buttons with 12 px gaps need 360 (English) to 364.5 (German). */
 body.is-mobile .json-toolbar {
   flex-wrap: wrap;
-  column-gap: var(--jv-space-3);
+  gap: var(--jv-space-5) var(--jv-space-3);
   padding-inline: var(--jv-space-4);
 }
 body.is-mobile .json-breadcrumb {
