@@ -1,3 +1,9 @@
+---
+plugin: json-editor
+bereich: tutorial
+summary: "This walk-through takes you from a fresh install to an edited .json file, a .jsonc file with comments and a JSON code block in a note."
+---
+
 # Getting started
 
 This walk-through takes you from a fresh install to an edited `.json` file, a `.jsonc` file with comments and a JSON code block in a note. It needs about five minutes and no extra setup.

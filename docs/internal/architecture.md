@@ -1,3 +1,9 @@
+---
+plugin: json-editor
+bereich: internal
+summary: "Layout of the json-editor code and where it lives in obsidian-kit."
+---
+
 # Architecture
 
 Layout of `json-editor`. Never loads on its own; the core of `AGENTS.md` points here.

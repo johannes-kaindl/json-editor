@@ -1,3 +1,9 @@
+---
+plugin: json-editor
+bereich: internal
+summary: "Was hier steht, prüft die Naht zum Host: echtes CSS und echte Geometrie, echtes Live-Preview-DOM, echte Klicks (isTrusted), echter Speicherpfad, echter Lebenszyklus."
+---
+
 # GUI-Smoke — Checkliste gegen ein laufendes Obsidian
 
 Was hier steht, prüft die **Naht zum Host**: echtes CSS und echte Geometrie, echtes Live-Preview-DOM, echte Klicks (`isTrusted`), echter Speicherpfad, echter Lebenszyklus. Die vitest-Suite misst das strukturell nicht — sie läuft gegen happy-dom und einen Obsidian-Mock.

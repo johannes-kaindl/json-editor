@@ -1,3 +1,9 @@
+---
+plugin: json-editor
+bereich: internal
+summary: "The why of json-editor: design decisions, deliberately open items and deviations."
+---
+
 # Decisions
 
 The why of `json-editor`: design decisions, deliberately open items and deviations. Never loads on its own; the core of `AGENTS.md` points here. The derivation (including the 2026-06 gap audit with the A11y sections and the 2.x list) stays in the maintainer's cockpit under `$VAULT/25_Coding/obsidian-plugins/json-editor/_SDD/`.
