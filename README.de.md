@@ -6,7 +6,7 @@
 
 Rendert außerdem `` ```json ``- und `` ```jsonc ``-Codeblöcke in Markdown-Notizen als aufklappbare, theme-treue Bäume. Jede strukturelle Änderung an einer `.jsonc`-Datei wird als gezielte Textänderung angewendet — Kommentare und Formatierung bleiben genau da, wo du sie hingeschrieben hast.
 
-**Zielplattform:** Obsidian 1.15.1+ auf Desktop und Mobile. Keine entfernten Ressourcen, keine Telemetrie; ein externer Dienst nur, wenn du für die optionale LLM-Reparatur selbst einen gehosteten Endpunkt einträgst.
+**Zielplattform:** Obsidian 1.16.2+ auf Desktop und Mobile. Keine entfernten Ressourcen, keine Telemetrie; ein externer Dienst nur, wenn du für die optionale LLM-Reparatur selbst einen gehosteten Endpunkt einträgst.
 
 > **Hinweis:** Diese Übersetzung folgt der englischen [`README.md`](README.md). Bei Abweichungen gilt die englische Fassung.
 
@@ -87,7 +87,7 @@ Deine Dateien bleiben in deinem Vault; nur die optionale LLM-Reparatur kann eine
 
 | | |
 |---|---|
-| **Obsidian** | 1.15.1 oder neuer (`minAppVersion`). API-Schlüssel der LLM-Reparatur liegen im Obsidian-Schlüsselbund (`app.secretStorage`). |
+| **Obsidian** | 1.16.2 oder neuer (`minAppVersion`). API-Schlüssel der LLM-Reparatur liegen im Obsidian-Schlüsselbund (`app.secretStorage`). |
 | **Plattform** | Desktop und Mobile. Nicht desktop-only; der Baum hat ein eigenes Touch-Bedienmodell (Langdruck-Menü statt Hover-Schaltflächen, `Alt`+Pfeiltasten zum Umsortieren). |
 | **Abhängigkeiten** | Keine zu installieren. Die beiden Laufzeit-Bibliotheken (`@cfworker/json-schema`, `jsonc-parser`) sind in `main.js` eingebunden. |
 | **Netzwerk** | Keine Telemetrie, keine entfernten Ressourcen, kein Nachladen von Schemata über das Netz. Anfragen gehen nur an deine eingerichteten LLM-Endpunkte: eine Anfrage nach der Modellliste beim Start von Obsidian und im Einstellungs-Tab, um zu sehen, welcher erreichbar ist (ohne Notizinhalt, ein hinterlegter API-Schlüssel geht mit), und für die optionale [LLM-Reparatur](#reparatur-per-llm), wenn du *Reparieren* drückst, der kaputte Block (bei einem langen die Zeilen um den Fehler) an den Endpunkt, den du eingerichtet hast — der eigene Rechner bei einem lokalen Server, Anthropic bei Claude, sonst der eingetragene Anbieter. |

@@ -8,7 +8,7 @@ Renders `` ```json `` and `` ```jsonc `` code blocks inside Markdown notes as co
 
 *Auch auf Deutsch verfügbar: [`README.de.md`](https://github.com/johannes-kaindl/json-editor/blob/main/README.de.md).*
 
-**Target platform:** Obsidian 1.15.1+ on desktop and mobile. No external services of its own, no remote resources, no telemetry. The optional LLM repair talks only to the endpoint you configure.
+**Target platform:** Obsidian 1.16.2+ on desktop and mobile. No external services of its own, no remote resources, no telemetry. The optional LLM repair talks only to the endpoint you configure.
 
 <p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/json-editor/main/docs/images/hero-clip.webp" width="800" alt="A .jsonc file open as source text in Obsidian; a click on Tree turns it into a colour-coded, collapsible tree, then the value of outDir is clicked, changed from ./dist to ./build and confirmed with Enter"></p>
 
@@ -88,7 +88,7 @@ Your files stay in your vault; the optional LLM repair is the one thing that can
 
 | | |
 |---|---|
-| **Obsidian** | 1.15.1 or newer (`minAppVersion`). API keys for the LLM repair are stored in Obsidian's keychain (`app.secretStorage`). |
+| **Obsidian** | 1.16.2 or newer (`minAppVersion`). API keys for the LLM repair are stored in Obsidian's keychain (`app.secretStorage`). |
 | **Platform** | Desktop and mobile. Not desktop-only; the tree has a dedicated touch interaction model (long-press menu instead of hover buttons, `Alt`+arrow reorder). |
 | **Dependencies** | None to install. The two runtime libraries (`@cfworker/json-schema`, `jsonc-parser`) are bundled into `main.js`. |
 | **Network** | No telemetry, no remote resources, no schema fetching over the network. Requests go only to your configured LLM endpoints: a model list request at Obsidian start and in the settings tab to see which one is reachable (no note content, the API key goes along if one is set), and, for the optional [LLM repair](#repair-with-an-llm), when you press *Repair*, the broken block (of a long one, the lines around the error) goes to the endpoint you configured — your own machine for a local server, Anthropic if you choose Claude, otherwise the provider you entered. |
@@ -165,7 +165,7 @@ Hover and drag-and-drop don't exist on touch, so the row actions are consolidate
 
 ## Command line
 
-The plugin adds commands to Obsidian's command line interface (switch it on in Obsidian's general settings). The commands need Obsidian 1.12.2 or newer, and this plugin needs 1.15.1 anyway. They work against the running desktop app and answer in English. In a vault that is not the default vault they are reached only with `vault=<name>` as the **first** argument; without it the command line answers `Error: Command … not found`. The exit code of the command line is 0 even for an error and nothing goes to stderr: read `ok` in the `format=json` answer, or call through `obsidian-shell run`, which turns an error into exit code 20.
+The plugin adds commands to Obsidian's command line interface (switch it on in Obsidian's general settings). The commands need Obsidian 1.12.2 or newer, and this plugin needs 1.16.2 anyway. They work against the running desktop app and answer in English. In a vault that is not the default vault they are reached only with `vault=<name>` as the **first** argument; without it the command line answers `Error: Command … not found`. The exit code of the command line is 0 even for an error and nothing goes to stderr: read `ok` in the `format=json` answer, or call through `obsidian-shell run`, which turns an error into exit code 20.
 
 | Command | Parameters | What it does |
 |---|---|---|

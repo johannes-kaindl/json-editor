@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Requires Obsidian 1.16.2 or later.
+
+### Fixed
+
+- Docs: the README now says that configured LLM endpoints are asked for their model list at Obsidian start and in the settings tab; no note content is sent before you press Repair.
+
 ## [1.29.1] — 2026-12-23
 
 ### Fixed
