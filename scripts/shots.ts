@@ -26,7 +26,7 @@
  * python3 ~/.claude/hooks/obsidian-cdp-lock.py acquire --label json-editor --intent "shots" --exclusive focus --port <port> --ttl 300
  *
  * npm run shots -- --port <port> --deploy         # alles aufnehmen, vorher deployen
- * npm run shots -- --only hero.png                  # ein Bild nachziehen
+ * npm run shots -- --only tree-view.png             # ein Bild nachziehen
  * npm run shots -- --list                           # Vertrag anzeigen
  * ```
  *
@@ -102,7 +102,7 @@ let reparaturStub: { stop(): Promise<void> } | null = null;
 interface Shot {
   name: string;
   /** Klasse nach dem Bild-Standard — steuert, ob ein Vorschaubild entsteht. */
-  klasse: "hero" | "feature" | "detail";
+  klasse: "feature" | "detail";
   /** Stellt den Zustand her und liefert den Ausschnitt (null = nicht aufnehmbar). */
   run(cdp: Cdp): Promise<Rect | null>;
   /** Der Zeiger bleibt fuer die Aufnahme stehen — bei Bildern, die einen Hover zeigen. */
@@ -209,25 +209,6 @@ async function kappeAnZeile(cdp: Cdp, box: Rect, maxRatio: number): Promise<Rect
 }
 
 const SHOTS: Shot[] = [
-  {
-    name: "hero.png",
-    klasse: "hero",
-    async run(cdp) {
-      if (!(await oeffneJson(cdp, JSON_DATEI))) return null;
-      // Eine Zeile anklicken, damit der Brotkrumen etwas zeigt — er ist sonst leer, und
-      // ein leeres Element in der Werkzeugleiste sieht im Bild wie ein Fehler aus.
-      await cdp.evaluate(`
-        const view = app.workspace.getMostRecentLeaf(app.workspace.rootSplit).view;
-        const row = view.containerEl.querySelector('.json-row[data-path="settings.theme.mode"]');
-        if (row) row.querySelector(".json-key")?.click();
-        await new Promise((r) => setTimeout(r, 300));
-        return true;
-      `);
-      // Das ganze Fenster: Dateiliste links, Baum rechts. Der Hero soll erklaeren, WO
-      // das passiert — ein Ausschnitt allein koennte jede beliebige Anwendung sein.
-      return null;
-    },
-  },
   {
     name: "tree-view.png",
     klasse: "feature",
@@ -527,16 +508,13 @@ async function main(): Promise<void> {
         await cdp
           .evaluate(`for (const t of document.querySelectorAll(".tooltip")) t.remove(); return true;`)
           .catch(() => undefined);
-        // hero.png nimmt bewusst das ganze Fenster auf (box === null bedeutet hier NICHT
-        // Fehlschlag) — deshalb entscheidet der Name, nicht der Rueckgabewert.
-        const ganzesFenster = shot.name === "hero.png";
-        if (!box && !ganzesFenster) {
+        if (!box) {
           console.log(`  ✗ ${shot.name} — Zustand kam nicht zustande`);
           fehlend++;
           continue;
         }
         // Der Reparatur-Dialog ist einspaltig nur noch rund 900 px breit: mit Faktor 2 aufgenommen und auf 1200 heruntergerechnet, sonst begrenzt der README-Lint die Anzeige auf die halbe Dateibreite.
-        const png = await capture(cdp, box ?? undefined, shot.name === "repair-modal.png" ? 2 : 1);
+        const png = await capture(cdp, box, shot.name === "repair-modal.png" ? 2 : 1);
         console.log(
           `  ✓ ${await writeShot(cdp, shot.name, png, { ...opts, thumb: shot.klasse === "detail" })}`,
         );

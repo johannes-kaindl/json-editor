@@ -10,7 +10,7 @@ Rendert außerdem `` ```json ``- und `` ```jsonc ``-Codeblöcke in Markdown-Noti
 
 > **Hinweis:** Diese Übersetzung folgt der englischen [`README.md`](README.md). Bei Abweichungen gilt die englische Fassung.
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/json-editor/main/docs/images/hero.png" width="820" alt="Eine .json-Datei im Baummodus in Obsidian: links die Dateiliste, rechts eine Werkzeugleiste mit Brotkrumen, Suchfeld und Tree/Source-Pillen über einem farbig ausgezeichneten, klappbaren Baum der Datei.">
+<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/json-editor/main/docs/images/hero-clip.webp" width="800" alt="Eine .jsonc-Datei als Quelltext in Obsidian; ein Klick auf „Tree“ macht daraus einen farbigen, klappbaren Baum, dann wird der Wert von outDir angeklickt, von ./dist auf ./build geändert und mit Enter bestätigt"></p>
 
 ---
 

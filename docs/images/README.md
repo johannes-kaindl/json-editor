@@ -8,7 +8,7 @@ They are **not** taken by hand: `npm run shots` drives a running Obsidian over t
 
 | File | Class | Referenced by | Must show |
 |---|---|---|---|
-| `hero.png` | hero | `README.md`, `README.de.md` | The whole window: `trailhead.json` open in tree mode, toolbar with breadcrumb, search and the Tree/Source pills, nested blocks with collapse chips. One look must answer "what is this". |
+| `hero-clip.webp` | hero-video | `README.md`, `README.de.md` (top) | The README clip from clipwerk (`plugins/json-editor`, built with `bin/plugin-stueck json-editor`), from the recording `jsonc-baum/` (§ Store listing): source, click **Tree**, click the value of `outDir`, type `./build`, Enter. Each action is announced next to its spot before it happens, the rest of the window is dimmed. 12 s, 1280 px wide, animated WebP (loop). Not taken by `npm run shots`. |
 | `tree-view.png` | feature | both READMEs | Tree close up: nested object and array blocks, one row hovered so its actions are visible (rename ✎, delete ✕, type switch T, drag handle ⋮⋮), the breadcrumb showing the active path. |
 | `source-view.png` | feature | both READMEs | `tsconfig.jsonc` in source mode: CodeMirror highlighting **with the comments visible** — this is what the JSONC path is about, and the mode pills show Source is active. |
 | `search.png` | feature | both READMEs | Search active with a live match count, matching rows highlighted, non-matching ones filtered away. |
@@ -38,7 +38,7 @@ No servers, no accounts, no network: everything in these pictures is local files
 
 The pictures for the Obsidian store and the README clip are composed in clipwerk from recordings of this repo, made by `scripts/listing.ts` (`npm run listing`). It shares the recipes with `shots.ts` through `scripts/motive.ts` and never touches the images above. The output (`out/listing/`) is not tracked; next to each picture lies a JSON file with its size, the font size of the main spot, commit, versions and date.
 
-State: default theme in dark, no sidebars, no ribbon, no status bar. Desktop at 200 % zoom (sequence 150 %) (`Cmd` and `+`), because the tree font has only 13 px; phone in Obsidian's mobile emulation, 440 × 956 (iPhone Pro Max), four image pixels per CSS pixel. The emulation is not the device: layout and colours were compared with a real iPhone on 2026-12-22; at 402 × 874 the toolbar wraps in the emulation (it needs 360 of 354 points), on the device it does not (351).
+State: default theme in dark, no sidebars, no ribbon, no status bar. Desktop at 200 % zoom (sequence 150 %) (`Cmd` and `+`), because the tree font has only 13 px; phone in Obsidian's mobile emulation, 440 × 956 (iPhone Pro Max), four image pixels per CSS pixel. The emulation is not the device: layout and colours were compared with a real iPhone on 2026-12-22. Up to 1.29.0 the toolbar wrapped in the emulation at 402 × 874; since 1.29.1 it fits on one line even at 390 (336 of 350 points).
 
 The still pictures use shorter versions of some notes, `fixture/listing/`: at a readable size a store picture holds about 20 characters per line. The driver writes them into the staging vault and puts the originals back at the end; the sequence and the README images use the originals.
 

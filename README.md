@@ -10,7 +10,7 @@ Renders `` ```json `` and `` ```jsonc `` code blocks inside Markdown notes as co
 
 **Target platform:** Obsidian 1.15.1+ on desktop and mobile. No external services of its own, no remote resources, no telemetry. The optional LLM repair talks only to the endpoint you configure.
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/json-editor/main/docs/images/hero.png" width="820" alt="A .json file open in Obsidian in tree mode: the file list on the left, and on the right a toolbar with breadcrumb, search field and Tree/Source pills above a colour-coded, collapsible tree of the file.">
+<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/json-editor/main/docs/images/hero-clip.webp" width="800" alt="A .jsonc file open as source text in Obsidian; a click on Tree turns it into a colour-coded, collapsible tree, then the value of outDir is clicked, changed from ./dist to ./build and confirmed with Enter"></p>
 
 ---
 

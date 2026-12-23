@@ -31,7 +31,7 @@ const ZOOM = 2;
 const BLATT = [420, 340] as const;
 /** `bedienung`: breiter, sonst stehen die Knoepfe der Zeile rechts neben dem Blatt. */
 const BLATT_ZEILE = [520, 400] as const;
-/** iPhone Pro Max. Bei 402 × 874 steht die Werkzeugleiste am Geraet in einer Zeile (351 von 354 Punkten), in der Emulation nicht: sie braucht dort 360 (Schrift breiter, gemessen 2026-12-22). */
+/** iPhone Pro Max. Bis 1.29.0 brach die Werkzeugleiste in der Emulation bei 402 × 874 um; seit 1.29.1 passt sie auch bei 390 Punkten in eine Zeile (336 von 350, Smoke M1). */
 const TELEFON: Rect = { x: 0, y: 0, width: 440, height: 956 };
 /** Sequenz: 800 × 340 CSS-Pixel bei 150 %. Hoeher darf das Blatt nicht sein, sonst faellt die Baumzeile (13 px) im Clip unter 26 px (Fensterhoehe dort 688). */
 const SEQUENZ = { name: "jsonc-baum", zoom: 1.5, breite: 1200, hoehe: 510, dichte: 2 };
