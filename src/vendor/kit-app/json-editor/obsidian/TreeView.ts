@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/json-editor/obsidian/TreeView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.162.1, src/apps/json-editor/obsidian/TreeView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { canHoldInTree, valueAtStrict } from "../../../kit/json-document";
 import { type JsonType, JsonEditError, editValue, jsonTypeOf } from "../../../kit/json-edit";
 import { parsePathStr, pathToString, findMatches } from "../../../kit/json-path";
@@ -347,9 +347,13 @@ export class TreeView {
     // Capture state that the full re-render would otherwise drop (blocker 1.8):
     // the active row, a delete fallback, whether focus was inside the tree,
     // scroll position, and which containers diverge from the depth default.
-    const previousPathStr = this.activeRow?.getAttribute("data-path") ?? null;
-    const fallbackPathStr = this.siblingFallbackPathStr(this.activeRow);
-    const hadFocus = this.container.contains(activeDoc().activeElement);
+    // A row that holds the focus is the active one, also when a click or an inline
+    // editor put it there: `activeRow` only follows the keyboard.
+    const focused = activeDoc().activeElement;
+    const hadFocus = this.container.contains(focused);
+    const row = (hadFocus ? focused?.closest<HTMLElement>('.json-row[role="treeitem"]') : null) ?? this.activeRow;
+    const previousPathStr = row?.getAttribute("data-path") ?? null;
+    const fallbackPathStr = this.siblingFallbackPathStr(row);
     const scroller = this.scrollParent();
     const prevScroll = scroller.scrollTop;
     const prevCollapsed = this.collectCollapseState();
@@ -734,7 +738,8 @@ export class TreeView {
       this.activeRow = initial;
       // Only pull focus back into the tree if it was there before the
       // re-render — otherwise we'd steal focus from elsewhere in the app.
-      if (hadFocus) initial.focus();
+      // `focus()` would scroll to the row and undo the scroll position restored just before.
+      if (hadFocus) initial.focus({ preventScroll: true });
     }
 
     treeRoot.addEventListener("keydown", (e) => this.handleKeydown(e));
@@ -1086,13 +1091,14 @@ function cssEscapeAttr(v: string): string {
  * The focus goes to the enclosing row rather than to `document.body`, because
  * `TreeView.render()` restores keyboard focus only if it was inside the tree
  * before the re-render — blurring to the body would silently drop the caret out
- * of the tree on every commit.
+ * of the tree on every commit. It must not scroll: a row is as tall as its whole
+ * subtree, and the view would move under the reader (measured 2026-12-23: 92 px).
  */
 function releaseEditorFocus(editor: HTMLElement): void {
   const row = editor.closest<HTMLElement>(".json-row");
   if (row) {
     if (!row.hasAttribute("tabindex")) row.setAttribute("tabindex", "-1");
-    row.focus();
+    row.focus({ preventScroll: true });
   }
   // Even with a row present the editor can keep the focus (a row that is not
   // focusable in this environment); blur explicitly rather than assume.

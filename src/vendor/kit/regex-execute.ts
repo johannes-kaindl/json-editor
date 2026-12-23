@@ -1,4 +1,4 @@
-// vendored from code-kit@0.131.0, src/ts/pure/regex-execute.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.131.1, src/ts/pure/regex-execute.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Origin: obsidian-plugins `obsidian-kit/src/apps/transmute/core/regex/execute.ts` (and `Hit` of `core/types.ts`, here `RegexHit` because `vector-index`
 // already has a `Hit`), moved for the second user (the pseudonymizer). The code is the original's, but for the step after an empty match (by code point under
 // `u`/`v`) and the options `ignoreTrailingCr` and `maxLineChars`.

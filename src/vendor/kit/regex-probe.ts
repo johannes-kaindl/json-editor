@@ -1,4 +1,4 @@
-// vendored from code-kit@0.131.0, src/ts/pure/regex-probe.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.131.1, src/ts/pure/regex-probe.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Origin: obsidian-plugins `obsidian-kit/src/apps/transmute/core/regex/probe.ts`, moved for the second user (the pseudonymizer). The rule parameter is the
 // structural minimum `RegexRule`. Since Welle 47 it probes the start and end of many lines instead of the start of the longest one only. `probeGrowth`
 // (Welle 48) is `tooSlow` and `classSamples` of the pattern file of the pseudonymizer (`apps/pseudonymizer/core/patterns`); one difference: its lines grew

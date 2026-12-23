@@ -65,8 +65,12 @@ import {
 } from "../../../tools/obsidian-cdp/cdp.js";
 import { echoText, startLlmStub } from "../../../tools/obsidian-cdp/llm-stub.js";
 import { type Bilanz, createBilanz, parseArgs, runDriver } from "../../../tools/obsidian-cdp/bilanz.js";
+import { mobilAus, mobilEin } from "../../../tools/obsidian-cdp/chat-layout.js";
+import { aendereAusdruck, type FakeAenderung, type FakeAenderungErgebnis } from "../../../tools/obsidian-cdp/fake-manager.js";
+import { bereichSetzen } from "../../../tools/obsidian-cdp/listing.js";
 import { capture } from "../../../tools/obsidian-cdp/shot.js";
 import { buildHerkunft, requireEigenerBuild } from "../../../tools/obsidian-cdp/vault.js";
+import { JSON_EDITOR_STRINGS } from "../src/vendor/kit-app/json-editor/strings.js";
 
 /** In-page: the repair modal shows ONE redline column (since Welle 34). `cols[0]` = the original (same + struck-through), `cols[1]` = the proposal (same + underlined); an absent redline gives `[]`. */
 const SPALTEN_JS = `
@@ -196,6 +200,7 @@ const PUNKTE_JE_SECTION: Record<string, readonly string[]> = {
     "D4 .jsonc-Edit erhält die Kommentare",
     "D5 Reorder nimmt den anhängenden Kommentar mit, den abgetrennten nicht",
     "D6 Löschen eines Objekts mit Kindern: keine Rückfrage, Meldung mit Rückgängig, der Knopf stellt es wieder her",
+    "D7 Nach Enter im Wertfeld steht die Werkzeugleiste an derselben Stelle, nichts scrollt",
   ],
   codeblock: [
     "E1 Gültiger ```json-Block rendert als Tree",
@@ -214,6 +219,7 @@ const PUNKTE_JE_SECTION: Record<string, readonly string[]> = {
     "F5b Block mit Schluss-Leerzeile in einer CRLF-Notiz: Anwenden schreibt (nicht „geändert“) und behält CRLF",
     "F6 Ungültige Antwort sperrt Anwenden und lässt die Notiz unberührt",
     "F7 Große Datei: die Anfrage trägt nur das Fenster, der Vorschlag die ganze Datei, Anwenden schreibt byte-genau",
+    "F8 Ausgefallener gewählter Endpunkt: nichts wird gesendet, das Modal nennt den Grund; „Automatisch“ bleibt",
     "G1 Bearer-Token geht geschwärzt raus, der Vorschlag trägt das Original zurück",
     "G2 PEM als JSON-String (\\n escaped) geht geschwärzt raus und kommt wertgleich zurück",
     "G3 PEM mit echten Zeilenumbrüchen (kaputtes JSON) kommt als gültiges JSON zurück",
@@ -231,6 +237,9 @@ const PUNKTE_JE_SECTION: Record<string, readonly string[]> = {
   ],
   einstellungen: [
     "I1 Die Verbindungs-Zeile des Einstellungs-Tabs zeichnet bei jedem Öffnen neu, nicht nur beim ersten",
+  ],
+  mobil: [
+    "M1 Handy, 390 Punkte: alle Knöpfe der Werkzeugleiste in einer Zeile, deutsch und englisch, Tippflächen 44 Punkte",
   ],
 };
 /** Wird in `main` mit der Soll-Liste der gewaehlten Abschnitte neu gebildet; bis dahin ohne Nenner. */
@@ -515,6 +524,188 @@ async function pruefeClaude(cdp: Cdp, notiz: (block: string) => string): Promise
     if (manager) await entferneFakeManager(cdp, { pluginId: MANAGER, invalidiere: [PLUGIN_ID] }).catch(() => undefined);
     await stub.stop();
   }
+}
+
+/** F8 — zwei Endpunkte an einem Stub: `wahl` ist gewaehlt, `ersatz` waere der automatische. Wer die Anfrage bekam, sagt das Modell.
+ *  Der Klick geht auf den Reparatur-Knopf der Fehlerkarte; gemessen werden die Anfragen am Draht und der Satz im Modal. */
+async function pruefeAusfall(cdp: Cdp, notiz: (block: string) => string): Promise<void> {
+  const F8 = PUNKTE_JE_SECTION.repair!.find((n) => n.startsWith("F8 "))!;
+  const WAHL = "smoke-wahl";
+  const ERSATZ = "smoke-ersatz";
+  const knopfSel = `.markdown-reading-view .json-codeblock.is-error .json-codeblock-repair`;
+  const stub = await startLlmStub({ cors: false, models: [WAHL, ERSATZ], antwort: () => ({ text: '{"a": 1, "b": [1, 2]}', model: WAHL }) });
+  const teile: string[] = [];
+  const fehler: string[] = [];
+  const einbau = async (wahl: Record<string, string>): Promise<void> => {
+    await installFakeManager(cdp, {
+      endpunkte: [
+        { id: "wahl", label: "Wahl", url: stub.url, models: [WAHL], defaultModel: WAHL },
+        { id: "ersatz", label: "Ersatz", url: stub.url, models: [ERSATZ], defaultModel: ERSATZ },
+      ],
+      invalidiere: [PLUGIN_ID],
+    });
+    await cdp.evaluate(`const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]; p.settings.choice = ${JSON.stringify(wahl)}; p.llm.invalidate(); return true;`);
+  };
+  const aendere = async (a: FakeAenderung): Promise<void> => {
+    const r = await cdp.evaluate<FakeAenderungErgebnis & { fehler?: string }>(aendereAusdruck(a));
+    if (r.fehler !== undefined || r.unbekannt.length) throw new Error(`Fake-Manager: ${r.fehler ?? `unbekannte ID ${r.unbekannt.join(", ")}`}`);
+  };
+  /** Ein Reparaturlauf: wer wurde gefragt, und was steht danach im Modal? */
+  const laufe = async (): Promise<{ modelle: string[]; meldung: string | null; vorschlag: boolean }> => {
+    stub.loescheMitschnitt();
+    if (!(await klick(cdp, elImView(`return root.querySelector(${JSON.stringify(knopfSel)});`)))) throw new Error("Reparatur-Knopf nicht klickbar");
+    const ende = await pollUntil<{ meldung: string | null; vorschlag: boolean }>(
+      cdp,
+      `
+        const st = document.querySelector(".json-repair-modal .json-repair-status.is-error");
+        const apply = document.querySelector(".json-repair-modal .modal-button-container button.mod-cta");
+        const vorschlag = Boolean(document.querySelector(".json-repair-modal .okit-redline")) && Boolean(apply) && !apply.disabled;
+        return st || vorschlag ? { meldung: st ? st.textContent : null, vorschlag } : null;
+      `,
+      15_000,
+      300,
+    );
+    await cdp.evaluate(`document.querySelector(".json-repair-modal .modal-button-container button")?.click(); return true;`);
+    await pollUntil<boolean>(cdp, `return document.querySelector(".json-repair-modal") ? null : true;`, 5000, 250);
+    const modelle = stub.anfragen().filter((a) => a.route === "chat").map((a) => String((a.json as { model?: string } | null)?.model));
+    return { modelle, meldung: ende?.meldung ?? null, vorschlag: ende?.vorschlag ?? false };
+  };
+  const text = (r: Awaited<ReturnType<typeof laufe>>): string => `${r.modelle.length} Anfrage(n)${r.modelle.length ? ` an ${r.modelle.join(", ")}` : ""}${r.meldung ? `, Modal ${JSON.stringify(r.meldung.slice(0, 70))}` : r.vorschlag ? ", Vorschlag" : ", weder Meldung noch Vorschlag"}`;
+  try {
+    createdFiles.add(SMOKE_REPAIR_NOTE);
+    await cdp.evaluate(`
+      const path = ${JSON.stringify(SMOKE_REPAIR_NOTE)};
+      const body = ${JSON.stringify(notiz('{"a": 1, "b": [1, 2,,]'))};
+      const existing = app.vault.getAbstractFileByPath(path);
+      if (existing) await app.vault.modify(existing, body); else await app.vault.create(path, body);
+      let leaf = app.workspace.getMostRecentLeaf(app.workspace.rootSplit);
+      if (!leaf || !leaf.parent) leaf = app.workspace.getLeaf(true);
+      await leaf.openFile(app.vault.getAbstractFileByPath(path), { state: { mode: "preview" } });
+      app.workspace.setActiveLeaf(leaf, { focus: true });
+      return true;
+    `);
+    await pollUntil<boolean>(cdp, inView(`return root.querySelector(${JSON.stringify(knopfSel)}) ? true : null;`), 15_000, 400);
+    for (const [fall, satz] of [["disabled", "is switched off"], ["not-found", "no longer exists"], ["secret-missing", "needs an API key"]] as const) {
+      await einbau({ endpointId: "wahl", model: WAHL });
+      const vor = await laufe(); // Kontrolle: vor dem Ausfall geht die Anfrage an den gewaehlten
+      if (fall === "disabled") await aendere({ enabled: { wahl: false } });
+      else if (fall === "not-found") await aendere({ entferne: ["wahl"] });
+      else await cdp.evaluate(`app.plugins.plugins["llm-endpoint-manager"].api.materialize = async () => ({ error: "secret-missing" }); app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].llm.invalidate(); return true;`);
+      const nach = await laufe();
+      if (!(vor.modelle.length === 1 && vor.modelle[0] === WAHL && vor.vorschlag && nach.modelle.length === 0 && !nach.vorschlag && (nach.meldung ?? "").includes(satz))) fehler.push(fall);
+      teile.push(`${fall}: vorher ${text(vor)}; nachher ${text(nach)}`);
+    }
+    await einbau({});
+    await aendere({ enabled: { wahl: false } });
+    const auto = await laufe();
+    if (!(auto.modelle.length === 1 && auto.modelle[0] === ERSATZ && auto.vorschlag)) fehler.push("Automatisch");
+    teile.push(`Automatisch: ${text(auto)}`);
+    check(F8, fehler.length === 0, `${teile.join(" | ")}${fehler.length ? ` || FEHLER: ${fehler.join(", ")}` : ""}`);
+  } catch (e) {
+    unmeasured(F8, `Messung abgebrochen: ${(e as Error).message}${teile.length ? ` (bis dahin: ${teile.join(" | ")})` : ""}`);
+  } finally {
+    await entferneFakeManager(cdp, { invalidiere: [PLUGIN_ID] }).catch(() => undefined);
+    await cdp.evaluate(`app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].settings.choice = {}; return true;`).catch(() => undefined);
+    await stub.stop();
+  }
+}
+
+/** D7 — die Lage der Werkzeugleiste und jeder `scrollTop` ueber dem Baum, vor und nach Enter im Wertfeld, in einem niedrigen Blatt
+ *  (800 × 340: so faellt ein Rollen der Ansicht auf, gefunden in der Aufnahme `jsonc-baum`). Getippt wird echt (`isTrusted`). */
+async function pruefeRuheNachEnter(cdp: Cdp): Promise<void> {
+  const D7 = PUNKTE_JE_SECTION.editieren!.find((n) => n.startsWith("D7 "))!;
+  const lage = (): Promise<{ oben: number; gescrollt: string[] } | null> =>
+    cdp.evaluate(inView(`
+      const leiste = root.querySelector(".json-toolbar");
+      if (!leiste) return null;
+      const gescrollt = [];
+      for (let e = root.querySelector(".json-tree-root"); e; e = e.parentElement) if (e.scrollTop !== 0) gescrollt.push(e.className.split(" ").slice(0, 2).join(".") + " " + Math.round(e.scrollTop));
+      return { oben: Math.round(leiste.getBoundingClientRect().top * 10) / 10, gescrollt };
+    `));
+  const fenster = await cdp.evaluate<number[]>(`return window.require("electron").remote.getCurrentWindow().getSize();`);
+  try {
+    const teile: string[] = [];
+    const fehler: string[] = [];
+    // Eine Zeile oben im Bild und eine, die der Nutzer erst heranrollt: beide duerfen sich durch das Bestaetigen nicht bewegen.
+    for (const [pfad, rollen] of [["compilerOptions.outDir", 0], ["compilerOptions.o17", 150]] as const) {
+      const optionen: Record<string, unknown> = { target: "ES2022", outDir: "./dist" };
+      for (let i = 0; i < 24; i++) optionen[`o${i}`] = `wert ${i}`;
+      await openJsonFile(cdp, SMOKE_JSON, JSON.stringify({ compilerOptions: optionen }, null, 2));
+      await runCommand(cdp, "expand-all");
+      await bereichSetzen(cdp, 800, 340);
+      const zeile = `.json-row[data-path="${pfad}"]`;
+      await cdp.evaluate(inView(`
+        for (let e = root.querySelector(".json-tree-root"); e; e = e.parentElement) if (/auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight) { e.scrollTop = ${rollen}; break; }
+        await new Promise((r) => setTimeout(r, 300));
+        return true;
+      `));
+      // Der Klick-Helfer rollt sein Ziel selbst in die Mitte; das geschieht hier vorab, damit nur die Bewegung des Pruefling zaehlt.
+      await cdp.evaluate(inView(`root.querySelector('${zeile} .json-editable')?.scrollIntoView({ block: "center" }); await new Promise((r) => setTimeout(r, 300)); return true;`));
+      const vor = await lage();
+      const offen = (await klick(cdp, elImView(`return root.querySelector('${zeile} .json-editable');`))) && (await pollUntil<boolean>(cdp, inView(`return root.querySelector(".json-inline-edit") ? true : null;`), 4000, 100));
+      await cdp.send("Input.insertText", { text: "./build" });
+      const imFeld = await lage();
+      const k = { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 };
+      await cdp.send("Input.dispatchKeyEvent", { type: "keyDown", text: "\r", ...k });
+      await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", ...k });
+      const fertig = await pollUntil<boolean>(cdp, inView(`return !root.querySelector(".json-inline-edit") && root.querySelector('${zeile}')?.textContent.includes("./build") ? true : null;`), 4000, 100);
+      await new Promise((r) => setTimeout(r, 400));
+      const nach = await lage();
+      const fokus = await cdp.evaluate<string | null>(`return document.activeElement?.getAttribute("data-path") ?? null;`);
+      const still = Boolean(vor && imFeld && nach) && vor!.oben === nach!.oben && vor!.oben === imFeld!.oben && vor!.gescrollt.join() === nach!.gescrollt.join();
+      if (!(offen && fertig && still && fokus === pfad)) fehler.push(pfad);
+      const z = (l: typeof vor): string => (l ? `${l.oben} px (${l.gescrollt.join(", ") || "nichts gescrollt"})` : "—");
+      teile.push(`${pfad}: Leiste oben vorher ${z(vor)}, im Feld ${z(imFeld)}, nach Enter ${z(nach)}, Fokus ${String(fokus)}`);
+    }
+    check(D7, fehler.length === 0, teile.join(" | "));
+  } catch (e) {
+    unmeasured(D7, `Messung abgebrochen: ${(e as Error).message}`);
+  } finally {
+    await cdp.evaluate(`window.require("electron").remote.getCurrentWindow().setSize(${fenster.join(", ")}); return true;`).catch(() => undefined);
+  }
+}
+
+/** M1 — die echte Mobil-Emulation (390 × 844). Sie laedt Obsidian neu, deshalb laeuft der Punkt ganz am Ende und mit eigener Verbindung.
+ *  Deutsch: die Texte der Umschalter werden eingesetzt (dieselben wie in der deutschen Oberflaeche), der Rest der Leiste ist sprachlos. */
+async function pruefeMobil(cdp: Cdp, haenge: () => Promise<Cdp>): Promise<Cdp> {
+  const M1 = PUNKTE_JE_SECTION.mobil![0]!;
+  let c = cdp;
+  try {
+    c = await mobilEin(cdp, haenge);
+    await openJsonFile(c, SMOKE_JSON, JSON.stringify(SMOKE_DATA, null, 2));
+    const teile: string[] = [];
+    let ok = true;
+    for (const sprache of ["en", "de"] as const) {
+      const texte = [JSON_EDITOR_STRINGS[sprache]["view.tree"], JSON_EDITOR_STRINGS[sprache]["view.source"]];
+      const m = await c.evaluate<{ innen: number; belegt: number; zeilen: number; knoepfe: number; klein: string[]; abstand: string } | null>(inView(`
+        const leiste = root.querySelector(".json-toolbar");
+        if (!leiste) return null;
+        [...leiste.querySelectorAll(".json-mode-pill")].forEach((e, i) => { e.textContent = ${JSON.stringify(texte)}[i]; });
+        await new Promise((r) => setTimeout(r, 200));
+        const st = getComputedStyle(leiste);
+        const gruppen = [...leiste.children].filter((e) => e.matches(".json-toolbar-btn, .json-mode-toggle") && e.getClientRects().length > 0);
+        const r = gruppen.map((e) => e.getBoundingClientRect());
+        const mitte = new Set(r.map((x) => Math.round((x.top + x.bottom) / 2)));
+        const tipp = [...leiste.querySelectorAll(".json-toolbar-btn, .json-mode-pill")].filter((e) => e.getClientRects().length > 0);
+        return {
+          innen: leiste.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight),
+          belegt: Math.round((r.reduce((n, x) => n + x.width, 0) + parseFloat(st.columnGap) * (r.length - 1)) * 10) / 10,
+          zeilen: mitte.size, knoepfe: tipp.length, abstand: st.columnGap,
+          klein: tipp.map((e) => [e.className.split(" ").at(-1), e.getBoundingClientRect()]).filter(([, b]) => b.width < 43.5 || b.height < 43.5).map(([n, b]) => n + " " + Math.round(b.width) + "x" + Math.round(b.height)),
+        };
+      `));
+      if (shotPfad !== null) writeFileSync(shotPfad.replace(/(\.png)?$/, `-mobil-${sprache}.png`), await capture(c));
+      if (!m || m.zeilen !== 1 || m.knoepfe !== 6 || m.klein.length > 0) ok = false;
+      teile.push(m ? `${sprache}: ${m.knoepfe} Knöpfe in ${m.zeilen} Zeile(n), belegt ${m.belegt} von ${m.innen} (Abstand ${m.abstand})${m.klein.length ? `, unter 44: ${m.klein.join(", ")}` : ""}` : `${sprache}: keine Werkzeugleiste`);
+    }
+    check(M1, ok, teile.join(" | "));
+  } catch (e) {
+    unmeasured(M1, `Messung abgebrochen: ${(e as Error).message}`);
+  } finally {
+    await c.evaluate(`const f = app.vault.getAbstractFileByPath(${JSON.stringify(SMOKE_JSON)}); if (f) await app.vault.delete(f); return true;`).catch(() => undefined);
+    await mobilAus(c);
+  }
+  return c;
 }
 
 const SECTIONS: Section[] = [
@@ -1319,6 +1510,8 @@ const SECTIONS: Section[] = [
         Boolean(weg) && Boolean(meldung) && Boolean(wieder),
         !geloescht ? "Löschen-Knopf nicht klickbar" : !weg ? "Zeile blieb in der Datei" : !meldung ? "keine Meldung mit Rückgängig-Knopf" : wieder ? `weg, Meldung „${meldung.trim()}“, per Knopf zurück` : "Knopf stellte die Zeile nicht wieder her",
       );
+
+      await pruefeRuheNachEnter(cdp);
     },
   },
 
@@ -1914,6 +2107,7 @@ const SECTIONS: Section[] = [
         );
 
         await pruefeClaude(cdp, notiz);
+        await pruefeAusfall(cdp, notiz);
       } finally {
         await stub.stop();
         await cdp
@@ -2133,6 +2327,11 @@ const SECTIONS: Section[] = [
           : `Aufbauten nach dem 1., 2., 3. Öffnen (kumuliert): ${zaehler.join(", ")}${waechst ? "" : " — erwartet 1, 2, 3 (genau ein Aufbau je Öffnen)"}`,
       );
     },
+  },
+  {
+    key: "mobil",
+    title: "M — Handy-Emulation (läuft nach dem Aufräumen, sie lädt Obsidian neu)",
+    run: async () => undefined,
   },
 ];
 
@@ -2426,7 +2625,16 @@ async function main(): Promise<void> {
     await zustand.schliesse();
     await einstellungen.schliesse();
     if (istAbgebrochen()) return;   // das Modul druckt die Bilanz und beendet den Prozess selbst
-    cdp.close();
+    let mobil = cdp;
+    if (sections.some((s) => s.key === "mobil")) {
+      mobil = await pruefeMobil(cdp, async () => {
+        const c = await attachTo("workspace", port, vault);
+        if (!c) throw new Error("kein Fenster nach dem Umschalten auf die Mobil-Emulation");
+        await requireVisible(c);
+        return c;
+      });
+    }
+    mobil.close();
     // Auch nach einem Abbruch: nie aufgezeichnete Punkte zaehlen als „nichts gemessen“.
     if (herkunftsWarnung !== null) {
       console.log("⚠️  Herkunft des gemessenen Builds ungeprueft — s. Warnung oben.");

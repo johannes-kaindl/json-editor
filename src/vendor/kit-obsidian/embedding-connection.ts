@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/obsidian/embedding-connection.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.162.1, src/obsidian/embedding-connection.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Embedding-Anbindung eines Fachplugins (`createLlmConnection({ capability: "embedding" })`): Endpunkt-Quelle (Manager oder
  *  lokale Liste mit Schlüsselbund), gemerkte Auflösung mit Index-Passung, Modellliste, ein `Embedder` (code-kit) und der
  *  Settings-Abschnitt für Quelle und Liste. Schmaler als die Chat-Verbindung: kein Modus, kein Anfrage-Abschnitt, kein Streaming,
@@ -313,13 +313,14 @@ export function createEmbeddingConnection(o: EmbeddingConnectionOptions): Embedd
       const model = (pendingModel ?? (r.source.sentModel || r.source.model)).trim();
       if (!cfg || r.state === "no-endpoint") throw new EmbeddingError("no-endpoint", `Embedding: no endpoint (${r.source.reason ?? "no-endpoint"})`);
       if (model === "") throw new EmbeddingError("no-endpoint", "Embedding: no model chosen");
-      const key = `${normalizeEndpoint(cfg.url)}\n${cfg.apiKey ?? ""}\n${model}`;
+      const key = `${normalizeEndpoint(cfg.url)}\n${cfg.apiKey ?? ""}\n${model}\n${cfg.allowInsecureHttp === true}`;
       if (!client || client.key !== key) {
         const e = o.embed ?? {};
         client = {
           key,
           embedder: createEmbeddingClient({
             endpoint: cfg.url, model, ...(cfg.apiKey ? { apiKey: cfg.apiKey } : {}),
+            ...(cfg.allowInsecureHttp === true ? { allowInsecureHttp: true } : {}),
             transport: e.transport ?? requestUrlEmbedTransport,
             ...(e.batchSize !== undefined ? { batchSize: e.batchSize } : {}),
             ...(e.requestTimeoutMs !== undefined ? { requestTimeoutMs: e.requestTimeoutMs, timers: e.timers ?? clock } : {}),

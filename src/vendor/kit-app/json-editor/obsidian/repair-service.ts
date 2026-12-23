@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/json-editor/obsidian/repair-service.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.162.1, src/apps/json-editor/obsidian/repair-service.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from "obsidian";
 import { type FenceLang, MODE, type RepairResult, runRepair } from "../core/repair/client";
 import type { SseTransport } from "../../../kit-obsidian/chat-client";
@@ -40,6 +40,8 @@ export class RepairService {
       capability: "chat",
       // Die Antwort ist ein Dokument, kein Gespraech: Modus „structured“.
       mode: MODE,
+      // Zusage der README: der Block geht nur an den eingestellten Endpunkt. Fällt der gewählte aus, wird nichts gesendet.
+      strictChoice: true,
       // Ohne Stream, wie bisher: eine volle Completion ueber `requestUrl` statt des XHR-Streams.
       stream: false,
       // `anthropic: true`: Claude als Endpunkt des Managers; die Reparatur fragt ihn mit, die Verbindung baut den Messages-Transport.

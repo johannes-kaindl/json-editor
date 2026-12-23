@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Repair with an LLM: when the endpoint you chose is switched off, deleted or has no key, the block no longer goes to another endpoint. Nothing is sent and the repair window says why.
+- The view stays where it is when you confirm a value with Enter; before, it could scroll and push the toolbar out of sight.
+- On phones the toolbar fits on one line again; the buttons keep their size.
+
 ## [1.29.0] — 2026-12-22
 
 ### Changed

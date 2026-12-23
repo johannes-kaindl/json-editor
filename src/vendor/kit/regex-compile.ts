@@ -1,4 +1,4 @@
-// vendored from code-kit@0.131.0, src/ts/pure/regex-compile.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.131.1, src/ts/pure/regex-compile.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Origin: obsidian-plugins `obsidian-kit/src/apps/transmute/core/regex/compile.ts` (with `RuleProblem` and the rule type of `core/types.ts`), moved for the
 // second user (the pseudonymizer). The code is the original's; the rule type became the structural minimum `RegexRule` / `ReplacementRule` (the original's
 // `RuleDraft` has `explanation` on top and is assignable as it is). The compiling itself and the risk guard are `user-regex`; what is here is what a caller

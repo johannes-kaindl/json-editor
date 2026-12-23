@@ -96,7 +96,9 @@ Each entry starts with what you see — the wording is the plugin's own English 
 | This code block is already valid JSON — nothing to repair. | There is nothing to fix. |
 | The model did not answer in time. | The request waits up to 15 minutes; a model that is still loading or a server that went quiet ends it. Load the model first, then press **Try again**. There is no timeout setting. |
 | The model returned the document unchanged. | The model saw nothing to change; try again or edit by hand. |
-| The endpoint's API key is missing in the LLM Endpoint Manager. | Enter the key in the manager. |
+| The chosen endpoint is switched off in the LLM Endpoint Manager. … | Nothing was sent; no other endpoint steps in for the one you chose. Switch it on in the manager, or pick another one (or *automatic*) in this plugin's settings. |
+| The endpoint chosen in this plugin no longer exists in the LLM Endpoint Manager. … | Nothing was sent. Pick another endpoint in this plugin's settings. |
+| The endpoint chosen in the LLM Endpoint Manager needs an API key that isn't stored yet. … | Nothing was sent. Enter the key in the manager. |
 
 ## Getting help
 

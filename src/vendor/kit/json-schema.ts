@@ -1,4 +1,4 @@
-// vendored from code-kit@0.131.0, src/ts/pure/json-schema.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.131.1, src/ts/pure/json-schema.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Origin: obsidian-plugins json-editor `core/schema.ts` (Welle 48, D29). Compile a JSON Schema (draft-07) that somebody else wrote,
 // behind a size cap and a ReDoS guard, and report its errors as `JsonPath`. The interpreter is the caller's (`SchemaEngine`, in the
 // app `@cfworker/json-schema`); this module has no dependency. The sibling `./validate-input` is a small subset of its own for tool

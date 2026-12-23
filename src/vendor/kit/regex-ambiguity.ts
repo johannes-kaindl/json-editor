@@ -1,4 +1,4 @@
-// vendored from code-kit@0.131.0, src/ts/pure/regex-ambiguity.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.131.1, src/ts/pure/regex-ambiguity.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Written here for `pure/user-regex` (Welle 47): the static rules there read the text of a pattern and let through every exponential shape that has no
 // `*` or `+` inside its group, `(a|a?)+$`, `^(a{1,2})+$`, `(.|\s)*x`, `(?:[a-z]|\w)+:`, `(?:\w{0,9}){20}x`.
 //
