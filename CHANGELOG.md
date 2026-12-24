@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Command line actions `json-editor:validate` (check a JSON file against a JSON Schema) and `json-editor:repair-file` (preview of a model repair; applying it is only possible in the app).
+
+### Fixed
+
+- Row buttons stay reachable in a narrow panel.
+
 ## [1.29.2] — 2026-12-23
 
 ### Changed
