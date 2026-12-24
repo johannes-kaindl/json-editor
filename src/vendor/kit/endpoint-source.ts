@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.1, src/pure/endpoint-source.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.167.0, src/pure/endpoint-source.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { hydrateEndpointSecrets, resolveActiveEndpointConfig, type EndpointConfig } from "./endpoint_config";
 import { mayCarryCredentials } from "./loopback";
 import type { SecretStore } from "./secrets";

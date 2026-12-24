@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.164.1"
+      "ref": "0.167.0"
     },
     "code-kit": {
-      "ref": "0.135.0"
+      "ref": "0.145.0"
     }
   },
   "targets": [
@@ -24,7 +24,8 @@
         "vault-path",
         "shared-settings",
         "output-target",
-        "endpoint-origin"
+        "endpoint-origin",
+        "lf-edit"
       ],
       "rewrite": [["../vendor/code-kit/pure/", "./"], ["../vendor/code-kit/web/", "./"]]
     },
@@ -97,14 +98,16 @@
         "validate-input",
         "filename-template",
         "loopback",
-        "race-abort"
+        "race-abort",
+        "data-url"
       ]
     },
     {
       "dir": "src/vendor/kit",
       "source": "code-kit",
       "from": "src/ts/web",
-      "modules": ["clipboard"]
+      "modules": ["clipboard"],
+      "rewrite": [["../pure/", "./"]]
     },
     {
       "dir": "src/vendor/kit-obsidian",
@@ -120,9 +123,16 @@
         "settings-overview",
         "shared-settings",
         "external-settings",
-        "main-markdown-view"
+        "main-markdown-view",
+        "desktop-require",
+        "guarded-text-file-view",
+        "safe-redirect-request"
       ],
-      "rewrite": [["../pure/", "../kit/"], ["../vendor/code-kit/pure/", "../kit/"]]
+      "rewrite": [
+        ["../pure/", "../kit/"],
+        ["../vendor/code-kit/pure/", "../kit/"],
+        ["../vendor/code-kit/web/", "../kit/"]
+      ]
     },
     {
       "dir": "src/vendor/kit-obsidian",

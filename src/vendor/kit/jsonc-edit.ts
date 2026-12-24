@@ -1,4 +1,4 @@
-// vendored from code-kit@0.135.0, src/ts/pure/jsonc-edit.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.145.0, src/ts/pure/jsonc-edit.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Origin: json-editor `core/jsonc.ts` (Welle 48, D28). Edits of a JSON file with comments that work on the SOURCE TEXT, so comments and
 // layout survive. The parser is a port with the shape of Microsoft's `jsonc-parser` (`createJsoncEditor(jsoncParser)`), so that the kit
 // has no runtime dependency. Values, keys and appended entries go through the parser's `modify`; deleting and moving are done here,

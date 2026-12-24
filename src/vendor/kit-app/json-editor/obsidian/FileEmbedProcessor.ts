@@ -1,9 +1,10 @@
-// vendored from obsidian-kit@0.164.1, src/apps/json-editor/obsidian/FileEmbedProcessor.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.167.0, src/apps/json-editor/obsidian/FileEmbedProcessor.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App, MarkdownPostProcessorContext } from "obsidian";
 import { resolveLinkTarget } from "../../../kit-obsidian/resolve-link";
 import type { CodeblockLang } from "./CodeblockProcessor";
 import { renderJsonCodeblock } from "./CodeblockProcessor";
 import type { JsonEditorSettings } from "./SettingsTab";
+import { withoutBom } from "../../../kit-obsidian/guarded-text-file-view";
 
 /** Groesser als das lassen wir den Standard-Chip stehen: ein Embed liest die ganze Datei und rendert sie im Lesemodus. */
 const MAX_EMBED_BYTES = 512 * 1024;
@@ -31,7 +32,9 @@ export function processJsonFileEmbeds(
     const lang: CodeblockLang = file.extension.toLowerCase() === "jsonc" ? "jsonc" : "json";
     void app.vault
       .cachedRead(file)
-      .then((text) => {
+      .then((raw) => {
+        // Nach dem Speichern einer BOM-Datei liefert Obsidians Cache den Text samt BOM.
+        const text = withoutBom(raw);
         if (!embed.isConnected) return;
         embed.empty();
         embed.classList.add("json-file-embed");

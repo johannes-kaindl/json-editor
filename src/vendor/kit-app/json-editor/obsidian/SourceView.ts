@@ -1,9 +1,10 @@
-// vendored from obsidian-kit@0.164.1, src/apps/json-editor/obsidian/SourceView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.167.0, src/apps/json-editor/obsidian/SourceView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { defaultKeymap } from "@codemirror/commands";
 import { json } from "@codemirror/lang-json";
 import { highlightSelectionMatches, openSearchPanel, searchKeymap } from "@codemirror/search";
 import { EditorState, Transaction } from "@codemirror/state";
 import { EditorView, keymap, lineNumbers } from "@codemirror/view";
+import { toLf } from "../../../kit/lf-edit";
 import { diffReplaceSpan } from "../../../kit/replace-span";
 
 export interface SourceViewOptions {
@@ -66,7 +67,8 @@ export class SourceView {
    */
   applyExternalEdit(text: string): void {
     if (!this.view) return;
-    const span = diffReplaceSpan(this.getValue(), text);
+    // CodeMirror kennt nur LF: ein Einschub, der auf `\r` endet, würde zu einem zusätzlichen Umbruch.
+    const span = diffReplaceSpan(this.getValue(), toLf(text));
     this.suppressChange = true;
     try {
       this.view.dispatch({

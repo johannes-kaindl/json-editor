@@ -1,4 +1,4 @@
-// vendored from code-kit@0.135.0, src/ts/pure/regex-probe.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.145.0, src/ts/pure/regex-probe.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Origin: obsidian-plugins `obsidian-kit/src/apps/transmute/core/regex/probe.ts`, moved for the second user (the pseudonymizer). The rule parameter is the
 // structural minimum `RegexRule`. Since Welle 47 it probes the start and end of many lines instead of the start of the longest one only. `probeGrowth`
 // (Welle 48) is `tooSlow` and `classSamples` of the pattern file of the pseudonymizer (`apps/pseudonymizer/core/patterns`); one difference: its lines grew
@@ -24,6 +24,9 @@ const STEP_CHARS = 2;
 /** Budget of the whole probe, as a multiple of `budgetMs`, when the caller names none. */
 const TOTAL_FACTOR = 10;
 
+/** Most matches of one long line that are collected. */
+const PROBE_MAX_HITS = 1000;
+
 /** Appended to every excerpt, so that the match has to fail and backtrack: a pattern that succeeds at once shows nothing. */
 const MISMATCH = "\u0000";
 
@@ -35,6 +38,13 @@ export type ProbeResult =
   | { ok: false; ms: number; sampleChars: number; longestLine: number };
 
 type Source = { text: string; tail: boolean };
+
+/** One run the probe wants timed: one `exec` of the pattern on `input`, or with `all` every match of the line (as `runRule` does). */
+export type ProbeStep = { input: string; all: boolean };
+
+/** The course of a probe: it yields what to run, is given the milliseconds the run took and returns the verdict. Who runs it (this thread, a worker)
+ *  is the business of the caller, so that the lines and budgets exist once. */
+export type ProbeSteps = Generator<ProbeStep, ProbeResult, number>;
 
 /** Head and tail of the lines, longest first and without repeats. A multiline pattern runs over the whole text, so its head and tail come first then. */
 function sourcesOf(lines: readonly string[], whole: string | null): Source[] {
@@ -74,20 +84,47 @@ function sourcesOf(lines: readonly string[], whole: string | null): Source[] {
  * the budget at 20 characters and passes too (`^(a{1,2})+$`; the risk rules of `user-regex` refuse it). The probe is a brake, not a guarantee.
  */
 export function probeRisky(rule: RegexRule, text: string, opts: ProbeOptions): ProbeResult {
-  let re: RegExp;
-  try {
-    re = new RegExp(rule.regex, effectiveFlags(rule.flags));
-  } catch {
-    // Broken syntax is no runtime risk; `evaluate` answers that.
-    return { ok: true };
+  return drive(rule, riskySteps(rule, text, opts.budgetMs, opts.totalBudgetMs), opts.now);
+}
+
+/** Runs the steps on this thread. */
+function drive(rule: RegexRule, steps: ProbeSteps, now: () => number): ProbeResult {
+  let next = steps.next();
+  if (next.done) return next.value;
+  const re = new RegExp(rule.regex, effectiveFlags(rule.flags));
+  while (!next.done) {
+    const { input, all } = next.value;
+    const before = now();
+    if (all) {
+      runRule(input, re, "$&", false, { budgetMs: Infinity, now, maxHits: PROBE_MAX_HITS });
+    } else {
+      re.lastIndex = 0;
+      re.exec(input);
+    }
+    next = steps.next(now() - before);
   }
+  return next.value;
+}
+
+/** Whether the pattern compiles. Broken syntax is no runtime risk; `evaluate` answers that. */
+function compiles(rule: RegexRule): boolean {
+  try {
+    new RegExp(rule.regex, effectiveFlags(rule.flags));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function* riskySteps(rule: RegexRule, text: string, budgetMs: number, givenTotalMs?: number): ProbeSteps {
+  if (!compiles(rule)) return { ok: true };
 
   const lines = text.split("\n");
   let longestLine = 0;
   for (const line of lines) longestLine = Math.max(longestLine, line.length);
 
   const sources = sourcesOf(lines, isMultilinePattern(rule) ? text : null);
-  const totalBudgetMs = opts.totalBudgetMs ?? opts.budgetMs * TOTAL_FACTOR;
+  const totalBudgetMs = givenTotalMs ?? budgetMs * TOTAL_FACTOR;
   const probed = new Set<string>();
   let total = 0;
   for (let round = FIRST_CHARS; ; round += STEP_CHARS) {
@@ -98,12 +135,9 @@ export function probeRisky(rule: RegexRule, text: string, opts: ProbeOptions): P
       if (probed.has(part)) continue;
       probed.add(part);
       // One exec is enough: the expensive part is the first failing match attempt.
-      const ms = fastest(opts.now, (took) => took >= opts.budgetMs, () => {
-        re.lastIndex = 0;
-        re.exec(part + MISMATCH);
-      });
+      const ms = yield* fastest({ input: part + MISMATCH, all: false }, (took) => took >= budgetMs);
       total += ms;
-      if (ms >= opts.budgetMs) return { ok: false, ms, sampleChars: part.length, longestLine };
+      if (ms >= budgetMs) return { ok: false, ms, sampleChars: part.length, longestLine };
       if (total >= totalBudgetMs) return { ok: false, ms: total, sampleChars: part.length, longestLine };
     }
     if (chars === PROBE_CHARS) return { ok: true };
@@ -112,12 +146,10 @@ export function probeRisky(rule: RegexRule, text: string, opts: ProbeOptions): P
 
 /** The time of one run. A run over the budget is repeated twice and the fastest counts: a loaded machine makes single runs slow, a
  *  slow pattern is slow every time. */
-function fastest(now: () => number, over: (ms: number) => boolean, run: () => void): number {
+function* fastest(step: ProbeStep, over: (ms: number) => boolean): Generator<ProbeStep, number, number> {
   let best = Infinity;
   for (let attempt = 0; attempt < 3; attempt++) {
-    const before = now();
-    run();
-    const took = now() - before;
+    const took = yield step;
     best = Math.min(best, took);
     if (!over(took)) break;
   }
@@ -175,17 +207,17 @@ export interface GrowthOptions {
  * lines do not resemble can still be slow (`maxLineChars`, a worker with a time limit).
  */
 export function probeGrowth(rule: RegexRule, opts: GrowthOptions): ProbeResult {
+  return drive(rule, growthSteps(rule, opts), opts.now);
+}
+
+/** The course of `probeGrowth` for a caller that times the runs elsewhere (`web/regex-probe-worker`). */
+export function* growthSteps(rule: RegexRule, opts: Omit<GrowthOptions, "now">): ProbeSteps {
   const sampleBudgetMs = opts.sampleBudgetMs ?? 100;
   const patternBudgetMs = opts.patternBudgetMs ?? 1000;
   const longest = (opts.maxLineChars ?? 4000) - 1;
-  let re: RegExp;
-  try {
-    re = new RegExp(rule.regex, effectiveFlags(rule.flags));
-  } catch {
-    return { ok: true };
-  }
+  if (!compiles(rule)) return { ok: true };
 
-  const short = probeRisky(rule, `${opts.corpus ?? ""}\n${HOSTILE.map((s) => s.repeat(40)).join("\n")}`, { now: opts.now, budgetMs: sampleBudgetMs / 2 });
+  const short = yield* riskySteps(rule, `${opts.corpus ?? ""}\n${HOSTILE.map((s) => s.repeat(40)).join("\n")}`, sampleBudgetMs / 2);
   if (!short.ok) return short;
 
   const own = [...new Set(rule.regex.replace(/\\./g, "").replace(/[^\p{L}\p{N}@._\-/: ]/gu, ""))].slice(0, 8);
@@ -201,9 +233,7 @@ export function probeGrowth(rule: RegexRule, opts: GrowthOptions): ProbeResult {
     for (const { sample, head } of lines) {
       const fill = sample.repeat(Math.ceil(length / sample.length)).slice(0, Math.max(0, length - head.length));
       const line = `${head}${fill}${MISMATCH}`;
-      const ms = fastest(opts.now, (took) => took > sampleBudgetMs, () => {
-        runRule(line, re, "$&", false, { budgetMs: sampleBudgetMs, now: opts.now, maxHits: 1000 });
-      });
+      const ms = yield* fastest({ input: line, all: true }, (took) => took > sampleBudgetMs);
       total += ms;
       if (ms > sampleBudgetMs) return { ok: false, ms, sampleChars: line.length - 1, longestLine: longest };
       if (total > patternBudgetMs) return { ok: false, ms: total, sampleChars: line.length - 1, longestLine: longest };

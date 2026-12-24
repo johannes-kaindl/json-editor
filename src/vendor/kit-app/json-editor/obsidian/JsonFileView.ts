@@ -1,10 +1,9 @@
-// vendored from obsidian-kit@0.164.1, src/apps/json-editor/obsidian/JsonFileView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.167.0, src/apps/json-editor/obsidian/JsonFileView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import {
   type App,
   Notice,
   Platform,
   Scope,
-  TextFileView,
   type WorkspaceLeaf,
   setIcon,
 } from "obsidian";
@@ -27,6 +26,7 @@ import {
   renameKey,
 } from "../../../kit/json-edit";
 import { jsonc } from "../core/jsonc";
+import { applyLfEdit, toLf } from "../../../kit/lf-edit";
 import { parsePathStr, pathToString, collectPaths } from "../../../kit/json-path";
 import { exceedsRenderBudget } from "../core/render-budget";
 import { type CompiledSchema, type PathError, compileSchema } from "../core/schema";
@@ -38,6 +38,7 @@ import { Breadcrumb } from "./Breadcrumb";
 import { makeRepairButton } from "./CodeblockProcessor";
 import { pickPath } from "./GoToPathModal";
 import { actionNotice } from "../../../kit-obsidian/action-notice";
+import { GuardedTextFileView, withoutBom } from "../../../kit-obsidian/guarded-text-file-view";
 import { LargeFileBanner } from "./LargeFileBanner";
 import { LossBanner } from "./LossBanner";
 import { openRowMenu } from "./RowMenu";
@@ -68,7 +69,7 @@ export const JSON_VIEW_TYPE = "json-editor-view";
 
 type Mode = "tree" | "source";
 
-export class JsonFileView extends TextFileView {
+export class JsonFileView extends GuardedTextFileView {
   private mode: Mode;
   private treeView: TreeView | null = null;
   private sourceView: SourceView | null = null;
@@ -188,7 +189,7 @@ export class JsonFileView extends TextFileView {
     // Obsidian's onLoadFile before setViewData; recompute here so leaf reuse
     // (a .json file swapped for a .jsonc one) picks the right path.
     this.isJsonc = this.file?.extension?.toLowerCase() === "jsonc";
-    this.data = data;
+    this.adoptData(data, clear);
     if (data.trim() === "") {
       this.invalid = false;
       this.currentValue = null;
@@ -204,11 +205,19 @@ export class JsonFileView extends TextFileView {
     }
     if (!this.recomputeFromData()) this.mode = "source";
     this.largeFile =
-      this.currentValue !== null && exceedsRenderBudget(this.data, this.currentValue);
+      this.currentValue !== null && exceedsRenderBudget(this.text, this.currentValue);
     // Large files open in source mode to stay responsive; this takes
     // precedence over the lossy read-only-tree behavior (audit 4.1).
     if (this.largeFile && !this.largeFileOverride) this.mode = "source";
     this.updateLargeFileBanner();
+    if (!clear && this.mode === "source" && this.sourceView !== null) {
+      // Kein Neubau: Schreibmarke und Fokus bleiben.
+      this.sourceView.applyExternalEdit(this.text);
+      this.updateLossyState();
+      this.applyValidation();
+      this.refreshUndoButtons();
+      return;
+    }
     this.updateLossyState();
     this.refreshMode();
     this.applyValidation();
@@ -241,7 +250,7 @@ export class JsonFileView extends TextFileView {
   }
 
   private document(): JsonDocument {
-    return { text: this.data, jsonc: this.isJsonc };
+    return { text: this.text, jsonc: this.isJsonc };
   }
 
   private recomputeFromData(): boolean {
@@ -278,7 +287,7 @@ export class JsonFileView extends TextFileView {
 
   override clear(): void {
     this.resetPerFileState();
-    this.data = "";
+    this.forgetData();
     this.currentValue = null;
     this.invalid = false;
     this.clearBanner();
@@ -465,7 +474,7 @@ export class JsonFileView extends TextFileView {
     if (sibling !== null) {
       const generation = this.fileGeneration;
       try {
-        const schemaText = await this.app.vault.cachedRead(sibling);
+        const schemaText = withoutBom(await this.app.vault.cachedRead(sibling));
         // The view may have switched files while the read was in flight —
         // applying this schema now would validate the new file against the old
         // file's schema (review findings #5/#13).
@@ -485,14 +494,13 @@ export class JsonFileView extends TextFileView {
     // guard bypass). Recompute before entering tree.
     if (target === "tree" && !this.largeFileOverride) {
       this.largeFile =
-        this.currentValue !== null && exceedsRenderBudget(this.data, this.currentValue);
+        this.currentValue !== null && exceedsRenderBudget(this.text, this.currentValue);
       if (this.largeFile) {
         this.updateLargeFileBanner();
         return;
       }
     }
     if (this.mode === "source" && this.sourceView) {
-      this.data = this.sourceView.getValue();
       const parsed = this.parseData();
       if (parsed.ok) {
         this.currentValue = parsed.value;
@@ -564,7 +572,7 @@ export class JsonFileView extends TextFileView {
       this.sourceView = new SourceView(this.bodyEl, {
         onChange: (text) => this.handleSourceChange(text),
       });
-      this.sourceView.setValue(this.data);
+      this.sourceView.setValue(this.text);
     }
 
     this.searchBar.getElement().hidden = this.mode !== "tree";
@@ -691,7 +699,8 @@ export class JsonFileView extends TextFileView {
    *  file switch — otherwise the last change of a session is lost. */
   private flushCollapseSave(): void {
     this.collapseSave.cancel();
-    const path = this.file?.path;
+    // Beim Wechsel zeigt `this.file` schon die neue Datei, der Baum noch die alte.
+    const path = (this.dataFile ?? this.file)?.path;
     if (!path || !this.collapseStore || !this.treeView) return;
     // A focused view only holds the containers of one branch; writing that would
     // erase the remembered state of the rest of the file.
@@ -757,8 +766,10 @@ export class JsonFileView extends TextFileView {
     btn.className = "json-empty-state-init";
     btn.textContent = t("empty.create");
     btn.addEventListener("click", () => {
-      this.setViewData("{}", false);
-      this.requestSave();
+      if (!this.isDataCurrent()) return;
+      this.setText("{}");
+      this.setViewData(this.data, false);
+      this.markTyped();
     });
     wrap.appendChild(title);
     wrap.appendChild(hint);
@@ -783,7 +794,7 @@ export class JsonFileView extends TextFileView {
 
   private handleAddKey(parentPath: JsonPath, key: string): void {
     try {
-      if (this.isJsonc) this.commitJsonc(jsonc.addObjectKey(this.data, parentPath, key, null));
+      if (this.isJsonc) this.commitJsonc(jsonc.addObjectKey(this.text, parentPath, key, null));
       else
         this.applyMutation(
           addObjectKey(this.currentValue, parentPath, key, null),
@@ -796,7 +807,7 @@ export class JsonFileView extends TextFileView {
 
   private handleAddItem(parentPath: JsonPath): void {
     try {
-      if (this.isJsonc) this.commitJsonc(jsonc.addArrayItem(this.data, parentPath, null));
+      if (this.isJsonc) this.commitJsonc(jsonc.addArrayItem(this.text, parentPath, null));
       else this.applyMutation(addArrayItem(this.currentValue, parentPath, null), "Add item");
     } catch (e) {
       new Notice(errorText(e));
@@ -806,11 +817,11 @@ export class JsonFileView extends TextFileView {
   private handleDelete(path: JsonPath): void {
     try {
       const children = this.childCountAt(path);
-      if (this.isJsonc) this.commitJsonc(jsonc.deleteAt(this.data, path));
+      if (this.isJsonc) this.commitJsonc(jsonc.deleteAt(this.text, path));
       else this.applyMutation(deleteAt(this.currentValue, path), "Delete row");
       // Keine Rueckfrage, aber ein Objekt oder eine Liste mit Inhalt faellt nicht still weg: die Meldung nennt, was fehlt,
       // und bietet das Rueckgaengig an derselben Stelle an (Entscheidung Johannes 2026-10-15).
-      if (children > 0) this.noticeDeleted(path, children);
+      if (children > 0 && this.isDataCurrent()) this.noticeDeleted(path, children);
     } catch (e) {
       new Notice(errorText(e));
     }
@@ -840,7 +851,7 @@ export class JsonFileView extends TextFileView {
 
   private handleRename(path: JsonPath, newKey: string): void {
     try {
-      if (this.isJsonc) this.commitJsonc(jsonc.renameKey(this.data, path, newKey));
+      if (this.isJsonc) this.commitJsonc(jsonc.renameKey(this.text, path, newKey));
       else this.applyMutation(renameKey(this.currentValue, path, newKey), `Rename to "${newKey}"`);
     } catch (e) {
       new Notice(errorText(e));
@@ -850,7 +861,7 @@ export class JsonFileView extends TextFileView {
   private handleMoveItem(parentPath: JsonPath, fromIdx: number, toIdx: number): void {
     try {
       if (this.isJsonc) {
-        this.commitJsonc(jsonc.moveArrayItem(this.data, parentPath, fromIdx, toIdx));
+        this.commitJsonc(jsonc.moveArrayItem(this.text, parentPath, fromIdx, toIdx));
         return;
       }
       const next = moveArrayItem(this.currentValue, parentPath, fromIdx, toIdx);
@@ -864,7 +875,7 @@ export class JsonFileView extends TextFileView {
   private handleMoveKey(parentPath: JsonPath, key: string, toPos: number): void {
     try {
       if (this.isJsonc) {
-        this.commitJsonc(jsonc.moveObjectKey(this.data, parentPath, key, toPos));
+        this.commitJsonc(jsonc.moveObjectKey(this.text, parentPath, key, toPos));
         return;
       }
       const next = moveObjectKey(this.currentValue, parentPath, key, toPos);
@@ -878,7 +889,7 @@ export class JsonFileView extends TextFileView {
   private handleChangeType(path: JsonPath, newType: JsonType): void {
     try {
       if (this.isJsonc) {
-        this.commitJsonc(jsonc.changeType(this.data, path, newType));
+        this.commitJsonc(jsonc.changeType(this.text, path, newType));
         return;
       }
       const next = changeType(this.currentValue, path, newType);
@@ -967,10 +978,11 @@ export class JsonFileView extends TextFileView {
    * mutation paths (.json serialize + .jsonc source-edit).
    */
   private commitSource(newText: string, newValue: JsonValue): void {
-    this.history.push(this.data);
-    this.data = newText;
+    if (!this.isDataCurrent()) return;
+    this.history.push(this.text);
+    this.setText(newText);
     this.currentValue = newValue;
-    this.requestSave();
+    this.markTyped();
     if (this.treeView) {
       this.treeView.setValue(newValue);
       this.syncFocusRoot();
@@ -990,20 +1002,22 @@ export class JsonFileView extends TextFileView {
 
   /** .jsonc path: a source-text op produced `newText`; derive the value + commit. */
   private commitJsonc(newText: string): void {
-    if (newText === this.data) return;
+    if (newText === this.text) return;
     const parsed = jsonc.parse(newText);
     this.commitSource(newText, parsed.ok ? parsed.value : this.currentValue);
   }
 
   undo(): void {
-    const prev = this.history.undo(this.data);
+    if (!this.isDataCurrent()) return;
+    const prev = this.history.undo(this.text);
     if (prev === null) return;
     this.restoreText(prev);
     this.refreshUndoButtons();
   }
 
   redo(): void {
-    const next = this.history.redo(this.data);
+    if (!this.isDataCurrent()) return;
+    const next = this.history.redo(this.text);
     if (next === null) return;
     this.restoreText(next);
     this.refreshUndoButtons();
@@ -1014,18 +1028,19 @@ export class JsonFileView extends TextFileView {
     // change instead of rebuilding it via setViewData->refreshMode (audit
     // 2.2) — preserves the editor instance, cursor, scroll, and focus.
     if (this.mode === "source" && this.sourceView !== null) {
-      this.data = text;
+      this.setText(text);
       this.recomputeFromData(); // source renders regardless of validity; don't change mode
       this.sourceView.applyExternalEdit(text);
       this.updateLossyState();
       this.applyValidation();
-      this.requestSave();
+      this.markTyped();
       return;
     }
     // Tree mode (or no live source view): reuse the full parse + refresh path
     // so an undone state that is invalid JSON snaps back to source with a banner.
-    this.setViewData(text, false);
-    this.requestSave();
+    this.setText(text);
+    this.setViewData(this.data, false);
+    this.markTyped();
   }
 
   canUndo(): boolean {
@@ -1039,10 +1054,13 @@ export class JsonFileView extends TextFileView {
   private handleSourceChange(text: string): void {
     // Push pre-state TEXT before applying the new text — keeps the unified
     // stack capturing source-mode edits the same way it captures tree edits.
-    if (text !== this.data) {
-      this.history.push(this.data);
+    if (!this.isDataCurrent()) return;
+    // Der Quelltext-Editor kennt nur LF; die Zeilenenden kommen aus der Datei.
+    text = applyLfEdit(this.text, toLf(text));
+    if (text !== this.text) {
+      this.history.push(this.text);
     }
-    this.data = text;
+    this.setText(text);
     const parsed = this.parseData();
     if (parsed.ok) {
       this.currentValue = parsed.value;
@@ -1056,7 +1074,7 @@ export class JsonFileView extends TextFileView {
       this.treePillEl.disabled = true;
     }
     this.updateLossyState();
-    this.requestSave();
+    this.markTyped();
     this.applyValidation();
     // A source-mode edit grows the unified history, so the mobile undo button
     // must reflect it immediately (not wait for the next refresh).
@@ -1078,7 +1096,7 @@ export class JsonFileView extends TextFileView {
       const onRepair = this.onRepair;
       this.bannerEl.appendChild(
         makeRepairButton(this.bannerEl.ownerDocument, () => {
-          const source = this.data;
+          const source = this.text;
           onRepair({
             source,
             errorMessage: message,
@@ -1093,7 +1111,7 @@ export class JsonFileView extends TextFileView {
   /** Schreibt einen bestätigten Reparaturvorschlag in die Datei — nur, wenn der Text noch der ist, den das Modell sah.
    *  Läuft wie eine Source-Eingabe (Verlauf, Banner, Speichern), damit Rückgängig den alten Text zurückholt. */
   private applyRepair(source: string, text: string): "ok" | "stale" {
-    if (this.data !== source || !this.sourceView) return "stale";
+    if (!this.isDataCurrent() || this.text !== source || !this.sourceView) return "stale";
     this.sourceView.applyExternalEdit(text);
     this.handleSourceChange(text);
     return "ok";

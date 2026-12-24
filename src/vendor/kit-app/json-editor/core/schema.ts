@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.1, src/apps/json-editor/core/schema.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.167.0, src/apps/json-editor/core/schema.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Draft-07 validation is the kit's (code-kit `json-schema`); the validator library stays the app's dependency and is handed in here. Pure.
 import { Validator } from "@cfworker/json-schema";
 import { type SchemaCompileResult, compileSchema as compileWith } from "../../../kit/json-schema";

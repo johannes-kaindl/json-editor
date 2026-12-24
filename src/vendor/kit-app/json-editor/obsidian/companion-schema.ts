@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.1, src/apps/json-editor/obsidian/companion-schema.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.167.0, src/apps/json-editor/obsidian/companion-schema.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Which schema file belongs to a data file: the sibling of `name.json` with the suffix of the settings. The file view and the CLI ask here.
 import { type App, type TFile, normalizePath } from "obsidian";
 

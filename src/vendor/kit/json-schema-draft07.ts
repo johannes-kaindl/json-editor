@@ -1,4 +1,4 @@
-// vendored from code-kit@0.135.0, src/ts/pure/json-schema-draft07.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.145.0, src/ts/pure/json-schema-draft07.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Origin: obsidian-plugins json-editor `core/draft07-meta-schema.ts` (Welle 48, D29). Data for `./json-schema`.
 
 /**

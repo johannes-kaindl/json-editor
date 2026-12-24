@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.1, src/apps/json-editor/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.167.0, src/apps/json-editor/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`json-editor:<name>`), under the contract of the kit (`cli-actions`).
 // Each action translates parameters into the call the tree makes and the result into an answer; parsing, search, the path list and
 // the value edit are in `core/`. The answers are English and do not go through the plugin's i18n. Every action takes one `.json` or
@@ -30,6 +30,7 @@ import {
   cliStateText,
 } from "../../../kit/cli-contract";
 import type { JsonEditorSettings } from "./SettingsTab";
+import { withoutBom } from "../../../kit-obsidian/guarded-text-file-view";
 
 const SEARCH_LIMIT = { fallback: 50, max: 1000 };
 const PATHS_LIMIT = { fallback: 100, max: PATH_COLLECT_LIMIT };
@@ -92,12 +93,12 @@ function parsedValue(file: TFile, doc: JsonDocument): JsonValue {
 
 async function readValue(app: App, call: CliCall): Promise<{ file: TFile; value: JsonValue }> {
   const file = jsonFile(call);
-  return { file, value: parsedValue(file, documentOf(file, await app.vault.cachedRead(file))) };
+  return { file, value: parsedValue(file, documentOf(file, withoutBom(await app.vault.cachedRead(file)))) };
 }
 
 async function check(app: App, call: CliCall): Promise<CliOutcome> {
   const file = jsonFile(call);
-  const doc = documentOf(file, await app.vault.cachedRead(file));
+  const doc = documentOf(file, withoutBom(await app.vault.cachedRead(file)));
   const result = parseDocument(doc, jsonc);
   const empty = doc.text.trim() === "";
   const lossy = result.ok && losesNumbers(doc, result.value);
@@ -317,8 +318,8 @@ function schemaFileOf(app: App, call: CliCall, file: TFile, settings: JsonEditor
 async function validate(app: App, call: CliCall, settings: JsonEditorSettings): Promise<CliOutcome> {
   const file = jsonFile(call);
   const schemaFile = schemaFileOf(app, call, file, settings);
-  const value = parsedValue(file, documentOf(file, await app.vault.cachedRead(file)));
-  const compiled = compileSchema(await app.vault.cachedRead(schemaFile), "keyword");
+  const value = parsedValue(file, documentOf(file, withoutBom(await app.vault.cachedRead(file))));
+  const compiled = compileSchema(withoutBom(await app.vault.cachedRead(schemaFile)), "keyword");
   if (!compiled.ok) {
     // Without the parser's message: it can quote the file.
     throw new CliActionError("refused", `${schemaFile.path} cannot be used as a JSON Schema (${compiled.errorCode ?? "not usable"})`);
@@ -354,7 +355,7 @@ function changedRange(before: string, after: string): { first_line: number; line
 /** What the repair dialog would propose. Asks the model, writes nothing, and answers without the text of the file. */
 async function repairPreview(app: App, call: CliCall, repair: CliRepair): Promise<CliOutcome> {
   const file = jsonFile(call);
-  const source = await app.vault.cachedRead(file);
+  const source = withoutBom(await app.vault.cachedRead(file));
   const parsed = parseDocument(documentOf(file, source), jsonc);
   if (parsed.ok) return { summary: `${file.path} already parses.`, effect: "unchanged", data: { file: file.path } };
   if (source.trim() === "") throw new CliActionError("refused", `${file.path} is empty`);
