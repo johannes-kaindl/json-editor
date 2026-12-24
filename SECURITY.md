@@ -13,7 +13,7 @@ Only the latest published release is supported with security fixes. Older versio
 
 Please **do not** file security issues as public GitHub or Forgejo issues.
 
-Instead, report privately by email to **v6t2b9@googlemail.com** with:
+Instead, report privately by email to **code@jkaindl.de** with:
 
 1. A description of the issue and its potential impact.
 2. Steps to reproduce, including a minimal example if possible.
