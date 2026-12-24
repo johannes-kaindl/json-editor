@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.30.1] — 2026-12-24
+
 ### Fixed
 
 - Saving keeps a file’s byte order mark, and CRLF line endings when you edit the source text.
