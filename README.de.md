@@ -168,6 +168,8 @@ Das Plugin meldet Befehle an der Kommandozeile von Obsidian an (in den allgemein
 | `json-editor:search` | `path=` oder `file=`, `query=`, `limit=` (50, höchstens 1000) | Liest: Pfade, deren Schlüssel oder Wert passt; Werte werden nicht ausgegeben |
 | `json-editor:paths` | `path=` oder `file=`, `limit=` (100, höchstens 5000) | Liest: die Pfade der Datei in Dokumentreihenfolge |
 | `json-editor:set-value` | `path=` oder `file=`, `at=`, `value=`, `dry-run` | Schreibt: einen Text-, Zahlen- oder Wahrheitswert, mit demselben Typ wie bisher |
+| `json-editor:validate` | `path=` oder `file=`, `target=` | Liest: prüft eine Datei gegen ein JSON-Schema (`target=`, sonst die zugehörige Schema-Datei) und nennt die Pfade mit Fehlern |
+| `json-editor:repair-file` | `path=` oder `file=`, `dry-run` | Nur Vorschau: **schickt eine Datei, die nicht parst, an den eingerichteten Endpunkt** und nennt die Zeilen, die die Reparatur ändern würde; geschrieben wird nichts, angewendet wird nur in der App |
 
 ```text
 $ obsidian vault=<vault> json-editor:search path=data/garden.json query=ro
@@ -213,7 +215,7 @@ Hat sich die Notiz zwischen Anfrage und *Anwenden* geändert, wird nichts geschr
 
 **Endpunkt.** Unter *Einstellungen → JSON Editor → Reparatur per LLM*. Ist das Plugin *LLM Endpoint Manager* installiert, kommen Endpunkt, API-Schlüssel und Modell von dort; ohne es trägst du eigene OpenAI-kompatible Endpunkte ein (LM Studio, Ollama, ein gehosteter Anbieter). Mit dem Manager geht auch Claude (native Messages-API) als Endpunkt; das Plugin schickt den Block dann an Anthropic, er verlässt also deinen Rechner. Ist der dort gewählte Endpunkt abgeschaltet, gelöscht oder ohne Schlüssel, geht nichts hinaus, und das Reparatur-Fenster nennt den Grund; nur *automatisch* nimmt den ersten erreichbaren. Der Abschnitt *Anfrage* zeigt die erkannte Modellfamilie und das Backend, die Werte der letzten Anfrage und Abweichungen der Antwort; jeder Wert lässt sich je Modellfamilie überschreiben. Die Reparatur nutzt das Profil *Strukturiert* (niedrige Temperatur, Denken aus); Claude bekommt keine Temperatur, und „aus“ heißt dort die niedrigste Denkstufe. Die Anfrage wartet bis zu 15 Minuten auf die Antwort; eine Zeitlimit-Einstellung gibt es nicht. Geheimnisse im Block (API-Schlüssel, `Bearer`-Token, Private-Key-Blöcke) werden vor dem Senden durch Platzhalter ersetzt und im Vorschlag, den du siehst, wieder eingesetzt.
 
-Notiz- oder Dateiinhalt wird erst gesendet, wenn du *Reparieren* drückst — die Notiz wird nie im Hintergrund hochgeladen. Vorher gehen nur die Modelllisten-Anfragen an deine eingerichteten Endpunkte hinaus, beim Start von Obsidian und im Einstellungs-Tab.
+Notiz- oder Dateiinhalt wird erst gesendet, wenn du *Reparieren* drückst oder `json-editor:repair-file` auf der Befehlszeile aufrufst — im Hintergrund wird nie etwas hochgeladen. Vorher gehen nur die Modelllisten-Anfragen an deine eingerichteten Endpunkte hinaus, beim Start von Obsidian und im Einstellungs-Tab.
 
 ---
 

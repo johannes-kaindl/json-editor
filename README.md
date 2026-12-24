@@ -174,6 +174,8 @@ The plugin adds commands to Obsidian's command line interface (switch it on in O
 | `json-editor:search` | `path=` or `file=`, `query=`, `limit=` (50, at most 1000) | Reads: the paths whose key or value matches; values are not listed |
 | `json-editor:paths` | `path=` or `file=`, `limit=` (100, at most 5000) | Reads: the paths in the file, in document order |
 | `json-editor:set-value` | `path=` or `file=`, `at=`, `value=`, `dry-run` | Writes: one text, number or true/false value |
+| `json-editor:validate` | `path=` or `file=`, `target=` | Reads: checks a file against a JSON Schema (`target=`, else its companion schema file) and lists the paths that fail |
+| `json-editor:repair-file` | `path=` or `file=`, `dry-run` | Preview only: **sends a file that does not parse to the configured endpoint** and reports which lines the repair would change; nothing is written, applying stays in the app |
 
 `path=` is an exact path from the vault root, `file=` is resolved like a wikilink (with the extension, such as `file=notes.jsonc`). Every command except `status` takes one `.json` or `.jsonc` file. `at=` is a path inside the file as `paths` and `search` write it (`name`, `tags[0]`, `["a key"]`). `value=` is JSON text, so a text needs its double quotes inside the shell quotes. Do not pass secrets on a command line; shells keep a history.
 
@@ -201,7 +203,7 @@ $ obsidian vault=<vault> json-editor:set-value path=data/ids.json at=label 'valu
 ```
 
 - **What is written:** a `.jsonc` file changes only at that value, comments stay. A `.json` file is written again with the indentation of the settings, exactly as after an edit in the tree. A command line edit is not on the undo stack of an open view.
-- **What is refused:** a file that does not parse, a file whose numbers would change on rewriting, a `null`, object or list at `at=`, and a value of another type. Changing types, adding, renaming, moving and deleting entries, and the LLM repair stay in the app.
+- **What is refused:** a file that does not parse, a file whose numbers would change on rewriting, a `null`, object or list at `at=`, and a value of another type. Changing types, adding, renaming, moving and deleting entries, and applying an LLM repair stay in the app.
 - **What an answer contains:** `search` and `paths` list keys as part of the paths, and the parser position of `check` can name the one character it stopped at. `set-value` does not repeat the old value.
 
 ---
@@ -239,7 +241,7 @@ If the note changed between the request and *Apply*, nothing is written and the 
 
 **Endpoint.** Under *Settings → JSON Editor → Repair with an LLM*. With the *LLM Endpoint Manager* plugin installed, the endpoint, its API key and the model come from there; without it you list your own OpenAI-compatible endpoints (LM Studio, Ollama, a hosted provider). With the manager, Claude (native Messages API) works as an endpoint too; the plugin then sends the block to Anthropic, so it leaves your machine. If the endpoint you chose there is switched off, deleted or has no key, nothing is sent and the repair window says why; only *automatic* takes the first reachable one. The *Request* section shows the model family and backend the plugin recognised, the exact values sent in the last request and any deviation in the answer; every value can be overridden per model family. The repair uses the *structured* profile (low temperature, thinking off); Claude takes no temperature, and "off" there means the lowest thinking effort. The request waits up to 15 minutes for the answer; there is no timeout setting. Secrets in the block (API keys, `Bearer` tokens, private-key blocks) are replaced by placeholders before the request leaves your machine and put back into the proposal you see.
 
-No note or file content is sent until you press *Repair* — the note is never uploaded in the background. The only earlier requests are the model list checks of your configured endpoints at Obsidian start and in the settings tab.
+No note or file content is sent until you press *Repair* or run `json-editor:repair-file` on the command line — nothing is ever uploaded in the background. The only earlier requests are the model list checks of your configured endpoints at Obsidian start and in the settings tab.
 
 ---
 
