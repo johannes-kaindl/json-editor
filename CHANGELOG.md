@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Saving keeps a file’s byte order mark, and CRLF line endings when you edit the source text.
+- Text typed while another file is still loading is never written into that file, and each file keeps its own collapsed parts.
+
+### Security
+
+- Requests to a model server no longer follow a redirect to another address. Before, your text and the API key could be sent on to that address. A server entered as `http://` that redirects to `https://` is now refused: enter the `https://` address.
+- On phones and tablets, a server that needs an API key must now allow CORS. Without a key nothing changes there.
+
 ## [1.30.0] — 2026-12-24
 
 ### Added
