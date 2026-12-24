@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.30.0] — 2026-12-24
+
 ### Added
 
 - Command line actions `json-editor:validate` (check a JSON file against a JSON Schema) and `json-editor:repair-file` (preview of a model repair; applying it is only possible in the app).
