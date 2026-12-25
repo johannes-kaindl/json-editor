@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- After you open the search in source mode with Ctrl/Cmd+F, what you type goes into the search field. Before, the focus went back to the text, so the search word ended up in the file.
+- In dark mode, the text cursor and the search bar of the source editor now follow the theme. Before, the cursor was black on a dark background and the search bar was white. Line numbers and highlighted matches are easier to read in both modes.
+- If the plugin's `data.json` is damaged or half written when Obsidian starts, the plugin no longer replaces it with default settings on its own when you close or switch a JSON file. Changing a setting still replaces it, so restore the file first.
+
 ## [1.30.1] — 2026-12-24
 
 ### Fixed
