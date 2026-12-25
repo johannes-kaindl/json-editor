@@ -315,16 +315,16 @@ Das Projekt liegt gespiegelt auf zwei Forges:
 
 | Remote | URL | Rolle |
 |---|---|---|
-| Forgejo | <https://git.jkaindl.de/jkaindl/json-editor> | **Primär** — Entwicklung, Issues, Pull Requests |
-| GitHub | <https://github.com/johannes-kaindl/json-editor> | Release-Spiegel — das Community-Verzeichnis liest Releases ausschließlich von GitHub |
+| Forgejo | <https://git.jkaindl.de/jkaindl/json-editor> | **Primär** — Entwicklung |
+| GitHub | <https://github.com/johannes-kaindl/json-editor> | Releases für das Community-Verzeichnis, Issues und Pull Requests, Spiegel des veröffentlichten Stands |
 
-Issues und Pull Requests bitte bevorzugt auf **Forgejo**. GitHub existiert, weil das Obsidian-Community-Plugin-Verzeichnis ausschließlich auf GitHub-Releases verweist.
+Fehler und Fragen bitte auf [GitHub](https://github.com/johannes-kaindl/json-editor/issues) melden. Veröffentlicht wird aus dem Forgejo-Repository auf beide.
 
 ---
 
 ## Mitwirken
 
-Fehlerberichte und Pull Requests sind auf Forgejo willkommen. Bei größeren Änderungen bitte zuerst ein Issue eröffnen, um das Vorgehen abzustimmen. Der vollständige Ablauf — Commit-Konventionen, Branch-Benennung, TDD-Anforderungen und Review-Hinweise — steht in [`CONTRIBUTING.md`](https://github.com/johannes-kaindl/json-editor/blob/main/CONTRIBUTING.md).
+Fehlerberichte und Pull Requests sind auf [GitHub](https://github.com/johannes-kaindl/json-editor/issues) willkommen. Bei größeren Änderungen bitte zuerst ein Issue eröffnen, um das Vorgehen abzustimmen. Der vollständige Ablauf — Commit-Konventionen, Branch-Benennung, TDD-Anforderungen und Review-Hinweise — steht in [`CONTRIBUTING.md`](https://github.com/johannes-kaindl/json-editor/blob/main/CONTRIBUTING.md).
 
 ---
 

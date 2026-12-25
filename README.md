@@ -332,16 +332,16 @@ The canonical repository is on Forgejo; GitHub carries the releases the Communit
 
 | Remote | URL | Role |
 |---|---|---|
-| Forgejo | <https://git.jkaindl.de/jkaindl/json-editor> | **Canonical** — source development, issues, PRs |
-| GitHub | <https://github.com/johannes-kaindl/json-editor> | Releases (Community plugins browser), issues, mirror of the released state |
+| Forgejo | <https://git.jkaindl.de/jkaindl/json-editor> | **Canonical** — source development |
+| GitHub | <https://github.com/johannes-kaindl/json-editor> | Releases (Community plugins browser), issues and pull requests, mirror of the released state |
 
-Bug reports and questions are welcome on either; releases are published from the Forgejo repository to both.
+Please report bugs and ask questions on [GitHub](https://github.com/johannes-kaindl/json-editor/issues); releases are published from the Forgejo repository to both.
 
 ---
 
 ## Contributing
 
-Bug reports and pull requests are welcome on Forgejo. For larger changes, please open an issue first to discuss the approach. See [`CONTRIBUTING.md`](https://github.com/johannes-kaindl/json-editor/blob/main/CONTRIBUTING.md) for the full workflow — commit conventions, branch naming, TDD requirements, and review notes.
+Bug reports and pull requests are welcome on [GitHub](https://github.com/johannes-kaindl/json-editor/issues). For larger changes, please open an issue first to discuss the approach. See [`CONTRIBUTING.md`](https://github.com/johannes-kaindl/json-editor/blob/main/CONTRIBUTING.md) for the full workflow — commit conventions, branch naming, TDD requirements, and review notes.
 
 ---
 

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Docs: bugs and questions go to GitHub issues, named the same way in the README, its German version and CONTRIBUTING.
+
 ## [1.30.4] — 2026-12-25
 
 ### Changed

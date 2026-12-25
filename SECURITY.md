@@ -20,7 +20,7 @@ Instead, report privately by email to **code@jkaindl.de** with:
 3. The plugin version and Obsidian version where you observed the issue.
 4. Any suggested mitigation, if you have one.
 
-I aim to acknowledge reports within **7 days** and to ship a fix or coordinated disclosure within **30 days** for confirmed issues. If you do not get a reply within 7 days, please open a non-sensitive Forgejo issue saying you sent a security email (without disclosing the details) so I can chase it.
+I aim to acknowledge reports within **7 days** and to ship a fix or coordinated disclosure within **30 days** for confirmed issues. If you do not get a reply within 7 days, please open a non-sensitive GitHub issue saying you sent a security email (without disclosing the details) so I can chase it.
 
 ## Threat model
 

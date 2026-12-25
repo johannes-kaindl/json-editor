@@ -179,6 +179,7 @@ const PUNKTE_JE_SECTION: Record<string, readonly string[]> = {
     "A5 Tree/Source-Pillen tragen aria-pressed und wechseln mit dem Modus",
     "A6 Suche im Quelltext: Mod+F führt ins Suchfeld, das Suchwort überschreibt nichts in der Datei, Escape führt zurück",
     "A7 Quelltext in Hell und Dunkel lesbar: Schreibmarke, Zeilennummern, Suchleiste, Treffer",
+    "A8 Mod+Z im Quelltext nimmt das zuletzt Getippte zurück, eine Änderung von außen bleibt stehen",
   ],
   layout: [
     "B1 Trennkomma dockt am eingeklappten Wert an",
@@ -223,6 +224,7 @@ const PUNKTE_JE_SECTION: Record<string, readonly string[]> = {
     "F6 Ungültige Antwort sperrt Anwenden und lässt die Notiz unberührt",
     "F7 Große Datei: die Anfrage trägt nur das Fenster, der Vorschlag die ganze Datei, Anwenden schreibt byte-genau",
     "F8 Ausgefallener gewählter Endpunkt: nichts wird gesendet, das Modal nennt den Grund; „Automatisch“ bleibt",
+    "F9 Lässt sich nichts schreiben (Notiz nicht in UTF-8), nennt das Modal den Grund, der Vergleich bleibt, Anwenden ist wieder frei",
     "G1 Bearer-Token geht geschwärzt raus, der Vorschlag trägt das Original zurück",
     "G2 PEM als JSON-String (\\n escaped) geht geschwärzt raus und kommt wertgleich zurück",
     "G3 PEM mit echten Zeilenumbrüchen (kaputtes JSON) kommt als gültiges JSON zurück",
@@ -613,6 +615,67 @@ async function pruefeAusfall(cdp: Cdp, notiz: (block: string) => string): Promis
   }
 }
 
+/** A8 — echt getippt und echt gedrueckt. Dazwischen aendert jemand anderes die Datei: Rueckgaengig nimmt nur das Eigene zurueck. Bis Kit 0.171.1 tat Mod+Z hier nichts. */
+async function pruefeRueckgaengig(cdp: Cdp, ansicht: string): Promise<{ ok: boolean; detail: string }> {
+  const EIGEN = "GETIPPT";
+  const editor = (rumpf: string): string => `
+    const c = (${ansicht})?.querySelector(".cm-content"), v = c?.cmTile?.root?.view ?? c?.cmView?.rootView?.view;
+    if (!v) return null;
+    ${rumpf}`;
+  const text = (): Promise<string | null> => cdp.evaluate(editor("return v.state.doc.toString();"));
+  const platte = (bedingung: string): Promise<string | null> => pollUntil<string>(cdp, `const t = await app.vault.adapter.read(${JSON.stringify(SMOKE_JSON)}); return ${bedingung} ? t : null;`, 8000, 250);
+  const vorher = await text();
+  if (vorher === null) return { ok: false, detail: "kein Texteditor in der Ansicht" };
+  await cdp.evaluate(editor(`const at = v.state.doc.toString().indexOf("unveraendert"); v.focus(); v.dispatch({ selection: { anchor: at } }); return true;`));
+  await cdp.send("Input.insertText", { text: EIGEN });
+  const getippt = await platte(`t.includes(${JSON.stringify(EIGEN)})`);
+  if (getippt === null) return { ok: false, detail: "das Getippte kam nicht auf der Platte an" };
+  await cdp.evaluate(`await app.vault.adapter.write(${JSON.stringify(SMOKE_JSON)}, ${JSON.stringify(getippt.replace("tief-innen", "von-aussen"))}); return true;`);
+  const uebernommen = await pollUntil<boolean>(cdp, editor(`return v.state.doc.toString().includes("von-aussen") ? true : null;`), 8000, 250);
+  if (uebernommen === null) return { ok: false, detail: "die Änderung von außen kam nicht in der Ansicht an" };
+  await cdp.evaluate(editor("v.focus(); return true;"));
+  const taste = { key: "z", code: "KeyZ", windowsVirtualKeyCode: 90, modifiers: process.platform === "darwin" ? 4 : 2 };
+  await cdp.send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...taste });
+  await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", ...taste });
+  const soll = vorher.replace("tief-innen", "von-aussen");
+  const danach = await platte(`!t.includes(${JSON.stringify(EIGEN)})`);
+  const imEditor = await text();
+  const mangel = [
+    ...(danach === null ? ["Mod+Z nimmt das Getippte nicht zurück"] : danach !== soll ? ["auf der Platte steht etwas anderes als vorher plus die Änderung von außen"] : []),
+    ...(imEditor?.includes("von-aussen") ? [] : ["Mod+Z nimmt die Änderung von außen mit zurück"]),
+  ];
+  return { ok: mangel.length === 0, detail: mangel.length ? mangel.join(" · ") : "das Getippte ist weg, die Änderung von außen steht noch da, Ansicht und Platte gleich" };
+}
+
+/** F9 — eine Notiz mit einem Byte aus Latin-1: Obsidian zeigt sie, der Schreiber lehnt sie ab, sonst gingen ihre Umlaute verloren. Bis Kit 0.171.1 blieb das Modal ohne Meldung mit gesperrtem Knopf stehen. */
+async function pruefeSchreibfehler(cdp: Cdp, notiz: string, knopfSel: string): Promise<void> {
+  const F9 = PUNKTE_JE_SECTION.repair!.find((n) => n.startsWith("F9 "))!;
+  const bytes = `${notiz}gr\xFC\xDFe\n`;
+  const lesen = `Array.from(new Uint8Array(await app.vault.adapter.readBinary(${JSON.stringify(SMOKE_REPAIR_NOTE)}))).map((b) => String.fromCharCode(b)).join("")`;
+  try {
+    await cdp.evaluate(`
+      const s = ${JSON.stringify(bytes)};
+      await app.vault.adapter.writeBinary(${JSON.stringify(SMOKE_REPAIR_NOTE)}, Uint8Array.from(s, (c) => c.charCodeAt(0)).buffer);
+      return true;
+    `);
+    const da = await pollUntil<boolean>(cdp, inView(`return root.querySelector(${JSON.stringify(knopfSel)}) && root.textContent.includes("gr\uFFFD") ? true : null;`), 15_000, 400);
+    if (!da) { unmeasured(F9, "die Notiz mit dem Latin-1-Byte erschien nicht im Lesemodus"); return; }
+    if (!(await klick(cdp, elImView(`return root.querySelector(${JSON.stringify(knopfSel)});`)))) { unmeasured(F9, "der Reparatur-Knopf war nicht klickbar"); return; }
+    const anwenden = `document.querySelector(".json-repair-modal .modal-button-container button.mod-cta")`;
+    const bereit = await pollUntil<boolean>(cdp, `const b = ${anwenden}; return document.querySelector(".json-repair-modal .okit-redline") && b && !b.disabled ? true : null;`, 15_000, 300);
+    if (!bereit || !(await klick(cdp, anwenden))) { unmeasured(F9, "der Vorschlag wurde nicht anwendbar"); return; }
+    const nach = await pollUntil<{ satz: string; frei: boolean; vergleich: boolean }>(cdp, `
+      const st = document.querySelector(".json-repair-modal .json-repair-status.is-error"), b = ${anwenden};
+      return st ? { satz: st.textContent, frei: Boolean(b) && !b.disabled, vergleich: Boolean(document.querySelector(".json-repair-modal .okit-redline")) } : null;
+    `, 8000, 250);
+    const gleich = (await cdp.evaluate<string>(`return ${lesen};`)) === bytes;
+    check(F9, nach !== null && nach.frei && nach.vergleich && gleich, nach === null ? `keine Meldung im Modal, Datei ${gleich ? "unberührt" : "GEÄNDERT"}` : `Meldung ${JSON.stringify(nach.satz.slice(0, 90))}, Anwenden ${nach.frei ? "frei" : "GESPERRT"}, Vergleich ${nach.vergleich ? "steht noch da" : "WEG"}, Datei ${gleich ? "Byte für Byte gleich" : "GEÄNDERT"}`);
+  } finally {
+    await cdp.evaluate(`document.querySelector(".json-repair-modal .modal-button-container button")?.click(); return true;`).catch(() => undefined);
+    await pollUntil<boolean>(cdp, `return document.querySelector(".json-repair-modal") ? null : true;`, 5000, 250).catch(() => null);
+  }
+}
+
 /** D7 — die Lage der Werkzeugleiste und jeder `scrollTop` ueber dem Baum, vor und nach Enter im Wertfeld, in einem niedrigen Blatt
  *  (800 × 340: so faellt ein Rollen der Ansicht auf, gefunden in der Aufnahme `jsonc-baum`). Getippt wird echt (`isTrusted`). */
 async function pruefeRuheNachEnter(cdp: Cdp): Promise<void> {
@@ -806,6 +869,7 @@ const SECTIONS: Section[] = [
       const quelltext = nachherPillen !== null;
       const farben = quelltext ? await pruefeFarben(cdp, ansicht, "marker") : { ok: false, detail: "der Quelltext ist nicht offen (A5)" };
       const suche = quelltext ? await pruefeSuche(cdp, ansicht, "marker", "zahl") : farben;
+      const zurueck = quelltext ? await pruefeRueckgaengig(cdp, ansicht) : farben;
       // Zustand zurueck: die folgenden Abschnitte setzen den Tree-Modus voraus (die Ansicht behaelt ihn beim Wiederoeffnen).
       if (geklickt5) {
         await klick(cdp, elImView(`return root.querySelectorAll(".json-mode-pill")[0] ?? null;`));
@@ -818,6 +882,7 @@ const SECTIONS: Section[] = [
       );
       check("A6 Suche im Quelltext: Mod+F führt ins Suchfeld, das Suchwort überschreibt nichts in der Datei, Escape führt zurück", suche.ok, suche.detail);
       check("A7 Quelltext in Hell und Dunkel lesbar: Schreibmarke, Zeilennummern, Suchleiste, Treffer", farben.ok, farben.detail);
+      check("A8 Mod+Z im Quelltext nimmt das zuletzt Getippte zurück, eine Änderung von außen bleibt stehen", zurueck.ok, zurueck.detail);
     },
   },
 
@@ -1889,6 +1954,8 @@ const SECTIONS: Section[] = [
           ergebnis5b ? `${ergebnis5b.hinweis}; CRLF ${t5b.includes("\r\n") ? "ja" : "nein"}; gemischte Zeilenenden ${gemischt ? "JA" : "nein"}` : anw5b ? "weder Datei noch Hinweis" : "Modal nicht bereit",
         );
         await cdp.evaluate(`document.querySelector(".json-repair-modal .modal-button-container button")?.click(); return true;`).catch(() => undefined);
+
+        await pruefeSchreibfehler(cdp, notiz('{"a": 1, "b": [1, 2,,]'), knopfSel);
 
         // Ungueltige Modellantwort: Anwenden bleibt gesperrt, die Datei unangetastet.
         modus = "kaputt";

@@ -14,7 +14,7 @@
     "url": "git+https://git.jkaindl.de/jkaindl/json-editor.git"
   },
   "bugs": {
-    "url": "https://git.jkaindl.de/jkaindl/json-editor/issues"
+    "url": "https://github.com/johannes-kaindl/json-editor/issues"
   },
   "scripts": {
     "dev": "node esbuild.config.mjs",
