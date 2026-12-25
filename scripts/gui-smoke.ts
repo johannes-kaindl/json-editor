@@ -615,7 +615,8 @@ async function pruefeAusfall(cdp: Cdp, notiz: (block: string) => string): Promis
   }
 }
 
-/** A8 — echt getippt und echt gedrueckt. Dazwischen aendert jemand anderes die Datei: Rueckgaengig nimmt nur das Eigene zurueck. Bis Kit 0.171.1 tat Mod+Z hier nichts. */
+/** A8 — echt getippt und echt gedrueckt. Dazwischen aendert jemand anderes die Datei: Rueckgaengig nimmt nur das Eigene zurueck. Danach wird noch einmal getippt: ab da holt kein Wiederholen
+ *  mehr zurueck, was Rueckgaengig zu viel genommen haette. Bis Kit 0.171.1 tat Mod+Z hier nichts, deshalb misst der Punkt den Befehl „Bearbeitung rueckgaengig machen“ mit: er nahm die fremde Aenderung mit zurueck. */
 async function pruefeRueckgaengig(cdp: Cdp, ansicht: string): Promise<{ ok: boolean; detail: string }> {
   const EIGEN = "GETIPPT";
   const editor = (rumpf: string): string => `
@@ -640,11 +641,32 @@ async function pruefeRueckgaengig(cdp: Cdp, ansicht: string): Promise<{ ok: bool
   const soll = vorher.replace("tief-innen", "von-aussen");
   const danach = await platte(`!t.includes(${JSON.stringify(EIGEN)})`);
   const imEditor = await text();
+  // Zweite Runde ueber den Befehl, den es auch vor 0.171.2 gab, mit einer neuen Eingabe danach.
+  const NEU = "DANACH";
+  await cdp.evaluate(`await app.vault.adapter.write(${JSON.stringify(SMOKE_JSON)}, ${JSON.stringify(vorher)}); return true;`);
+  const zurueckgesetzt = await pollUntil<boolean>(cdp, editor(`return v.state.doc.toString() === ${JSON.stringify(vorher)} ? true : null;`), 8000, 250);
+  if (zurueckgesetzt === null) return { ok: false, detail: "die zweite Runde ließ sich nicht herstellen" };
+  await cdp.evaluate(editor(`const at = v.state.doc.toString().indexOf("unveraendert"); v.focus(); v.dispatch({ selection: { anchor: at } }); return true;`));
+  await cdp.send("Input.insertText", { text: EIGEN });
+  const nochmal = await platte(`t.includes(${JSON.stringify(EIGEN)})`);
+  if (nochmal === null) return { ok: false, detail: "das Getippte der zweiten Runde kam nicht auf der Platte an" };
+  await cdp.evaluate(`await app.vault.adapter.write(${JSON.stringify(SMOKE_JSON)}, ${JSON.stringify(nochmal.replace("tief-innen", "von-aussen"))}); return true;`);
+  if ((await pollUntil<boolean>(cdp, editor(`return v.state.doc.toString().includes("von-aussen") ? true : null;`), 8000, 250)) === null) return { ok: false, detail: "die Änderung von außen kam in der zweiten Runde nicht an" };
+  await cdp.evaluate(`app.commands.executeCommandById(${JSON.stringify(`${PLUGIN_ID}:undo-edit`)}); return true;`);
+  const eigenWeg = await pollUntil<boolean>(cdp, editor(`return v.state.doc.toString().includes(${JSON.stringify(EIGEN)}) ? null : true;`), 4000, 150);
+  await cdp.evaluate(editor(`const at = v.state.doc.toString().indexOf("unveraendert"); v.focus(); v.dispatch({ selection: { anchor: at } }); return true;`));
+  await cdp.send("Input.insertText", { text: NEU });
+  const amEnde = await platte(`t.includes(${JSON.stringify(NEU)})`);
+  // Die folgenden Abschnitte lesen dieselbe Datei: sie steht danach wieder wie vorher.
+  await cdp.evaluate(`await app.vault.adapter.write(${JSON.stringify(SMOKE_JSON)}, ${JSON.stringify(vorher)}); return true;`);
+  if ((await pollUntil<boolean>(cdp, editor(`return v.state.doc.toString() === ${JSON.stringify(vorher)} ? true : null;`), 8000, 250)) === null) return { ok: false, detail: "die Datei ließ sich nach der Messung nicht zurücksetzen" };
   const mangel = [
+    ...(eigenWeg === null ? ["der Befehl nimmt das Getippte nicht zurück"] : []),
+    ...(amEnde === null ? ["die neue Eingabe kam nicht auf der Platte an"] : amEnde.includes("von-aussen") ? [] : ["nach dem Befehl und einer neuen Eingabe ist die Änderung von außen auf der Platte verloren"]),
     ...(danach === null ? ["Mod+Z nimmt das Getippte nicht zurück"] : danach !== soll ? ["auf der Platte steht etwas anderes als vorher plus die Änderung von außen"] : []),
     ...(imEditor?.includes("von-aussen") ? [] : ["Mod+Z nimmt die Änderung von außen mit zurück"]),
   ];
-  return { ok: mangel.length === 0, detail: mangel.length ? mangel.join(" · ") : "das Getippte ist weg, die Änderung von außen steht noch da, Ansicht und Platte gleich" };
+  return { ok: mangel.length === 0, detail: mangel.length ? mangel.join(" · ") : "das Getippte ist weg, die Änderung von außen steht noch da, Ansicht und Platte gleich, auch nach dem Befehl und einer neuen Eingabe" };
 }
 
 /** F9 — eine Notiz mit einem Byte aus Latin-1: Obsidian zeigt sie, der Schreiber lehnt sie ab, sonst gingen ihre Umlaute verloren. Bis Kit 0.171.1 blieb das Modal ohne Meldung mit gesperrtem Knopf stehen. */

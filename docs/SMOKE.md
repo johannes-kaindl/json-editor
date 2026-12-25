@@ -73,7 +73,7 @@ Der Treiber legt seine Prüfdateien selbst an, lädt das Plugin im Renderer neu 
 | A5 | Die Tree-/Source-Pillen tragen `aria-pressed` und wechseln mit dem Modus | Zustands-Knöpfe (UI-STANDARD §8): der Klick und das Attribut am Live-DOM des Hosts |
 | A6 | Suche im Quelltext: Mod+F führt ins Suchfeld, das Suchwort überschreibt nichts in der Datei, Escape führt zurück in den Text | bis 1.30.1 sprang der Fokus in den Text zurück und das Suchwort ersetzte die Markierung; happy-dom kennt weder Obsidians Tastenweg noch den Fokus |
 | A7 | Der Quelltext ist in Hell und Dunkel lesbar: Schreibmarke, Zeilennummern, Suchleiste, Suchfeld, Knöpfe, Treffer | bis 1.30.1 schwarze Schreibmarke auf dunklem Grund (Kontrast 1,23); nur das echte Theme-CSS zeigt es |
-| A8 | Mod+Z im Quelltext nimmt das zuletzt Getippte zurück, eine Änderung von außen bleibt stehen (ab Kit 0.171.2) | echt getippt und gedrückt, dazwischen schreibt der Treiber die Datei; bis 1.30.4 tat die Taste nichts |
+| A8 | Mod+Z im Quelltext nimmt das zuletzt Getippte zurück, eine Änderung von außen bleibt stehen (ab Kit 0.171.2) | echt getippt und gedrückt, dazwischen schreibt der Treiber die Datei. Zweite Runde mit dem Befehl *Bearbeitung rückgängig machen* und einer neuen Eingabe danach. Bis 1.30.4 tat die Taste nichts, und der Befehl nahm die Änderung von außen mit zurück |
 | **B — Layout & Theme** | | |
 | B1 | Trennkomma dockt am Wert an statt frei zu schweben | echte Flex-Geometrie; historischer Defekt 1.10.2 |
 | B2 | Eingeklappter Subtree beansprucht keine Breite (`display:none`) | „Höhe 0 heißt nicht Platz 0" — nur im echten Layout messbar |
