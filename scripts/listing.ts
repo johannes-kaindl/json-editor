@@ -26,8 +26,9 @@ const OUT_DIR = "out/listing";
 const FIXTURE = "docs/images/fixture/notes";
 /** Kuerzere Fassungen einiger Fixture-Dateien, nur fuer die Standbilder: In die Kaesten der Store-Bilder passen bei lesbarer Schrift rund 20 Zeichen je Zeile. */
 const KURZFASSUNG = "docs/images/fixture/listing";
-const ZOOM = 2;
-/** Breite und Hoehe des Blatts in CSS-Pixeln. Breiter als der Kasten im fertigen Bild (326 × 340 fuellen bei 200 % 652 × 680): schmaler laufen Knoepfe und Werte aus dem Blatt; den Ausschnitt waehlt clipwerk. */
+/** Standbilder am Desktop: Zoom 1 und vier Bildpunkte je CSS-Pixel. Mit 200 % Zoom und Dichte 2 entstehen gleich grosse Bilder, das Fenster muesste aber doppelt so hoch sein und passt nicht auf jeden Bildschirm (macOS begrenzt die Hoehe). */
+const DICHTE = 4;
+/** Breite und Hoehe des Blatts in CSS-Pixeln. Breiter als der Kasten im fertigen Bild (326 × 340 fuellen dort 652 × 680 Bildpunkte): schmaler laufen Knoepfe und Werte aus dem Blatt; den Ausschnitt waehlt clipwerk. */
 const BLATT = [420, 340] as const;
 /** `bedienung`: breiter, sonst stehen die Knoepfe der Zeile rechts neben dem Blatt. */
 const BLATT_ZEILE = [520, 400] as const;
@@ -244,12 +245,12 @@ async function main(): Promise<void> {
   let mobil = false;
   try {
     const herkunft = await herkunftAus(cdp, cwd(), PLUGIN_ID);
-    const bereit = async (zoom: number): Promise<void> => {
+    const bereit = async (): Promise<void> => {
       await cdp.evaluate(`for (const [k, v] of [["showRibbon", false], ["readableLineLength", false], ["showInlineTitle", false]]) app.vault.setConfig(k, v); return true;`);
       await closeExtraLeaves(cdp).catch(() => undefined);
-      await dunkelBereit(cdp, { zoom });
+      await dunkelBereit(cdp, { zoom: 1 });
     };
-    if (dran.some((n) => !n.endsWith("-mobil"))) await bereit(ZOOM);
+    if (dran.some((n) => !n.endsWith("-mobil"))) await bereit();
     await dateienAus(cdp, KURZFASSUNG);
     for (const name of dran) {
       try {
@@ -264,11 +265,11 @@ async function main(): Promise<void> {
         if (motiv.mobil && !mobil) {
           await cdp.evaluate(`window.require("electron").webFrame.setZoomFactor(1); return true;`);
           mobil = true;
-          cdp = await mobilEin(cdp, haenge, { dichte: 4, breite: TELEFON.width, hoehe: TELEFON.height });
-          await bereit(1);
+          cdp = await mobilEin(cdp, haenge, { dichte: DICHTE, breite: TELEFON.width, hoehe: TELEFON.height });
+          await bereit();
         }
         await zustandZuruecksetzen(cdp);
-        console.log(`  ✓ ${await nimmMotiv(cdp, motiv, { outDir: OUT_DIR, dichte: motiv.mobil ? 4 : 2, herkunft })}`);
+        console.log(`  ✓ ${await nimmMotiv(cdp, motiv, { outDir: OUT_DIR, dichte: DICHTE, herkunft })}`);
       } catch (e) {
         fehler++;
         console.log(`  ✗ ${name}: ${(e as Error).message}`);
