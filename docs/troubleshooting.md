@@ -10,11 +10,11 @@ Each entry starts with what you see — the wording is the plugin's own English 
 
 ## JSON Editor has not started
 
-> JSON Editor has not started, because its settings file cannot be read (.obsidian/plugins/json-editor/data.json). This way the file stays as it is. Restore it from a backup or from the version history of Obsidian Sync, and JSON Editor starts by itself. Or start over: the damaged file is kept under another name, and your synced devices get the new settings too. The command “JSON Editor: Check settings file” shows this notice again.
+> JSON Editor has not started, because its settings file cannot be read (…).
 
-**Cause:** `data.json`, the settings file of the plugin, is damaged or half synced. The plugin waits instead of running with default settings. Until it starts, `.json` files do not open in its view, JSON blocks in notes stay plain and the settings tab is missing.
+**Cause:** `data.json`, the settings file of the plugin, is damaged, only half synced or held by another program. The plugin waits instead of running with default settings. If you closed the notice, **JSON Editor: Check settings file** in the command palette shows it again. Until it starts, `.json` files do not open in its view, JSON blocks in notes stay plain and the settings tab is missing.
 
-**Fix:** if a sync is still running, wait: the plugin starts by itself as soon as it can read the file. Otherwise put a good version of the file back. Or press **Start over with default settings** in the notice. The damaged file then stays in the plugin folder as `data-unreadable-….json`; it can contain passwords or tokens, so delete it when you no longer need it.
+**Fix:** if a sync is still running, wait: the plugin starts by itself as soon as it can read the file. Otherwise put a good version of the file back. Or press **Start over with default settings** in the notice. All settings go back to their defaults, also on your synced devices. The damaged file then stays in the plugin folder as `data-unreadable-….json`; it can contain passwords or tokens, so delete it when you no longer need it.
 
 ## This file is not UTF-8 text
 
