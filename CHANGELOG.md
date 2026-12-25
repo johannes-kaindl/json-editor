@@ -10,6 +10,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Docs: bugs and questions go to GitHub issues, named the same way in the README, its German version and CONTRIBUTING.
 
+### Fixed
+
+- Undo takes back only your own change. If a sync or another program changed the open file in between, undo used to remove that change as well and save the result.
+- `Cmd/Ctrl+Z` and `Cmd/Ctrl+Shift+Z` work in the source text.
+- The repair refuses an answer that changes a password or key of the document.
+- If a repair cannot be written, the dialog says why, keeps the comparison and lets you try again.
+- The banner about invalid JSON follows the language of the plugin.
+
 ## [1.30.4] — 2026-12-25
 
 ### Changed

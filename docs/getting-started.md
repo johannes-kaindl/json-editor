@@ -34,7 +34,7 @@ Click it in the file explorer. It opens in the plugin's view, in **Tree** mode: 
 
 ## 4. Switch to Source
 
-Click **Source** in the toolbar, or press <kbd>Cmd/Ctrl</kbd>+<kbd>E</kbd>. The file is now plain text with line numbers; <kbd>Cmd/Ctrl</kbd>+<kbd>F</kbd> opens find. Break the file on purpose (delete a comma): a banner names the line and column. Run the command **Undo edit**, and it is valid again.
+Click **Source** in the toolbar, or press <kbd>Cmd/Ctrl</kbd>+<kbd>E</kbd>. The file is now plain text with line numbers; <kbd>Cmd/Ctrl</kbd>+<kbd>F</kbd> opens find. Break the file on purpose (delete a comma): a banner names the line and column. Press <kbd>Cmd/Ctrl</kbd>+<kbd>Z</kbd>, and it is valid again.
 
 ## 5. Try `.jsonc` with comments
 
