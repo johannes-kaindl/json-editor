@@ -45,7 +45,7 @@ The gotchas to one area live in `.claude/rules/` and load when a file there is r
 
 ## Context index
 
-- Before you change parsing, `.jsonc` editing, edit operations or the number round-trip guard (`src/vendor/kit-app/json-editor/core/parse.ts`, `jsonc.ts`, `roundtrip.ts`, `edit.ts`): `.claude/rules/parser-jsonc-roundtrip.md`.
+- Before you change parsing, `.jsonc` editing, edit operations or the number round-trip guard (`src/vendor/kit/json-document.ts`, `json-edit.ts`, `json-roundtrip.ts`, `src/vendor/kit-app/json-editor/core/jsonc.ts`): `.claude/rules/parser-jsonc-roundtrip.md`.
 - Before you change the tree, the row menus or `styles.css` (`src/vendor/kit-app/json-editor/core/render.ts`, `src/vendor/kit-app/json-editor/obsidian/TreeView.ts`, banners, tooltips): `.claude/rules/baum-darstellung.md`.
 - Before you change the file view, `main.ts`, the code-block or embed processor or the undo stack: `.claude/rules/ansicht-und-start.md`.
 - Before you change schema validation (`src/vendor/kit-app/json-editor/core/schema.ts`): `.claude/rules/schema-validierung.md`.
