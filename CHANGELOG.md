@@ -22,6 +22,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - If a settings change cannot be saved, for example on a full disk, a notice says so. Until now it was lost without a message when Obsidian closed.
 - Command line: a control character in an answer can no longer clear the terminal or cover earlier lines.
 
+### Known limits
+
+- **Check passwords and keys before you press Apply.** The model gets a placeholder instead of a password or key the plugin recognizes. If its answer drops or rewrites the placeholder, the proposal no longer holds your value. The dialog marks the change: close it or press Try again.
+
 ## [1.30.3] — 2026-12-25
 
 ### Changed
