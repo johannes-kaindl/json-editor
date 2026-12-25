@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- No change to the plugin itself: `main.js` is identical to 1.30.2. The list of build dependencies was renewed, so that building the plugin from source also works without a special npm setting.
+
 ## [1.30.2] — 2026-12-25
 
 ### Fixed
