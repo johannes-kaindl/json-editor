@@ -2,7 +2,7 @@
 paths:
   - "src/main.ts"
   - "src/vendor/kit-app/json-editor/obsidian/JsonFileView.ts"
-  - "src/vendor/kit-app/json-editor/obsidian/SourceView.ts"
+  - "src/vendor/kit-obsidian/code-editor.ts"
   - "src/vendor/kit-app/json-editor/obsidian/CodeblockProcessor.ts"
   - "src/vendor/kit-app/json-editor/obsidian/FileEmbedProcessor.ts"
   - "src/vendor/kit/history.ts"
@@ -18,7 +18,7 @@ Gotchas zu `JsonFileView`, `main.ts` und dem Rückgängig-Stapel.
 - **`JSON_VIEW_TYPE` is the internal view-registration key, NOT the plugin id — never change it.** The Phase-3 rename `obsidian-json-editor` → `json-editor` (manifest, package, deploy and install paths, build banner) deliberately left it alone; the GUI-smoke driver carries the same value as `VIEW_TYPE`.
 - **`registerExtensions` is wrapped in try/catch and its order matters.** Another plugin may already claim `.json`; an orphaned old install of this plugin collided on the `.json` claim on an iPhone and looked like a load failure of the new build (diagnosed with systematic debugging, not a code defect).
 - **Per-file state is reset on every file switch** (`resetPerFileState()`: history, schema, query, mode). History was once never reset in `clear()`/`setViewData()` and undo crossed files; the breadcrumb once kept the previous file's path after a switch in the same tab.
-- **One unified `History<string>`** lives in `JsonFileView` (cap 100): both `applyMutation` and `handleSourceChange` push the pre-state text, the mode switch does not clear it, and `SourceView` has no local CodeMirror `history()`. Source-mode undo is per `onChange` (about per keystroke), not CodeMirror's grouping. Source undo applies through `diffReplaceSpan` and `SourceView.applyExternalEdit` (no editor rebuild).
+- **One unified `History<string>`** lives in `JsonFileView` (cap 100): both `applyMutation` and `handleSourceChange` push the pre-state text, the mode switch does not clear it, and the source editor (kit `code-editor`, `CodeEditor`) runs with `history: false`. Source-mode undo is per `onChange` (about per keystroke), not CodeMirror's grouping. Source undo applies through `diffReplaceSpan` and `CodeEditor.applyExternalEdit` (no editor rebuild).
 - **Command IDs are `undo-edit` / `redo-edit`** (renamed in 1.2.0 from `undo-tree-edit` / `redo-tree-edit`; not mode-gated any more). No default hotkeys are bound; the view-local `Scope` carries `Mod+F`, `Mod+Z`, `Mod+Shift+Z` and `Mod+E` (tree/source toggle) and docks onto the core binding without a global override (return `undefined` in an input so native undo stays).
 - **The UI language comes from `initPluginLanguage()`** (kit `plugin-language`), the first line of `onload`.
 - **A markdown view keeps its editor and reading-mode containers in the DOM at the same time**, the inactive one sized 0×0 and placed first; `document.querySelector` hits the invisible twin (relevant for code blocks, embeds and drivers: scope queries to the view root).

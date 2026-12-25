@@ -15,29 +15,18 @@ Layout of `json-editor`. Never loads on its own; the core of `AGENTS.md` points 
 ```
 src/
 ├── core/                       pure TS, no Obsidian imports (vitest tests directly)
-│   ├── document.ts             what view and command line decide the same way: parser per extension, read-only rule for numbers, value lookup, one value edit
 │   ├── schema.ts               compileSchema(text) → @cfworker/json-schema-wrapped CompiledSchema; validate(value) → PathError[] (JsonPath, not Pointer)
-│   ├── draft07-meta-schema.ts  canonical draft-07 meta-schema, embedded to detect malformed companion schemas
 │   ├── types.ts                JsonValue, JsonPath, ParseResult, RenderOptions, SerializeOptions, SearchOptions, SearchResult
-│   ├── parse.ts                parse(text) → ParseResult (line/col errors); re-exports the kit's offsetToLineCol (shared with jsonc.ts; the position of a message comes from the kit's offsetFromMessage)
 │   ├── jsonc.ts                comment-preserving JSONC edit engine (wraps jsonc-parser): jsoncParse + text-in/text-out ops mirroring edit.ts; used only on the .jsonc path
-│   ├── roundtrip.ts            does a number literal lose VALUE when parsed and serialized back? (lossy-number guard)
-│   ├── serialize.ts            serialize(value, opts) → string
-│   ├── edit.ts                 editValue, addObjectKey, addArrayItem, deleteAt, renameKey, moveArrayItem, moveObjectKey, changeType, JsonType, computeInsertionIndex — all pure + immutable
 │   ├── type-labels.ts          JSON_TYPES and TYPE_LABELS, shared by the type popover and the row menu
-│   ├── history.ts              generic History<T> (undo/redo stacks, cap 100, redo-clear-on-push); JsonFileView instantiates History<string>
 │   ├── render.ts               renderTree(value, opts) → HTMLElement; internal renderContainer(kind) + WAI-ARIA roles (tree / treeitem / group)
 │   ├── render-budget.ts        MAX_TREE_BYTES / MAX_TREE_NODES: above either, a file opens in source mode
-│   ├── search.ts               findMatches(value, query, opts?) → match + onPath sets
 │   ├── collapse-state.ts       pure per-file collapse state (resolveCollapsed, recordFileState, capStates; LRU, limit 50)
-│   ├── paths.ts                collectPaths(value, limit) → every addressable path as a string + a truncation flag (cap 5000)
-│   ├── path.ts                 pathToString + parsePathStr (inverses)
 │   └── repair/                 LLM repair of broken code blocks: fence, prompt, client, settings, window (first parser error and its spot), windowed (the ladder: windows above 200 lines, then the whole document) (see .claude/rules/reparatur-llm.md)
 ├── obsidian/                   adapter layer, imports core/ + the Obsidian API
 │   ├── JsonFileView.ts         extends TextFileView; owns mode toggle, toolbar, unified History<string>, applyMutation, undo/redo, banners, setSchema, companion schema
 │   ├── cli.ts                  actions at the Obsidian command line (check, search, paths, set-value) and the status state
 │   ├── TreeView.ts             wraps core/render + inline edit/rename + copy buttons + scrollToPath + applyFilter + roving-tabindex keyboard nav + RowActions + AddAffordance + drag-handle + drop handling + TypeMenu wiring + setValidationErrors
-│   ├── SourceView.ts           CodeMirror 6 wrapper with @codemirror/lang-json; no local history() — the unified stack lives in JsonFileView
 │   ├── SearchBar.ts            input + clear + match-count component
 │   ├── RowActions.ts           hover-revealed rename + delete + type-switch buttons per row
 │   ├── RowMenu.ts              long-press / context Obsidian Menu per row (mobile model)
@@ -57,8 +46,8 @@ src/
 │   ├── clipboard.ts            copyJsonValue / copyJsonPath on top of the kit's copyToClipboard; they stay local because they know JsonValue/JsonPath (no kit counterpart)
 │   └── dom.ts                  activeDoc(), elementFactory / makeEl (pop-out safe, no bare `document`)
 ├── vendor/                     verbatim snapshots from obsidian-kit and code-kit (rules: .claude/rules/vendor-und-lint.md)
-│   ├── kit/                    pure layer: clipboard, settings (mergeSettings), endpoint_config, sampling-profiles, redact, secrets, think-splitter, diff, replace-span …
-│   └── kit-obsidian/           obsidian-coupled layer: llm-connection, chat-client, endpoint-list, request-section, settings_walker, collapsible, folder-suggest …
+│   ├── kit/                    pure layer: json-document (parse, serialize, what view and command line decide alike), json-edit, jsonc-edit, json-path, json-roundtrip, json-schema, history (undo stack), clipboard, settings (mergeSettings), endpoint_config, sampling-profiles, redact, secrets, think-splitter, diff, replace-span …
+│   └── kit-obsidian/           obsidian-coupled layer: code-editor (CodeMirror for source mode; `history: false`, the unified stack lives in JsonFileView), llm-connection, chat-client, endpoint-list, request-section, settings_walker, collapsible, folder-suggest …
 ├── i18n/strings.ts             en/de texts (repair feature and the delete message)
 └── main.ts                     plugin entry: registers view, code-block processor, embed processor, settings tab and the commands
 

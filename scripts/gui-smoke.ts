@@ -69,6 +69,7 @@ import { mobilAus, mobilEin } from "../../../tools/obsidian-cdp/chat-layout.js";
 import { aendereAusdruck, type FakeAenderung, type FakeAenderungErgebnis } from "../../../tools/obsidian-cdp/fake-manager.js";
 import { bereichSetzen } from "../../../tools/obsidian-cdp/listing.js";
 import { capture } from "../../../tools/obsidian-cdp/shot.js";
+import { pruefeFarben, pruefeSuche } from "../../../tools/obsidian-cdp/texteditor.js";
 import { buildHerkunft, requireEigenerBuild } from "../../../tools/obsidian-cdp/vault.js";
 import { JSON_EDITOR_STRINGS } from "../src/vendor/kit-app/json-editor/strings.js";
 
@@ -176,6 +177,8 @@ const PUNKTE_JE_SECTION: Record<string, readonly string[]> = {
     "A3 .jsonc mit Kommentar bleibt editierbar (kein Lossy-Banner)",
     "A4 Kaputtes JSON erzwingt Source-Modus + Fehler-Banner",
     "A5 Tree/Source-Pillen tragen aria-pressed und wechseln mit dem Modus",
+    "A6 Suche im Quelltext: Mod+F führt ins Suchfeld, das Suchwort überschreibt nichts in der Datei, Escape führt zurück",
+    "A7 Quelltext in Hell und Dunkel lesbar: Schreibmarke, Zeilennummern, Suchleiste, Treffer",
   ],
   layout: [
     "B1 Trennkomma dockt am eingeklappten Wert an",
@@ -796,6 +799,13 @@ const SECTIONS: Section[] = [
             250,
           )
         : null;
+
+      // A6/A7 — der Quelltext-Editor. Bis 1.30.1 sprang der Fokus nach Mod+F in den Text zurueck, und das Suchwort ueberschrieb die Markierung
+      // in der Datei; im dunklen Design standen Schreibmarke und Suchleiste in hellen Farben. Gemessen, solange A5 den Quelltext zeigt.
+      const ansicht = "app.workspace.getMostRecentLeaf(app.workspace.rootSplit)?.view?.containerEl";
+      const quelltext = nachherPillen !== null;
+      const farben = quelltext ? await pruefeFarben(cdp, ansicht, "marker") : { ok: false, detail: "der Quelltext ist nicht offen (A5)" };
+      const suche = quelltext ? await pruefeSuche(cdp, ansicht, "marker", "zahl") : farben;
       // Zustand zurueck: die folgenden Abschnitte setzen den Tree-Modus voraus (die Ansicht behaelt ihn beim Wiederoeffnen).
       if (geklickt5) {
         await klick(cdp, elImView(`return root.querySelectorAll(".json-mode-pill")[0] ?? null;`));
@@ -806,6 +816,8 @@ const SECTIONS: Section[] = [
         JSON.stringify(vorherPillen) === '["true","false"]' && JSON.stringify(nachherPillen) === '["false","true"]',
         `vorher ${JSON.stringify(vorherPillen)}, nach Klick auf Source ${JSON.stringify(nachherPillen)}`,
       );
+      check("A6 Suche im Quelltext: Mod+F führt ins Suchfeld, das Suchwort überschreibt nichts in der Datei, Escape führt zurück", suche.ok, suche.detail);
+      check("A7 Quelltext in Hell und Dunkel lesbar: Schreibmarke, Zeilennummern, Suchleiste, Treffer", farben.ok, farben.detail);
     },
   },
 

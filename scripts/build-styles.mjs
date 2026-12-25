@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SOURCES = [
   ["src/vendor/kit-app/json-editor/css.ts", "JSON_EDITOR_CSS"],
+  ["src/vendor/kit-obsidian/code-editor.ts", "CODE_EDITOR_CSS"],
   ["src/vendor/kit-obsidian/collapsible.ts", "COLLAPSIBLE_CSS"],
   ["src/vendor/kit-obsidian/endpoint-list.ts", "ENDPOINT_LIST_CSS"],
   ["src/vendor/kit-obsidian/request-section.ts", "REQUEST_SECTION_CSS"],

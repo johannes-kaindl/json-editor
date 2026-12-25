@@ -116,6 +116,7 @@
       "modules": [
         "settings_walker",
         "folder-suggest",
+        "code-editor",
         "collapsible",
         "help-setting",
         "redline",
@@ -247,7 +248,6 @@
         "SchemaBanner",
         "SearchBar",
         "SettingsTab",
-        "SourceView",
         "Tooltip",
         "TreeView",
         "TypeMenu",
