@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.30.2] — 2026-12-25
+
 ### Fixed
 
 - After you open the search in source mode with Ctrl/Cmd+F, what you type goes into the search field. Before, the focus went back to the text, so the search word ended up in the file.
