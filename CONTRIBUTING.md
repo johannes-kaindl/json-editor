@@ -66,7 +66,7 @@ The GitHub Actions release workflow builds, tests, and publishes the release wit
 
 ## Licensing and the CLA
 
-This project is **dual-licensed**: open source under GPL-3.0-or-later, with a separate commercial license available on request (see [`LICENSING.md`](LICENSING.md)). To keep that model possible, external contributions are accepted under the [Contributor License Agreement](CLA.md) — you keep your copyright, but you grant the maintainer the right to relicense your contribution (including commercially).
+This project is **dual-licensed**: open source under AGPL-3.0-or-later, with a separate commercial license available on request (see [`LICENSING.md`](LICENSING.md)). To keep that model possible, external contributions are accepted under the [Contributor License Agreement](CLA.md) — you keep your copyright, but you grant the maintainer the right to relicense your contribution (including commercially).
 
 You accept the CLA by adding this line to your pull request description (or as a `Signed-off-by:` trailer on your commits):
 

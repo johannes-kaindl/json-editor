@@ -2,7 +2,7 @@
 
 **View and edit `.json` and `.jsonc` files inside Obsidian, with a Tree↔Source toggle and comments that survive editing.**
 
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/json-editor/blob/main/LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/json-editor/blob/main/LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/json-editor?label=release)](https://github.com/johannes-kaindl/json-editor/releases) [![Obsidian](https://img.shields.io/badge/obsidian-1.11.4%2B-purple)](https://obsidian.md)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/json-editor/blob/main/LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/json-editor/blob/main/LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/json-editor?label=release)](https://github.com/johannes-kaindl/json-editor/releases) [![Obsidian](https://img.shields.io/badge/obsidian-1.16.2%2B-purple)](https://obsidian.md)
 
 Renders `` ```json `` and `` ```jsonc `` code blocks inside Markdown notes as collapsible, theme-aware trees, too. Every structural edit on a `.jsonc` file is applied as a targeted text edit, so your comments and formatting stay exactly where you put them.
 
@@ -19,7 +19,7 @@ Renders `` ```json `` and `` ```jsonc `` code blocks inside Markdown notes as co
 JSON inside Obsidian — without losing the editing affordances you'd expect from a real editor. Open a `.json` file and it opens in a dedicated view with two modes:
 
 - **Tree mode** — fold and inline-edit values, restructure with add/rename/delete/reorder/type-switch, with a breadcrumb that follows the cursor.
-- **Source mode** — CodeMirror 6 with JSON syntax highlighting, a parse-error banner, and `Cmd/Ctrl+F` find.
+- **Source mode** — CodeMirror 6 with line numbers, a parse-error banner, and `Cmd/Ctrl+F` find.
 - **Schema-aware (optional)** — opt-in JSON Schema validation flags invalid rows in real time against a companion `*.schema.json` file.
 
 The plugin also renders `` ```json `` fences inside regular Markdown notes as read-only collapsible trees, so your config snippets and API examples stop being unreadable walls of text.
@@ -36,11 +36,12 @@ Your files stay in your vault; the optional LLM repair is the one thing that can
 - **Structural editing** — add keys to objects (`+ Add key` affordance at the bottom of each container), append items to arrays, rename object keys (✎ hover button), delete any row (✕ hover button or `Backspace` / `Delete` on focused row).
 - **Drag-and-drop reorder** — hover a row to reveal a `⋮⋮` handle; drag it up/down within its container (array items or object keys). Same-parent only; undoable.
 - **Type-switching** — every row has a `T` button to switch a value's JSON type (string / number / boolean / null / object / array). Destructive but undoable.
-- **Undo / redo** — `Cmd/Ctrl+Z` reverts the last edit; `Cmd/Ctrl+Shift+Z` redoes. The history is **unified across tree and source mode** (a single 100-deep text-based stack since 1.2.0); switching modes no longer wipes it. While you're typing in an inline editor, undo falls through to the native input. The undo/redo and focus-search commands ship with **no default hotkeys** — a view-local keymap handles `Cmd/Ctrl+Z` / `Shift+Z` / `F` while the JSON view is focused; bind your own in Settings if you prefer.
+- **Undo / redo** — `Cmd/Ctrl+Z` reverts the last edit; `Cmd/Ctrl+Shift+Z` redoes. **Tree and source mode share one history** (up to 100 steps), and it survives a mode switch. The commands *Undo edit*, *Redo edit* and *Focus search* ship with **no default hotkeys**: a view-local keymap handles `Cmd/Ctrl+Z` / `Shift+Z` / `F` while the JSON view is focused; bind your own in Settings if you prefer. While you type in a value field or in the source text, `Cmd/Ctrl+Z` is left to that field; from there, *Undo edit* steps through the shared history.
 - **Search & filter** — `Cmd/Ctrl+F` opens a live search that strict-filters the tree to matching keys and primitive values (case-insensitive substring); in source mode it opens CodeMirror's find panel instead. `Enter` / `Shift+Enter` jump to the next / previous match (the counter shows `3/17`), ESC clears or blurs. Clearing the search restores the collapse state it had opened.
 - **JSON Schema validation (opt-in)** — enable in settings to auto-load a companion `data.schema.json` next to `data.json`; a banner shows the error count and offending rows get a red outline + hover message. Off by default — auto-loading schema files from a shared vault is a trust decision.
 - **Large-file guard** — files past a render budget (~1 MB or ~15k nodes) open in source mode with a *Load tree anyway* banner, so a multi-MB file never freezes the UI on open.
 - **Big-integer / lossy-number safety** — files containing integers JSON can't represent exactly (> 2^53) open the tree read-only with a banner; source mode stays editable, so an edit can't silently corrupt 64-bit IDs.
+- **Files in another encoding** — a file that is not UTF-8 text (Latin-1, for example) is shown but never changed, and a notice says so.
 - **Keyboard navigation** — Tab focuses the tree; `↓` / `↑` walk visible rows; `→` / `←` expand-collapse or jump children / parent; `Home` / `End` jump to first / last visible row; `Enter` / `F2` open inline-edit on a primitive. WAI-ARIA tree roles (`role="tree"`, `role="treeitem"`, `aria-expanded`) for screen-reader support.
 - **Collapse all / Expand all** — one toolbar button toggles between them; the commands *Collapse all*, *Expand all* and *Collapse to default depth* are also in the palette. **The collapse state is remembered per file** (50 most recent) and survives closing and reopening.
 - **Go to path** — a quick-switcher style picker over every path in the file; choosing one scrolls to that row.
@@ -62,7 +63,7 @@ Your files stay in your vault; the optional LLM repair is the one thing that can
 
 <sub>Tree mode: hover a row for rename, delete, type-switch and drag handle; the breadcrumb follows the active path.</sub>
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/json-editor/main/docs/images/source-view.png" width="820" alt="Source mode showing a .jsonc file in CodeMirror with line numbers and syntax highlighting; the line and block comments are intact and the Source pill is active.">
+<img src="https://raw.githubusercontent.com/johannes-kaindl/json-editor/main/docs/images/source-view.png" width="820" alt="Source mode showing a .jsonc file in CodeMirror, framed and with line numbers; the line and block comments are intact and the Source pill is active.">
 
 <sub>Source mode on a <code>.jsonc</code> file — comments and formatting are preserved across tree edits.</sub>
 
@@ -78,7 +79,7 @@ Your files stay in your vault; the optional LLM repair is the one thing that can
 
 <sub>A <code>```json</code> fence in a note, rendered read-only in reading view.</sub>
 
-<a href="https://raw.githubusercontent.com/johannes-kaindl/json-editor/main/docs/images/settings.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/json-editor/main/docs/images/thumbs/settings.png" width="380" alt="The plugin settings tab with six options: default mode, indent, tree marker style, auto-collapse depth, schema validation and the companion schema suffix."></a>
+<a href="https://raw.githubusercontent.com/johannes-kaindl/json-editor/main/docs/images/settings.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/json-editor/main/docs/images/thumbs/settings.png" width="380" alt="The plugin settings tab with its three sections: Editor with default mode, indent, tree marker style and auto-collapse depth; Schema with validation and the companion schema suffix; Connection with the endpoint for the LLM repair."></a>
 
 <sub>Click the preview for the full-size settings tab.</sub>
 
@@ -107,7 +108,7 @@ Updates then arrive like any other community plugin update.
 
 ### With AnySource Sideloader
 
-[AnySource Sideloader](https://git.jkaindl.de/jkaindl/anysource-sideloader) installs and updates Obsidian plugins from any git forge, which is exactly the single point of failure described above. Once it is installed, subscribe to this catalog under **Browse catalogs**:
+[AnySource Sideloader](https://git.jkaindl.de/jkaindl/anysource-sideloader) installs and updates Obsidian plugins from any git forge. Once it is installed, subscribe to this catalog under **Browse catalogs**:
 
 ```
 https://git.jkaindl.de/jkaindl/anysource-sideloader/raw/branch/main/catalog.json
@@ -117,7 +118,7 @@ JSON Editor is listed there and installs from its Forgejo release. Updates are t
 
 ### Manually
 
-1. Download `main.js`, `manifest.json`, and `styles.css` from the [latest release](https://github.com/johannes-kaindl/json-editor/releases/latest). Each release also ships `checksums.sha256`, so you can verify what you downloaded: `shasum -a 256 -c checksums.sha256`
+1. Download `main.js`, `manifest.json`, and `styles.css` from the [latest release](https://github.com/johannes-kaindl/json-editor/releases/latest). Each release also ships `checksums.sha256`, so you can verify what you downloaded: `shasum -a 256 -c --ignore-missing checksums.sha256`
 2. Drop the three files into your vault's `.obsidian/plugins/json-editor/` directory.
 3. In Obsidian: **Settings → Community plugins → Installed → Enable "JSON Editor"**.
 
@@ -157,7 +158,7 @@ npm run build
 
 Hover and drag-and-drop don't exist on touch, so the row actions are consolidated into a menu:
 
-- **Long-press a tree row** to open its action menu: *Copy value · Copy path · Rename key · Change type · Move up / Move down · Delete*.
+- **Long-press a tree row** to open its action menu: *Copy value · Copy path · Show as root* (objects and lists only) *· Rename key · Change type · Move up · Move down · Delete*.
 - **Single-tap** a value to edit it; tap the chevron to collapse/expand.
 - **Undo / Redo** buttons appear in the toolbar (no hardware <kbd>Cmd/Ctrl+Z</kbd> on touch).
 
@@ -174,7 +175,7 @@ The plugin adds commands to Obsidian's command line interface (switch it on in O
 | `json-editor:search` | `path=` or `file=`, `query=`, `limit=` (50, at most 1000) | Reads: the paths whose key or value matches; values are not listed |
 | `json-editor:paths` | `path=` or `file=`, `limit=` (100, at most 5000) | Reads: the paths in the file, in document order |
 | `json-editor:set-value` | `path=` or `file=`, `at=`, `value=`, `dry-run` | Writes: one text, number or true/false value |
-| `json-editor:validate` | `path=` or `file=`, `target=` | Reads: checks a file against a JSON Schema (`target=`, else its companion schema file) and lists the paths that fail |
+| `json-editor:validate` | `path=` or `file=`, `target=` | Reads: checks a file against a JSON Schema (`target=`, else its companion schema file if schema validation is on in the settings) and lists the paths that fail |
 | `json-editor:repair-file` | `path=` or `file=`, `dry-run` | Preview only: **sends a file that does not parse to the configured endpoint** and reports which lines the repair would change; nothing is written, applying stays in the app |
 
 `path=` is an exact path from the vault root, `file=` is resolved like a wikilink (with the extension, such as `file=notes.jsonc`). Every command except `status` takes one `.json` or `.jsonc` file. `at=` is a path inside the file as `paths` and `search` write it (`name`, `tags[0]`, `["a key"]`). `value=` is JSON text, so a text needs its double quotes inside the shell quotes. Do not pass secrets on a command line; shells keep a history.
@@ -203,7 +204,7 @@ $ obsidian vault=<vault> json-editor:set-value path=data/ids.json at=label 'valu
 ```
 
 - **What is written:** a `.jsonc` file changes only at that value, comments stay. A `.json` file is written again with the indentation of the settings, exactly as after an edit in the tree. A command line edit is not on the undo stack of an open view.
-- **What is refused:** a file that does not parse, a file whose numbers would change on rewriting, a `null`, object or list at `at=`, and a value of another type. Changing types, adding, renaming, moving and deleting entries, and applying an LLM repair stay in the app.
+- **What is refused:** a file that does not parse, a file that is not UTF-8 text, a file whose numbers would change on rewriting, a `null`, object or list at `at=`, and a value of another type. Changing types, adding, renaming, moving and deleting entries, and applying an LLM repair stay in the app.
 - **What an answer contains:** `search` and `paths` list keys as part of the paths, and the parser position of `check` can name the one character it stopped at. `set-value` does not repeat the old value.
 
 ---
@@ -212,16 +213,16 @@ $ obsidian vault=<vault> json-editor:set-value path=data/ids.json at=label 'valu
 
 | Setting | Default | Effect |
 |---|---|---|
-| Default mode | `tree` | Mode `.json` files open in. |
+| Default mode | `Tree` | Mode `.json` files open in (`Tree` / `Source`). |
 | Indent | `Two spaces` | Serialization indent (`Two spaces` / `Four spaces` / `Tab`). |
-| Tree marker style | `modern` | Visual style of the tree connectors (`modern` / `classic`). |
+| Tree marker style | `Modern (clean indent)` | Visual style of the tree connectors (`Modern (clean indent)` / `Classic (┐├┘)`). |
 | Auto-collapse depth | `2` | Tree nodes deeper than this start collapsed. |
 | Validate against JSON schema | `off` | When enabled, auto-loads a companion `*.schema.json` next to the open file and flags validation errors live. Off by default (auto-loading vault files is a trust decision). |
 | Companion schema suffix | `.schema.json` | Suffix used to locate the sibling schema (`data.json` → `data.schema.json`). |
-| Endpoints / endpoint choice | one local endpoint | Where the LLM repair sends its request (see [Repair with an LLM](#repair-with-an-llm)). API keys are kept in Obsidian's keychain, not in `data.json`. |
+| Endpoints (with the LLM Endpoint Manager: Endpoint) | one local endpoint | Where the LLM repair sends its request (see [Repair with an LLM](#repair-with-an-llm)). API keys are kept in Obsidian's keychain, not in `data.json`. |
 | Request | model defaults | Sampling values and thinking level of the repair request, per model family. |
 
-Settings live under **Settings → Community plugins → JSON Editor**.
+Settings live under **Settings → Community plugins → JSON Editor**, in the sections **Editor**, **Schema** and **Connection**.
 
 ---
 
@@ -231,15 +232,15 @@ An invalid `` ```json `` or `` ```jsonc `` code block renders as an error card. 
 
 1. The block's text and the parser's error message are sent to a language model, with the instruction to change as little as possible and answer with the document only. A text of more than 200 lines goes only in part: the 20 lines before and after the first error. The model answers with just those lines, the plugin puts them back and checks the whole document; if that does not fix it, the window grows (at most three windows), and in the end the whole text is sent as before. When the parser names no spot for its error (a trailing comma before `]`, for example), the whole text is sent right away.
 2. The answer is checked with the same parser that rejected the block. Only a valid answer can be applied; an invalid one shows its reason instead.
-3. A modal shows the document once, word by word: what the repair removes is struck through, what it adds is underlined (a line above says so; the marks do not depend on red and green). **Apply** replaces only the content of that one code block (the rest of the note stays byte-identical), **Try again** asks the model again, **Discard** writes nothing.
+3. A modal shows the document once, word by word: what the repair removes is struck through, what it adds is underlined (a line above says so; the marks do not depend on red and green). **Apply** replaces only the content of that one code block (the rest of the note stays byte-identical), **Try again** asks the model again, **Discard** writes nothing. **Check passwords and keys before you press Apply:** the model gets a placeholder instead of a password or key the plugin recognizes, and if its answer drops or rewrites that placeholder, the proposal no longer holds your value. The dialog marks the change.
 
 <img src="https://raw.githubusercontent.com/johannes-kaindl/json-editor/main/docs/images/repair-modal.png" width="820" alt="The repair dialog: the parser error on top, the repaired document once in one column with the word None struck through and null underlined in the signedBy entry, a line above explaining the marks, and Discard, Try again and Apply at the bottom.">
 
 <sub>One column on purpose, so it fits a phone; nothing is written until you press <em>Apply</em>.</sub>
 
-If the note changed between the request and *Apply*, nothing is written and the modal says so.
+If the code block (in the file view: the file) changed before you press *Apply*, or its place in the note is no longer certain, nothing is written and the modal says so.
 
-**Endpoint.** Under *Settings → JSON Editor → Repair with an LLM*. With the *LLM Endpoint Manager* plugin installed, the endpoint, its API key and the model come from there; without it you list your own OpenAI-compatible endpoints (LM Studio, Ollama, a hosted provider). With the manager, Claude (native Messages API) works as an endpoint too; the plugin then sends the block to Anthropic, so it leaves your machine. If the endpoint you chose there is switched off, deleted or has no key, nothing is sent and the repair window says why; only *automatic* takes the first reachable one. The *Request* section shows the model family and backend the plugin recognised, the exact values sent in the last request and any deviation in the answer; every value can be overridden per model family. The repair uses the *structured* profile (low temperature, thinking off); Claude takes no temperature, and "off" there means the lowest thinking effort. The request waits up to 15 minutes for the answer; there is no timeout setting. Secrets in the block (API keys, `Bearer` tokens, private-key blocks) are replaced by placeholders before the request leaves your machine and put back into the proposal you see.
+**Endpoint.** Under *Settings → JSON Editor → Connection*. With the *LLM Endpoint Manager* plugin installed, the endpoint, its API key and the model come from there; without it you list your own OpenAI-compatible endpoints (LM Studio, Ollama, a hosted provider). With the manager, Claude (native Messages API) works as an endpoint too; the plugin then sends the block to Anthropic, so it leaves your machine. If the endpoint you chose there is switched off, deleted or has no key, nothing is sent and the repair window says why; only *automatic* takes the first reachable one. Nothing is sent either while the manager is turned on but cannot read its own settings file. The *Request* section shows the model family and backend the plugin recognised, the exact values sent in the last request and any deviation in the answer; every value can be overridden per model family. The repair uses the *structured* profile (low temperature, thinking off); Claude takes no temperature, and "off" there means the lowest thinking effort. The request waits up to 15 minutes for the answer; there is no timeout setting. Secrets in a known form (such as common API key formats, `Bearer` tokens, private-key blocks and some password fields) are replaced by placeholders before the request leaves your machine and put back into the proposal you see. Anything else is sent as it stands, so check the block first if the endpoint is not your own machine.
 
 No note or file content is sent until you press *Repair* or run `json-editor:repair-file` on the command line — nothing is ever uploaded in the background. The only earlier requests are the model list checks of your configured endpoints at Obsidian start and in the settings tab.
 
@@ -256,7 +257,7 @@ No note or file content is sent until you press *Repair* or run `json-editor:rep
 - **`.json`** — the edited value is re-serialized with your indent setting. Clean and total, but it rewrites the whole document (see the object-key-order caveat below).
 - **`.jsonc`** — re-serializing would throw your comments away, so nothing is re-serialized. The edit is translated into a **targeted text edit on the source** via [`jsonc-parser`](https://github.com/microsoft/node-jsonc-parser), leaving every byte you didn't touch alone. Comments and formatting survive; an unedited open→save is byte-identical.
 
-**Undo.** Both modes push the pre-edit *text* onto one shared 100-deep stack, so undo works across a mode switch — edit in the tree, switch to source, and `Cmd/Ctrl+Z` still steps back through what you did.
+**Undo.** Both modes push the pre-edit *text* onto one shared 100-deep stack, so undo works across a mode switch: edit in the tree, switch to source, and `Cmd/Ctrl+Z` still steps back through what you did. Once the cursor is in the source text, use the command *Undo edit* instead.
 
 **Schema validation** (off by default) looks for a sibling `data.schema.json` next to `data.json` and validates with the eval-free `@cfworker/json-schema` — a tree-walking validator, no `new Function`, no `eval`. It is opt-in because auto-loading a schema file from a shared vault is a trust decision, and a hostile regex inside one is a denial-of-service vector; pattern and size guards cover the rest.
 
@@ -266,7 +267,7 @@ No note or file content is sent until you press *Repair* or run `json-editor:rep
 
 This plugin registers itself as the editor for the `.json` file extension. Obsidian allows only **one** plugin to own a given extension, so installing it alongside another plugin that also claims `.json` will conflict. Known examples: **JSON Viewer** (read-only viewer), **JSON Collapsible**, and **Data Files Editor**.
 
-**What happens on conflict (since 1.5.0):** whichever plugin loads second fails to claim the extension. Rather than crashing, JSON Editor catches the error and shows a notice — *"another plugin already handles .json — file view disabled, code-block rendering still active."* The dedicated `.json` **file view is disabled**, but everything else keeps working: settings, the toggle / undo / redo / search commands, and `` ```json `` **code-block rendering inside Markdown notes**.
+**What happens on conflict (since 1.5.0):** whichever plugin loads second fails to claim the extension. Rather than crashing, JSON Editor catches the error and shows a notice: *"JSON editor: another plugin already handles .json — file view disabled, code-block rendering still active."* The dedicated `.json` **file view is disabled**, but everything else keeps working: settings, the toggle / undo / redo / search commands, and `` ```json `` **code-block rendering inside Markdown notes**.
 
 **To use JSON Editor as your `.json` editor:** disable the other `.json` plugin and reload Obsidian. Load order is not user-controllable, so two `.json` editors enabled at once is unsupported by design.
 
@@ -303,7 +304,7 @@ json-editor/
 │   └── vendor/                vendored from obsidian-kit and code-kit, never edited by hand
 ├── tests/                     tests of the shell; the app's tests live in obsidian-kit
 ├── scripts/                   release, GUI smoke test, README screenshots
-├── styles.css                 generated from the app's styles (`npm run build:styles`)
+├── styles.css                 generated from the app's styles (`npm run styles`)
 ├── manifest.json              Obsidian plugin manifest
 ├── CHANGELOG.md               release notes
 └── SECURITY.md                security-reporting policy
@@ -352,9 +353,7 @@ Listed in the Obsidian Community plugins browser (since 12 July 2026; the listin
 
 **Shipped** (see [`CHANGELOG.md`](https://github.com/johannes-kaindl/json-editor/blob/main/CHANGELOG.md)): structural tree editing & undo/redo (1.0.0), drag-and-drop reorder + type-switching (1.1.0), unified cross-mode undo/redo (1.2.0), JSON Schema validation (1.3.0, opt-in since 1.5.0), data-integrity & crash hardening (1.5.0), guideline alignment + large-file guard + source-mode search (1.6.0), submission-prep + plugin rename to `json-editor` (1.7.0), mobile interaction model + toolbar polish (1.8.0), pop-out window correctness + community-review cleanup (1.8.1–1.8.2), eval-free schema validation with a ~52% smaller bundle (1.9.0), `.jsonc` support with comment-preserving tree editing (1.10.0–1.10.1), tree-rendering polish (1.10.2), storefront description (1.10.3), tree navigation & comfort — collapse-all, remembered collapse state, match-to-match search, go-to-path, shortened long values (1.11.0), portal-review hygiene: zero reviewer warnings, declarative settings (1.11.1).
 
-**Roadmap (rough, 2.x ideas):**
-1. **Tree search match navigation** — next/prev jumps and match highlighting, beyond the current strict filter.
-2. **Schema-aware autocompletion** — key/enum suggestions when a companion schema is loaded.
+**Roadmap (rough, 2.x idea):** schema-aware autocompletion, with key and enum suggestions when a companion schema is loaded.
 
 ---
 

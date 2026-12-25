@@ -34,7 +34,7 @@ Click it in the file explorer. It opens in the plugin's view, in **Tree** mode: 
 
 ## 4. Switch to Source
 
-Click **Source** in the toolbar, or press <kbd>Cmd/Ctrl</kbd>+<kbd>E</kbd>. The file is now plain text with syntax highlighting; <kbd>Cmd/Ctrl</kbd>+<kbd>F</kbd> opens find. Break the file on purpose (delete a comma): a banner names the line and column. Undo, and it is valid again.
+Click **Source** in the toolbar, or press <kbd>Cmd/Ctrl</kbd>+<kbd>E</kbd>. The file is now plain text with line numbers; <kbd>Cmd/Ctrl</kbd>+<kbd>F</kbd> opens find. Break the file on purpose (delete a comma): a banner names the line and column. Run the command **Undo edit**, and it is valid again.
 
 ## 5. Try `.jsonc` with comments
 
@@ -60,7 +60,7 @@ In any Markdown note, write a fenced block:
 ```
 ````
 
-In reading view and Live Preview it renders as a collapsible tree card, read-only. An invalid block shows an error card with the parser's message instead — and a **Repair** button if you have set up an LLM endpoint (see [Repair with an LLM](https://github.com/johannes-kaindl/json-editor/blob/main/README.md#repair-with-an-llm)).
+In reading view and Live Preview it renders as a collapsible tree card, read-only. An invalid block shows an error card with the parser's message and a **Repair** button, which needs an LLM endpoint to work (see [Repair with an LLM](https://github.com/johannes-kaindl/json-editor/blob/main/README.md#repair-with-an-llm)).
 
 ## Where next
 

@@ -9,7 +9,7 @@ Organised after [Diátaxis](https://diataxis.fr/): learning something and fixing
 | | |
 |---|---|
 | **[Getting started](getting-started.md)** | Learning-oriented. Open a `.json` file, edit it in the tree, switch to source, try a `.jsonc` file and a code block in a note. |
-| **[Troubleshooting](troubleshooting.md)** | Task-oriented. "Invalid JSON at line …", "Large file — opened in Source mode", "another plugin already handles .json", the repair messages. |
+| **[Troubleshooting](troubleshooting.md)** | Task-oriented. "JSON Editor has not started", "This file is not UTF-8 text", "Invalid JSON at line …", "Large file — opened in Source mode", "another plugin already handles .json", the repair messages. |
 
 The [README](https://github.com/johannes-kaindl/json-editor/blob/main/README.md) covers what the plugin does, how to install it, every setting and the LLM repair.
 

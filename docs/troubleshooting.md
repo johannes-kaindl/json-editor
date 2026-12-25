@@ -8,6 +8,22 @@ summary: "Each entry starts with what you see — the wording is the plugin's ow
 
 Each entry starts with what you see — the wording is the plugin's own English text — then the cause and what to do. If yours is not here, see [Getting help](#getting-help).
 
+## JSON Editor has not started
+
+> JSON Editor has not started, because its settings file cannot be read (.obsidian/plugins/json-editor/data.json). This way the file stays as it is. Restore it from a backup or from the version history of Obsidian Sync, and JSON Editor starts by itself. Or start over: the damaged file is kept under another name, and your synced devices get the new settings too. The command “JSON Editor: Check settings file” shows this notice again.
+
+**Cause:** `data.json`, the settings file of the plugin, is damaged or half synced. The plugin waits instead of running with default settings. Until it starts, `.json` files do not open in its view, JSON blocks in notes stay plain and the settings tab is missing.
+
+**Fix:** if a sync is still running, wait: the plugin starts by itself as soon as it can read the file. Otherwise put a good version of the file back. Or press **Start over with default settings** in the notice. The damaged file then stays in the plugin folder as `data-unreadable-….json`; it can contain passwords or tokens, so delete it when you no longer need it.
+
+## This file is not UTF-8 text
+
+> This file is not UTF-8 text. You can read it here, but changes are not saved: saving would destroy characters.
+
+**Cause:** the file is stored in another encoding, for example Latin-1. Its umlauts and other special characters appear as `�`, and saving would write that into the file for good.
+
+**Fix:** save the file as UTF-8 in another editor, then open it again. On the command line, `json-editor:set-value` refuses such a file, too: `… is not UTF-8 text, and writing it would destroy characters`.
+
 ## Invalid JSON at line …
 
 > Invalid JSON at line 3, column 5: …
@@ -66,14 +82,14 @@ Each entry starts with what you see — the wording is the plugin's own English 
 
 > No reachable LLM endpoint — set one up in the plugin settings.
 
-**Cause:** none of the addresses under **Settings → JSON Editor → Repair with an LLM → Endpoints** answered. Each row shows its own status:
+**Cause:** none of the addresses under **Settings → JSON Editor → Connection → Endpoints** answered. Hover the icon at the start of a row to see its status:
 
 | Row status | Meaning |
 |---|---|
 | Connection refused — server not running or wrong port. | The server is off, or the port in the address is wrong. |
 | Unknown host — typo in the address? | The host name does not resolve. |
-| Timed out — network unreachable. | The machine is not reachable from here. |
-| Answers, but is not an OpenAI-compatible endpoint. | Something answers, but it is not a chat-completions server. |
+| Timeout — network unreachable (wrong network / VPN off?). | The machine is not reachable from here. |
+| Responds, but is not an OpenAI-compatible endpoint — wrong path/service? | Something answers, but it is not a chat-completions server. |
 | Access denied — API key missing or invalid. | The server wants an API key. Enter it on that row. |
 
 **Fix:** start the server and load a model, then press **Test connection**. Local servers usually need a port, for example `http://127.0.0.1:1234`. With the LLM Endpoint Manager installed, the endpoints come from there.
@@ -90,7 +106,7 @@ Each entry starts with what you see — the wording is the plugin's own English 
 
 > The note changed since the request — nothing was written. Run the repair again.
 
-**Cause:** you (or a sync) edited the note between the request and **Apply**, so the proposal no longer fits.
+**Cause:** you (or a sync) changed the code block between the request and **Apply**, or lines moved and it is no longer certain which block is meant. For a repair in the file view, the message begins with “The file changed”.
 
 **Fix:** run the repair again.
 
@@ -105,6 +121,17 @@ Each entry starts with what you see — the wording is the plugin's own English 
 | The chosen endpoint is switched off in the LLM Endpoint Manager. … | Nothing was sent; no other endpoint steps in for the one you chose. Switch it on in the manager, or pick another one (or *automatic*) in this plugin's settings. |
 | The endpoint chosen in this plugin no longer exists in the LLM Endpoint Manager. … | Nothing was sent. Pick another endpoint in this plugin's settings. |
 | The endpoint chosen in the LLM Endpoint Manager needs an API key that isn't stored yet. … | Nothing was sent. Enter the key in the manager. |
+| The LLM Endpoint Manager did not answer. … | Nothing was sent. The manager is switched off, or it cannot read its own settings file. Switch it on or repair that file. To use your own endpoint list instead, switch the manager off and, if you had chosen an endpoint, press **Remove choice** in this plugin's settings. |
+
+## Messages about the settings file
+
+| Message | Meaning |
+|---|---|
+| JSON Editor: The settings could not be saved (…). … | Your latest change is lost when Obsidian closes. Check the free disk space and whether the file is write-protected, then change the setting again. |
+| JSON Editor: The settings file has been locked for a minute (…), … | Another program may be using the file, so it is unclear whether your latest change was saved. |
+| JSON Editor: Settings have arrived from another device and replaced your latest change on this device. … | Make the change again. |
+| JSON Editor: The damaged settings file could not be renamed, so nothing was changed (…). | Starting over did not work; the text in brackets says why. |
+| JSON Editor did not start completely. … | Turn the plugin off and on again under **Settings → Community plugins**. |
 
 ## Getting help
 
