@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.167.0, src/apps/json-editor/obsidian/JsonFileView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/apps/json-editor/obsidian/JsonFileView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import {
   type App,
   Notice,
@@ -25,6 +25,7 @@ import {
   moveObjectKey,
   renameKey,
 } from "../../../kit/json-edit";
+import { json } from "@codemirror/lang-json";
 import { jsonc } from "../core/jsonc";
 import { applyLfEdit, toLf } from "../../../kit/lf-edit";
 import { parsePathStr, pathToString, collectPaths } from "../../../kit/json-path";
@@ -33,11 +34,12 @@ import { type CompiledSchema, type PathError, compileSchema } from "../core/sche
 import type { JsonPath, JsonValue, ParseResult } from "../core/types";
 import { debounced } from "../../../kit/debounce";
 import { History } from "../../../kit/history";
-import { t } from "../../../kit/i18n";
+import { getLang, t } from "../../../kit/i18n";
 import { Breadcrumb } from "./Breadcrumb";
 import { makeRepairButton } from "./CodeblockProcessor";
 import { pickPath } from "./GoToPathModal";
 import { actionNotice } from "../../../kit-obsidian/action-notice";
+import { CodeEditor } from "../../../kit-obsidian/code-editor";
 import { GuardedTextFileView, withoutBom } from "../../../kit-obsidian/guarded-text-file-view";
 import { LargeFileBanner } from "./LargeFileBanner";
 import { LossBanner } from "./LossBanner";
@@ -46,7 +48,6 @@ import { SchemaBanner } from "./SchemaBanner";
 import { companionSchemaFile } from "./companion-schema";
 import { SearchBar } from "./SearchBar";
 import type { JsonEditorSettings } from "./SettingsTab";
-import { SourceView } from "./SourceView";
 import { Tooltip, tooltipContentForValue } from "./Tooltip";
 import { TreeView } from "./TreeView";
 import { closeActiveMenu } from "./TypeMenu";
@@ -72,7 +73,7 @@ type Mode = "tree" | "source";
 export class JsonFileView extends GuardedTextFileView {
   private mode: Mode;
   private treeView: TreeView | null = null;
-  private sourceView: SourceView | null = null;
+  private sourceView: CodeEditor | null = null;
   private currentValue: JsonValue | null = null;
   private invalid = false;
 
@@ -569,8 +570,15 @@ export class JsonFileView extends GuardedTextFileView {
       this.restoreCollapseState();
       this.refreshCollapseButton();
     } else {
-      this.sourceView = new SourceView(this.bodyEl, {
+      this.sourceView = new CodeEditor(this.bodyEl, {
+        ariaLabel: t("view.source"),
         onChange: (text) => this.handleSourceChange(text),
+        extensions: json(),
+        // Rückgängig gilt über Baum und Quelltext hinweg, diese Ansicht führt es selbst (`undo-edit`).
+        history: false,
+        // Die Einrückung zeigt den Aufbau; umgebrochene Zeilen begännen links außen.
+        wrap: false,
+        lang: getLang(),
       });
       this.sourceView.setValue(this.text);
     }

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.167.0, src/pure/llm-settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/pure/llm-settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import {
   fillMissingRowModels,
   migrateEndpointListChecked,
@@ -49,6 +49,15 @@ export function functionChoice(choices: FunctionChoices | undefined, id: string)
 /** Neue Zuordnung mit der Wahl für `id`; eine leere Wahl entfernt den Eintrag, und ohne Einträge gibt es `undefined`. */
 export function withFunctionChoice(choices: FunctionChoices | undefined, id: string, choice: EndpointChoice): FunctionChoices | undefined {
   return sanitizeFunctionChoices({ ...choices, [id]: choice });
+}
+
+/** Das eigene Modell einer Funktion an dem Endpunkt, der gerade antwortet (`endpointKeyOf`, `LlmConnection.endpointKey()`); `""` heißt „wie Plugin“.
+ *  Ein Modellname gilt nur dort, wo er gewählt wurde: nach einem Wechsel folgt die Funktion wieder dem Plugin, statt einen Server nach einem Modell zu
+ *  fragen, das er nicht hat. Die Wahl bleibt gespeichert und gilt wieder, sobald der Endpunkt zurück ist. Eine Wahl ohne Endpunkt gilt überall. */
+export function functionModelAt(choices: FunctionChoices | undefined, id: string, endpointKey: string | undefined): string {
+  const stored = functionChoice(choices, id);
+  if (stored.endpointId !== undefined && stored.endpointId !== endpointKey) return "";
+  return stored.model?.trim() ?? "";
 }
 
 /** Die Feldnamen im gespeicherten Objekt. Fehlt ein Name, gilt der Standard (`endpoints`, `choice`, `request`). */

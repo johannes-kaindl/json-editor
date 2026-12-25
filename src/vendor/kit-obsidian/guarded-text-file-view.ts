@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.167.0, src/obsidian/guarded-text-file-view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/obsidian/guarded-text-file-view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * `TextFileView`, die beim Speichern nichts verliert. Herkunft: `source-preview-view.ts` (three-d-codeblocks, html-composer),
  * herausgehoben für json-editor (Welle 50).

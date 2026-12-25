@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.167.0, src/apps/json-editor/obsidian/GoToPathModal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/apps/json-editor/obsidian/GoToPathModal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from "obsidian";
 import { pickItem } from "../../../kit-obsidian/pick-note";
 import { t } from "../../../kit/i18n";

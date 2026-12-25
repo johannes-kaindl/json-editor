@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.167.0, src/apps/json-editor/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/apps/json-editor/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Styles der App JSON Editor (nur eigene Regeln, die Kit-Bausteine kommen aus ihren eigenen `*_CSS`-Konstanten). Das Plugin erzeugt daraus `styles.css`. Nur Theme-Variablen (UI-STANDARD). */
 export const JSON_EDITOR_CSS = `/* json-editor — eigene Regeln der App; die Kit-Bausteine kommen aus ihren eigenen *_CSS-Konstanten.
    Direction B visual redesign. Theme-aware: every colour derives from an
@@ -1106,25 +1106,6 @@ body.is-mobile .json-large-file-load {
 .json-more-chip:focus-visible {
   outline: 2px solid var(--interactive-accent);
   outline-offset: 1px;
-}
-
-/* Source mode: CodeMirror ships a light-grey gutter of its own, which reads as a
-   harsh white stripe in a dark theme and ignores the vault's colours entirely.
-   Bind it to Obsidian's own variables so it follows whatever theme is active. */
-.json-editor-body .cm-gutters {
-  background-color: transparent;
-  border-right: 1px solid var(--background-modifier-border);
-  color: var(--text-faint);
-}
-
-.json-editor-body .cm-activeLineGutter {
-  background-color: var(--background-modifier-hover);
-  color: var(--text-muted);
-}
-
-.json-editor-body .cm-editor,
-.json-editor-body .cm-scroller {
-  background-color: transparent;
 }
 
 /* ─── LLM-Reparatur ───────────────────────────────────────────────── */
