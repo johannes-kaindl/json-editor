@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.169.0, src/apps/json-editor/obsidian/dom.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/json-editor/obsidian/dom.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * The active window's document — pop-out-window safe (Obsidian's `activeDocument`
  * global). Wrapped in a typed helper so call sites stay fully type-safe (the

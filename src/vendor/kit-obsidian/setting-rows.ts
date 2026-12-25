@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.169.0, src/obsidian/setting-rows.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/obsidian/setting-rows.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { SettingControl, SettingDefinitionItem, SettingDefinitionRender } from "obsidian";
 
 /** Typ-Brücke für Einstellungs-Zeilen: der strenge Typ von Obsidian verlangt je Art andere Felder (eine `render`-Zeile darf kein `control` haben, `name` ist Pflicht).

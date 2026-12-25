@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.169.0, src/apps/json-editor/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/json-editor/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`json-editor:<name>`), under the contract of the kit (`cli-actions`).
 // Each action translates parameters into the call the tree makes and the result into an answer; parsing, search, the path list and
 // the value edit are in `core/`. The answers are English and do not go through the plugin's i18n. Every action takes one `.json` or
@@ -31,6 +31,7 @@ import {
 } from "../../../kit/cli-contract";
 import type { JsonEditorSettings } from "./SettingsTab";
 import { withoutBom } from "../../../kit-obsidian/guarded-text-file-view";
+import { strictText } from "../../../kit/strict-text";
 
 const SEARCH_LIMIT = { fallback: 50, max: 1000 };
 const PATHS_LIMIT = { fallback: 100, max: PATH_COLLECT_LIMIT };
@@ -178,6 +179,16 @@ async function listPaths(app: App, call: CliCall): Promise<CliOutcome> {
 
 const kindOf = (value: JsonValue): string =>
   value === null ? "null" : Array.isArray(value) ? "array" : typeof value;
+
+/** Obsidian reads bytes that are not UTF-8 as replacement characters, and writing the text back would make them permanent. */
+async function refuseNotText(app: App, file: TFile): Promise<void> {
+  if (strictText(await app.vault.adapter.readBinary(file.path)) !== null) return;
+  throw new CliActionError(
+    "refused",
+    `${file.path} is not UTF-8 text, and writing it would destroy characters`,
+    "Convert the file to UTF-8 first.",
+  );
+}
 
 /** The parameters of `set-value`, checked before the file is read. */
 function editRequest(call: CliCall): { at: string; next: string | number | boolean } {
@@ -451,6 +462,7 @@ export function jsonCliActions(current: () => JsonEditorSettings, repair: CliRep
       preview: async (call) => {
         const request = editRequest(call);
         const file = jsonFile(call);
+        await refuseNotText(call.app, file);
         const edit = plannedEdit(file, await call.app.vault.read(file), request, current());
         return editOutcome(file, request.at, edit, true);
       },
@@ -458,6 +470,7 @@ export function jsonCliActions(current: () => JsonEditorSettings, repair: CliRep
         const request = editRequest(call);
         const file = jsonFile(call);
         const settings = current();
+        await refuseNotText(call.app, file);
         let edit = plannedEdit(file, await call.app.vault.read(file), request, settings);
         if (edit.text !== null) {
           // Planned again on the text `process` hands over, so a change in between is judged and not overwritten.

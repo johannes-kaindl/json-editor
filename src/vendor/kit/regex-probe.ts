@@ -1,4 +1,4 @@
-// vendored from code-kit@0.145.0, src/ts/pure/regex-probe.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.148.1, src/ts/pure/regex-probe.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Origin: obsidian-plugins `obsidian-kit/src/apps/transmute/core/regex/probe.ts`, moved for the second user (the pseudonymizer). The rule parameter is the
 // structural minimum `RegexRule`. Since Welle 47 it probes the start and end of many lines instead of the start of the longest one only. `probeGrowth`
 // (Welle 48) is `tooSlow` and `classSamples` of the pattern file of the pseudonymizer (`apps/pseudonymizer/core/patterns`); one difference: its lines grew
@@ -96,7 +96,7 @@ function drive(rule: RegexRule, steps: ProbeSteps, now: () => number): ProbeResu
     const { input, all } = next.value;
     const before = now();
     if (all) {
-      runRule(input, re, "$&", false, { budgetMs: Infinity, now, maxHits: PROBE_MAX_HITS });
+      runRule(input, re, "$&", input.includes("\n"), { budgetMs: Infinity, now, maxHits: PROBE_MAX_HITS });
     } else {
       re.lastIndex = 0;
       re.exec(input);
@@ -177,6 +177,108 @@ function classSamples(rule: RegexRule): string[] {
   return out.slice(0, 8);
 }
 
+const PLAIN = String.raw`[^\\^$.*+?()[\]{}|]`;
+/** One fixed character: itself, or an escape that stands for one (`\[`, `\_`, `\t`, `\x4b`, `\u004b`; `\u{4b}` only under `u` or `v`, elsewhere it repeats a `u`). */
+const literalOf = (unicode: boolean): string =>
+  String.raw`(?:${PLAIN}|\\(?:[^\p{L}\p{N}\s]|[tnrfv]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}${unicode ? String.raw`|u\{[0-9a-fA-F]+\}` : ""}))`;
+const GROUP = String.raw`\((?:\?(?:[ims]*(?:-[ims]+)?):|\?<[\p{L}_$][^>]*>)?`;
+const atomsOf = (unicode: boolean) => ({
+  anchor: /\^|\\[bB]/uy,
+  /** Outside a quantifier a `{`, `}` or `]` is a character of its own (without `u`). */
+  literal: new RegExp(`${literalOf(unicode)}|[\\]{}]`, "uy"),
+  /** A group of nothing but literal branches; group 1 is the first one. */
+  words: new RegExp(String.raw`${GROUP}(${literalOf(unicode)}*)(?:\|${literalOf(unicode)}*)*\)`, "uy"),
+  /** A class or an escape: some character, not a fixed one. */
+  some: /\[(?:\\[\s\S]|[^\]\\])*\]|\\(?:[pP]\{[^}]*\}|u\{[^}]*\}|u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2}|[\s\S])|\./uy,
+  open: new RegExp(String.raw`${GROUP}(?!\?)`, "uy"),
+  quantifier: /(?:[*?]|\+|\{(\d+)(?:,\d*)?\})\??/uy,
+});
+const CONTROLS: Readonly<Record<string, string>> = { t: "\t", n: "\n", r: "\r", f: "\f", v: "\v" };
+const unescaped = (text: string): string =>
+  text.replace(/\\(?:x([0-9a-fA-F]{2})|u([0-9a-fA-F]{4})|u\{([0-9a-fA-F]+)\}|([\s\S]))/gu, (_m, x?: string, u?: string, braced?: string, one: string = "") => {
+    const hex = x ?? u ?? braced;
+    return hex === undefined ? (CONTROLS[one] ?? one) : String.fromCodePoint(parseInt(hex, 16));
+  });
+
+/** For every `(` of the pattern the place of its `)`. */
+function closings(source: string): Map<number, number> {
+  const out = new Map<number, number>();
+  const open: number[] = [];
+  for (const m of source.matchAll(/\\[\s\S]|\[(?:\\[\s\S]|[^\]\\])*\]|[()]/g)) {
+    if (m[0] === "(") open.push(m.index);
+    else if (m[0] === ")") out.set(open.pop() ?? -1, m.index);
+  }
+  return out;
+}
+
+/** The fixed texts a match of the pattern can begin with (`KD:…`, `\\[…`, the first word of `(?:Ticket|Fall)…`): one for every place where the pattern may go on differently, a
+ *  repeated or optional character, an alternative, a group. `Betrag *:? *=` has `Betrag` and `Betrag=`: behind the longer one alone, a whole match, the expensive part is never
+ *  reached. It ends at the first class behind fixed text; empty when the pattern begins with a class, a lookaround or an alternative without a text. Only the first branch of
+ *  an alternation is read. A beginning longer than `longest` is left out.
+ *  Limit: fixed text behind a class (`\d+ KD:…`, `\|\s*KD…`) is not put in front, so the part behind it is not reached. */
+function fixedBeginnings(rule: RegexRule, longest: number): string[] {
+  const source = rule.regex;
+  const atoms = atomsOf(/[uv]/.test(rule.flags));
+  let ends: Map<number, number> | undefined;
+  let at = 0;
+  let out = "";
+  let ways = 1;
+  const found: string[] = [];
+  const take = (re: RegExp): RegExpExecArray | null => {
+    re.lastIndex = at;
+    const m = re.exec(source);
+    if (m !== null) at = re.lastIndex;
+    return m;
+  };
+  /** How often the atom just read has to occur. */
+  const least = (): number => {
+    const quantifier = take(atoms.quantifier);
+    return quantifier === null || quantifier[0].startsWith("+") ? 1 : Number(quantifier[1] ?? 0);
+  };
+  while (at < source.length) {
+    if (take(atoms.anchor) !== null) continue;
+    const single = take(atoms.literal)?.[0];
+    const words = single === undefined ? take(atoms.words) : null;
+    const text = single ?? words?.[1];
+    if (words !== null || (single !== undefined && /[*+?{]/.test(source.charAt(at)))) found.push(out);
+    if (text === undefined && take(atoms.some) === null) {
+      const from = at;
+      found.push(out);
+      if (take(atoms.open) === null) break;
+      const inside = at;
+      ends ??= closings(source);
+      at = (ends.get(from) ?? source.length) + 1;
+      if (least() > 0) at = inside;
+      else if (out !== "") break; // like a class: the expensive part may be this group
+      continue; // an optional group in front of all text is passed over whole
+    }
+    const times = least();
+    if (text === undefined) {
+      if (times > 0 || out !== "") break;
+    } else if (times > 0) {
+      const plain = unescaped(text);
+      if (plain === "") continue;
+      // `(?:s|ſ){21}` under `i` reads every `s` in two ways: put in front whole, the first line would already cost all 2^21 of them.
+      const branches = (words?.[0] ?? "").replace(/\\[\s\S]/g, "").split("|").length;
+      if (branches > 1) ways *= branches ** times;
+      if (ways > MOST_WAYS) return beginnings(found);
+      if (out.length + plain.length * times > longest) return beginnings(found);
+      out += plain.repeat(times);
+    }
+  }
+  return beginnings([...found, out]);
+}
+/** Without repeats and the empty one; of many the first ones and the last. */
+function beginnings(found: readonly string[]): string[] {
+  const all = [...new Set(found)].filter((text) => text !== "");
+  return all.length > MOST_BEGINNINGS ? [...all.slice(0, MOST_BEGINNINGS - 1), ...all.slice(-1)] : all;
+}
+const MOST_BEGINNINGS = 5;
+/** The alternatives a beginning may hold, multiplied. */
+const MOST_WAYS = 256;
+/** A longer beginning is not put in front: every short line behind it would cost a run over all of it, and a fast pattern (`={1500}[a-z]*$`) would use up the budget. */
+const LONGEST_BEGINNING = 256;
+
 /** Lines every pattern is tried on. */
 const HOSTILE = ["a", "1", " ", "a ", "1 ", "a1", "a.", "1-", "a-", "a@", "a@a.", "A1 "];
 
@@ -223,20 +325,43 @@ export function* growthSteps(rule: RegexRule, opts: Omit<GrowthOptions, "now">):
   const own = [...new Set(rule.regex.replace(/\\./g, "").replace(/[^\p{L}\p{N}@._\-/: ]/gu, ""))].slice(0, 8);
   const classes = classSamples(rule);
   const samples = [...new Set([...HOSTILE, ...own, own.join(""), ...classes, classes.join("")])].filter((s) => s !== "");
-  // A fixed beginning (`KD:…`) is put in front, otherwise no line reaches the expensive part behind it.
-  const prefix = /^(?:\\b|\^)?([\p{L}\p{N}@_\-/: ]+)/u.exec(rule.regex)?.[1] ?? "";
-  const heads = prefix === "" ? [""] : ["", prefix];
-  const lines = samples.flatMap((sample) => heads.map((head) => ({ sample, head })));
+  // The fixed beginning is put in front, otherwise no line reaches the expensive part behind it.
+  // The letters it begins with, as they stand, are one of them whatever follows (the only one up to 0.145.0).
+  const plain = /^(?:\\b|\^)?([\p{L}\p{N}@_\-/: ]+)/u.exec(rule.regex)?.[1] ?? "";
+  const heads = [...new Set(["", plain.length < longest ? plain : "", ...fixedBeginnings(rule, Math.min(longest - 1, LONGEST_BEGINNING))])];
+  // Behind the letters it begins with, an odd number of them, the lines of 0.145.0 were filled with an odd number of characters. Only some patterns are slow there (`KD:(?:\d\d)*…\D$`),
+  // so both are tried, `less` by one.
+  const lines = samples.flatMap((sample) => heads.flatMap((head) => (head === plain && plain.length % 2 === 1 ? [0, 1] : [0]).map((less) => ({ sample, head, less }))));
 
   let total = 0;
-  for (let length = Math.min(FIRST_LINE, longest); ; length = Math.min(length < ADDITIVE_UP_TO ? length + LINE_STEP : Math.ceil(length * LINE_GROWTH), longest)) {
-    for (const { sample, head } of lines) {
-      const fill = sample.repeat(Math.ceil(length / sample.length)).slice(0, Math.max(0, length - head.length));
-      const line = `${head}${fill}${MISMATCH}`;
-      const ms = yield* fastest({ input: line, all: true }, (took) => took > sampleBudgetMs);
-      total += ms;
-      if (ms > sampleBudgetMs) return { ok: false, ms, sampleChars: line.length - 1, longestLine: longest };
-      if (total > patternBudgetMs) return { ok: false, ms: total, sampleChars: line.length - 1, longestLine: longest };
+  const refusedBy = function* (text: string): Generator<ProbeStep, ProbeResult | null, number> {
+    const ms = yield* fastest({ input: text + MISMATCH, all: true }, (took) => took > sampleBudgetMs);
+    total += ms;
+    const torn = ms > sampleBudgetMs ? ms : total > patternBudgetMs ? total : null;
+    return torn === null ? null : { ok: false, ms: torn, sampleChars: text.length, longestLine: longest };
+  };
+  const longer = (length: number): number => (length < ADDITIVE_UP_TO ? length + LINE_STEP : Math.ceil(length * LINE_GROWTH));
+
+  // A beginning grows as well before it stands in front of a line whole: a part that may be empty reads all of it (`.*-?.*-?.*-?.*-?(?:={200}b|x)`), and one run over 200 characters takes
+  // longer than ten seconds.
+  const longestHead = Math.max(...heads.map((head) => head.length));
+  for (let length = FIRST_CHARS, before = 0; before < longestHead; before = length, length = longer(length)) {
+    for (const head of heads) {
+      if (head.length <= before) continue; // it stood there whole
+      const refused = yield* refusedBy(head.slice(0, length));
+      if (refused !== null) return refused;
+    }
+  }
+
+  // Behind a beginning nothing has been tried yet, so those lines start as short as `riskySteps` does; the others went through it.
+  const first = Math.min(FIRST_LINE, longest);
+  for (let length = heads.length === 1 ? first : Math.min(FIRST_CHARS, longest); ; length = Math.min(longer(length), longest)) {
+    for (const { sample, head, less } of lines) {
+      if (head === "" && length < first) continue;
+      // The part behind the beginning grows in the same steps whatever its length: a jump there is the jump an exponential match may not take.
+      const chars = Math.min(length, longest - head.length) - less;
+      const refused = yield* refusedBy(head + sample.repeat(Math.ceil(chars / sample.length)).slice(0, chars));
+      if (refused !== null) return refused;
     }
     if (length >= longest) return { ok: true };
   }

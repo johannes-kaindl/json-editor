@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.169.0, src/apps/json-editor/obsidian/repair-flow.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/json-editor/obsidian/repair-flow.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { type App, type Editor, type MarkdownFileInfo, type MarkdownPostProcessorContext, Notice } from "obsidian";
 import { jsonc } from "../core/jsonc";
 import type { FenceLang } from "../core/repair/client";
@@ -94,7 +94,7 @@ export function repairFromBlock(
     if (info === null) return "stale";
     return writeRepair(
       obsidianWritePorts(deps.app),
-      { path: ctx.sourcePath, lineStart: info.lineStart, lineEnd: info.lineEnd, fence: lang },
+      { path: ctx.sourcePath, lineStart: info.lineStart, lineEnd: info.lineEnd, fence: lang, seen: info.text },
       info.text,
       source,
       text,
@@ -122,7 +122,7 @@ export function repairAtCursor(deps: RepairDeps, editor: Editor, host: MarkdownF
     const path = file?.path ?? "";
     if (!same && deps.app.vault.getFileByPath(path) === null) return Promise.resolve("no-file");
     const base = obsidianWritePorts(deps.app);
-    const ports: WritePorts = { vault: base.vault, editorFor: (p) => (same && p === path ? editor : base.editorFor(p)) };
-    return writeRepair(ports, { path, lineStart: fence.start, lineEnd: fence.end, fence: fence.lang }, editor.getValue(), fence.content, proposal);
+    const ports: WritePorts = { ...base, editorFor: (p) => (host.file === file && p === path ? editor : base.editorFor(p)) };
+    return writeRepair(ports, { path, lineStart: fence.start, lineEnd: fence.end, fence: fence.lang, seen: text }, editor.getValue(), fence.content, proposal);
   });
 }

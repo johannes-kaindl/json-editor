@@ -1,5 +1,4 @@
-// vendored from obsidian-kit@0.169.0, src/apps/json-editor/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-import { settingsUnread } from "../../../kit-obsidian/external-settings";
+// vendored from obsidian-kit@0.171.0, src/apps/json-editor/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, type Plugin, type WorkspaceLeaf } from "obsidian";
 import { mainMarkdownView } from "../../../kit-obsidian/main-markdown-view";
 import { registerCliActions } from "../../../kit-obsidian/cli-actions";
@@ -88,8 +87,7 @@ export class JsonEditorApp {
               this.collapseStates = capStates(
                 recordFileState(this.collapseStates, filePath, collapsedPaths, Date.now()),
               );
-              // Der Stand entsteht beim Schließen oder Wechseln der Datei, nicht durch eine Einstellung: war data.json beim Start nicht lesbar, ersetzt er sie nicht.
-              if (!settingsUnread(this.plugin)) void this.persist();
+              void this.persist();
             },
           },
           (req) => repairFromFile(deps, req),

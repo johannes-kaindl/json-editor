@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.169.0, src/pure/lf-edit.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/pure/lf-edit.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Editing a text in a field that knows only LF (a `<textarea>`), without changing what was not edited: line ends (CRLF, CR, mixed)
  *  and a leading BOM stay. Pure. */
 

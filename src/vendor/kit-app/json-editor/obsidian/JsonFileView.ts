@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.169.0, src/apps/json-editor/obsidian/JsonFileView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/json-editor/obsidian/JsonFileView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import {
   type App,
   Notice,
@@ -774,7 +774,7 @@ export class JsonFileView extends GuardedTextFileView {
     btn.className = "json-empty-state-init";
     btn.textContent = t("empty.create");
     btn.addEventListener("click", () => {
-      if (!this.isDataCurrent()) return;
+      if (!this.isDataCurrent() || this.refusesEdits()) return;
       this.setText("{}");
       this.setViewData(this.data, false);
       this.markTyped();
@@ -824,12 +824,13 @@ export class JsonFileView extends GuardedTextFileView {
 
   private handleDelete(path: JsonPath): void {
     try {
+      const before = this.text;
       const children = this.childCountAt(path);
       if (this.isJsonc) this.commitJsonc(jsonc.deleteAt(this.text, path));
       else this.applyMutation(deleteAt(this.currentValue, path), "Delete row");
       // Keine Rueckfrage, aber ein Objekt oder eine Liste mit Inhalt faellt nicht still weg: die Meldung nennt, was fehlt,
       // und bietet das Rueckgaengig an derselben Stelle an (Entscheidung Johannes 2026-10-15).
-      if (children > 0 && this.isDataCurrent()) this.noticeDeleted(path, children);
+      if (children > 0 && this.isDataCurrent() && this.text !== before) this.noticeDeleted(path, children);
     } catch (e) {
       new Notice(errorText(e));
     }
@@ -987,6 +988,7 @@ export class JsonFileView extends GuardedTextFileView {
    */
   private commitSource(newText: string, newValue: JsonValue): void {
     if (!this.isDataCurrent()) return;
+    if (this.refusesEdits()) { this.setViewData(this.data, false); return; }
     this.history.push(this.text);
     this.setText(newText);
     this.currentValue = newValue;
@@ -1016,7 +1018,7 @@ export class JsonFileView extends GuardedTextFileView {
   }
 
   undo(): void {
-    if (!this.isDataCurrent()) return;
+    if (!this.isDataCurrent() || this.refusesEdits()) return;
     const prev = this.history.undo(this.text);
     if (prev === null) return;
     this.restoreText(prev);
@@ -1024,7 +1026,7 @@ export class JsonFileView extends GuardedTextFileView {
   }
 
   redo(): void {
-    if (!this.isDataCurrent()) return;
+    if (!this.isDataCurrent() || this.refusesEdits()) return;
     const next = this.history.redo(this.text);
     if (next === null) return;
     this.restoreText(next);
@@ -1063,6 +1065,7 @@ export class JsonFileView extends GuardedTextFileView {
     // Push pre-state TEXT before applying the new text — keeps the unified
     // stack capturing source-mode edits the same way it captures tree edits.
     if (!this.isDataCurrent()) return;
+    if (this.refusesEdits()) { this.sourceView?.applyExternalEdit(this.text); return; }
     // Der Quelltext-Editor kennt nur LF; die Zeilenenden kommen aus der Datei.
     text = applyLfEdit(this.text, toLf(text));
     if (text !== this.text) {
@@ -1119,7 +1122,7 @@ export class JsonFileView extends GuardedTextFileView {
   /** Schreibt einen bestätigten Reparaturvorschlag in die Datei — nur, wenn der Text noch der ist, den das Modell sah.
    *  Läuft wie eine Source-Eingabe (Verlauf, Banner, Speichern), damit Rückgängig den alten Text zurückholt. */
   private applyRepair(source: string, text: string): "ok" | "stale" {
-    if (!this.isDataCurrent() || this.text !== source || !this.sourceView) return "stale";
+    if (!this.isDataCurrent() || this.refusesEdits() || this.text !== source || !this.sourceView) return "stale";
     this.sourceView.applyExternalEdit(text);
     this.handleSourceChange(text);
     return "ok";
