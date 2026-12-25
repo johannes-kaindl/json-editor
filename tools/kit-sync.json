@@ -25,7 +25,10 @@
         "shared-settings",
         "output-target",
         "endpoint-origin",
-        "lf-edit"
+        "lf-edit",
+        "editor-write",
+        "frontmatter",
+        "strict-text"
       ],
       "rewrite": [["../vendor/code-kit/pure/", "./"], ["../vendor/code-kit/web/", "./"]]
     },
@@ -99,7 +102,9 @@
         "filename-template",
         "loopback",
         "race-abort",
-        "data-url"
+        "data-url",
+        "read-value",
+        "sha256"
       ]
     },
     {
@@ -171,7 +176,10 @@
         "action-notice",
         "copy-button",
         "pick-note",
-        "setting-rows"
+        "setting-rows",
+        "note-settled",
+        "plugin-dir",
+        "settings-file-notices"
       ],
       "rewrite": [
         ["../pure/", "../kit/"],

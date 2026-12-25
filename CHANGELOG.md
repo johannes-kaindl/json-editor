@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- If `data.json` is there but cannot be read (damaged or half synced), the plugin does not start. Until now it started with default settings. The file stays as it is. A notice names it and offers “Start over with default settings”, which keeps the damaged file under another name. As soon as a readable version arrives, for example from Obsidian Sync, the plugin starts by itself.
+
+### Fixed
+
+- A file that is not stored as UTF-8 text, for example in Latin-1, is shown but no longer changed, and a notice says so. Until now one typed character was enough to replace its umlauts and other special characters for good. The command line refuses such a file, too.
+- If a note contains the same JSON block twice, a repair changes the block you opened, or nothing. Until now the change could go into the other one.
+- If Obsidian saves an open note at the moment the plugin writes into it, for example because you switch to another note, a repaired block is no longer lost. Until now it could be missing from the note although it had been reported as done.
+- Repairing a block beside a numbered list no longer changes the numbers of your own lines. Until now `24. December` could become `6. December`.
+- A change by the command line, in the source view or by undo no longer overwrites a version of the file that another program has just written in another encoding.
+- While the LLM Endpoint Manager is turned on but cannot read its settings, nothing is sent to an older address stored in this plugin.
+- A model server that accepts the connection but never answers no longer holds up the first request for minutes.
+- If a settings change cannot be saved, for example on a full disk, a notice says so. Until now it was lost without a message when Obsidian closed.
+- Command line: a control character in an answer can no longer clear the terminal or cover earlier lines.
+
 ## [1.30.3] — 2026-12-25
 
 ### Changed
