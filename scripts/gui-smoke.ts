@@ -225,6 +225,7 @@ const PUNKTE_JE_SECTION: Record<string, readonly string[]> = {
     "F7 Große Datei: die Anfrage trägt nur das Fenster, der Vorschlag die ganze Datei, Anwenden schreibt byte-genau",
     "F8 Ausgefallener gewählter Endpunkt: nichts wird gesendet, das Modal nennt den Grund; „Automatisch“ bleibt",
     "F9 Lässt sich nichts schreiben (Notiz nicht in UTF-8), nennt das Modal den Grund, der Vergleich bleibt, Anwenden ist wieder frei",
+    "F10 Fehlen der Antwort Zeilen, steht der Vergleich da: Kopieren und „Trotzdem anwenden“, geschrieben wird erst nach dem Klick",
     "G1 Bearer-Token geht geschwärzt raus, der Vorschlag trägt das Original zurück",
     "G2 PEM als JSON-String (\\n escaped) geht geschwärzt raus und kommt wertgleich zurück",
     "G3 PEM mit echten Zeilenumbrüchen (kaputtes JSON) kommt als gültiges JSON zurück",
@@ -693,6 +694,53 @@ async function pruefeSchreibfehler(cdp: Cdp, notiz: string, knopfSel: string): P
     `, 8000, 250);
     const gleich = (await cdp.evaluate<string>(`return ${lesen};`)) === bytes;
     check(F9, nach !== null && nach.frei && nach.vergleich && gleich, nach === null ? `keine Meldung im Modal, Datei ${gleich ? "unberührt" : "GEÄNDERT"}` : `Meldung ${JSON.stringify(nach.satz.slice(0, 90))}, Anwenden ${nach.frei ? "frei" : "GESPERRT"}, Vergleich ${nach.vergleich ? "steht noch da" : "WEG"}, Datei ${gleich ? "Byte für Byte gleich" : "GEÄNDERT"}`);
+  } finally {
+    await cdp.evaluate(`document.querySelector(".json-repair-modal .modal-button-container button")?.click(); return true;`).catch(() => undefined);
+    await pollUntil<boolean>(cdp, `return document.querySelector(".json-repair-modal") ? null : true;`, 5000, 250).catch(() => null);
+  }
+}
+
+/** F10 — eine gültige Antwort, der vier Zeilen fehlen: bis 1.30.4 lehnte das Modal sie nur ab. Jetzt steht der Vergleich da, die Antwort lässt sich kopieren
+ *  oder trotzdem anwenden, und die Notiz ändert sich erst mit diesem Klick. */
+async function pruefeVergleich(cdp: Cdp, notiz: (block: string) => string, knopfSel: string, antwort: string, kaputt: string): Promise<void> {
+  const F10 = PUNKTE_JE_SECTION.repair!.find((n) => n.startsWith("F10 "))!;
+  const vorher = notiz(kaputt);
+  const lesen = `await app.vault.read(app.vault.getAbstractFileByPath(${JSON.stringify(SMOKE_REPAIR_NOTE)}))`;
+  const namen = (key: "repair.copy" | "repair.applyAnyway"): string[] => [JSON_EDITOR_STRINGS.en[key], JSON_EDITOR_STRINGS.de[key]];
+  const knopfMit = (texte: string[]): string =>
+    `[...document.querySelectorAll(".json-repair-modal .modal-button-container button")].find((b) => ${JSON.stringify(texte)}.includes(b.textContent))`;
+  try {
+    await cdp.evaluate(`
+      await app.vault.modify(app.vault.getAbstractFileByPath(${JSON.stringify(SMOKE_REPAIR_NOTE)}), ${JSON.stringify(vorher)});
+      return true;
+    `);
+    // Die Karte des NEUEN Blocks (er trägt „sechs“), nicht die noch stehende des vorigen Punkts.
+    const da = await pollUntil<boolean>(cdp, inView(`return root.querySelector(${JSON.stringify(knopfSel)}) && root.querySelector(".markdown-reading-view").textContent.includes("sechs") ? true : null;`), 15_000, 400);
+    if (!da) { unmeasured(F10, "die Notiz mit dem sechszeiligen Block erschien nicht im Lesemodus"); return; }
+    if (!(await klick(cdp, elImView(`return root.querySelector(${JSON.stringify(knopfSel)});`)))) { unmeasured(F10, "der Reparatur-Knopf war nicht klickbar"); return; }
+    const stand = await pollUntil<{ gestrichen: string; kopieren: boolean; trotzdem: boolean }>(cdp, `
+      const del = [...document.querySelectorAll(".json-repair-modal .okit-redline del")].map((n) => n.textContent).join(" ");
+      const k = ${knopfMit(namen("repair.copy"))}, t = ${knopfMit(namen("repair.applyAnyway"))};
+      return del && k && t ? { gestrichen: del, kopieren: !k.disabled, trotzdem: !t.disabled } : null;
+    `, 15_000, 300);
+    if (shotPfad !== null) writeFileSync(shotPfad.replace(/\.png$/, "-vergleich.png"), await capture(cdp));
+    const unberuehrt = (await cdp.evaluate<string>(`return ${lesen};`)) === vorher;
+    const geklicktKopie = stand !== null && (await klick(cdp, knopfMit(namen("repair.copy"))));
+    const ablage = geklicktKopie
+      ? await pollUntil<boolean>(cdp, `return (await navigator.clipboard.readText()).trim() === ${JSON.stringify(antwort)} ? true : null;`, 5000, 250)
+      : null;
+    const nachKopie = (await cdp.evaluate<string>(`return ${lesen};`)) === vorher;
+    const angewendet = stand !== null && (await klick(cdp, knopfMit(namen("repair.applyAnyway"))));
+    const geschrieben = angewendet
+      ? await pollUntil<boolean>(cdp, `return ${lesen} === ${JSON.stringify(notiz(antwort))} ? true : null;`, 8000, 300)
+      : null;
+    check(
+      F10,
+      stand !== null && stand.gestrichen.includes("zwei") && stand.kopieren && stand.trotzdem && unberuehrt && Boolean(ablage) && nachKopie && Boolean(geschrieben),
+      stand === null
+        ? "kein Vergleich mit Durchgestrichenem und beiden Knöpfen"
+        : `durchgestrichen ${stand.gestrichen.includes("zwei") ? "die fehlenden Zeilen" : "NICHT die fehlenden Zeilen"}, Datei davor ${unberuehrt && nachKopie ? "unberührt" : "GEÄNDERT"}, Zwischenablage ${ablage ? "trägt die Antwort" : "OHNE die Antwort"}, nach „Trotzdem anwenden“ ${geschrieben ? "genau die Antwort" : "NICHT die Antwort"}`,
+    );
   } finally {
     await cdp.evaluate(`document.querySelector(".json-repair-modal .modal-button-container button")?.click(); return true;`).catch(() => undefined);
     await pollUntil<boolean>(cdp, `return document.querySelector(".json-repair-modal") ? null : true;`, 5000, 250).catch(() => null);
@@ -1805,7 +1853,10 @@ const SECTIONS: Section[] = [
       // die Reparatur misst und nicht die Laune eines Modells. Der Mitschnitt haelt den Request fest, den das
       // Plugin wirklich gesendet hat. Bewusst OHNE CORS (`cors: false`): die Reparatur fragt mit `stream: false`
       // ueber den Obsidian-Transport (`src/obsidian/repair-service.ts`), nicht ueber den Browser.
-      let modus: "ok" | "kaputt" | "echo" | "fenster" = "ok";
+      let modus: "ok" | "kaputt" | "echo" | "fenster" | "fehlt" = "ok";
+      // „fehlt“: gültiges JSON, dem vier der sechs Einträge fehlen.
+      const sechs = ["eins", "zwei", "drei", "vier", "fuenf", "sechs"].map((k, i) => `  "${k}": ${i + 1}`);
+      const nurZwei = `{\n${sechs[0]},\n${sechs[5]}\n}`;
       const stub = await startLlmStub({
         cors: false,
         models: ["qwen/qwen3.8-27b"],
@@ -1818,7 +1869,9 @@ const SECTIONS: Section[] = [
           // eine Anfrage mit dem GANZEN Dokument beantwortet es unveraendert — und damit falsch, F7 wuerde rot.
           const ausschnitt = frage.split("Excerpt:\n")[1];
           const text =
-            modus === "fenster"
+            modus === "fehlt"
+              ? nurZwei
+              : modus === "fenster"
               ? ausschnitt !== undefined
                 ? ausschnitt.replace(/("x{40}\d+")\n/, "$1,\n")
                 : doc
@@ -1979,6 +2032,10 @@ const SECTIONS: Section[] = [
         await cdp.evaluate(`document.querySelector(".json-repair-modal .modal-button-container button")?.click(); return true;`).catch(() => undefined);
 
         await pruefeSchreibfehler(cdp, notiz('{"a": 1, "b": [1, 2,,]'), knopfSel);
+
+        modus = "fehlt";
+        // Das fehlerhafte zweite Komma steht hinter „fuenf“.
+        await pruefeVergleich(cdp, notiz, knopfSel, nurZwei, `{\n${sechs.slice(0, 5).join(",\n")},,\n${sechs[5]}\n}`);
 
         // Ungueltige Modellantwort: Anwenden bleibt gesperrt, die Datei unangetastet.
         modus = "kaputt";
