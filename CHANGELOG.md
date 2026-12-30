@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- A repair answer that drops or changes more lines than the repair needs is shown as a comparison, with **Copy answer** and **Apply anyway**. If a password or key would be lost, it can only be copied.
+
 ### Changed
 
 - The repair sends a placeholder for values in fields named like a password, token, secret or API key.
@@ -15,7 +19,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Undo takes back only your own change. If a sync or another program changed the open file in between, undo used to remove that change as well and save the result.
 - `Cmd/Ctrl+Z` and `Cmd/Ctrl+Shift+Z` work in the source text.
-- The repair refuses an answer that changes a password or key of the document. Known limit: this also refuses a repair that has to write such a value differently, for example a key block with real line breaks inside a string; fix that spot by hand.
+- The repair refuses an answer that changes a password or key of the document. Writing the same value differently is accepted, for example a key block with real line breaks inside a string.
+- In an embedded section (`![[Note#Section]]`) the repair changes the block that is shown, and nothing when that section stands in the note twice.
 - If a repair cannot be written, the dialog says why, keeps the comparison and lets you try again.
 - The banner about invalid JSON follows the language of the plugin.
 - A repaired code block only brings in text: where the model adds something another plugin would run, it is written so that it stays text.
