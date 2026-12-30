@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/json-editor/core/render.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.2, src/apps/json-editor/core/render.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { t } from "../../../kit/i18n";
 import { pathToString } from "../../../kit/json-path";
 import type { JsonPath, JsonValue, RenderOptions } from "./types";
@@ -10,6 +10,9 @@ import { capText } from "../../../kit/text-clip";
  * real UI, which defeated the point. 120 is about one line at the default width.
  */
 export const TRUNCATE_AT = 120;
+
+/** The widest floor `.json-string` has in the stylesheet, in `ch`. */
+export const VALUE_FLOOR = 32;
 
 type ContainerKind = "object" | "array";
 
@@ -52,6 +55,8 @@ function renderValue(
     // onValueClick (inline editor) and the copy button receive.
     const shown = capText(value, TRUNCATE_AT);
     const el = makePrimitive(`"${shown}"`, "json-string", path, value, opts);
+    // The stylesheet keeps a floor under the value column; a shorter text needs only its own length, quotes included.
+    if (shown.length + 2 < VALUE_FLOOR) el.style.setProperty("--jv-text-width", `${String(shown.length + 2)}ch`);
     if (truncated) el.classList.add("json-truncated");
     parent.appendChild(el);
     if (truncated) parent.appendChild(makeExpandChip(el, value, opts));

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/json-editor/obsidian/JsonFileView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.2, src/apps/json-editor/obsidian/JsonFileView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import {
   type App,
   Notice,
@@ -34,6 +34,7 @@ import { type CompiledSchema, type PathError, compileSchema } from "../core/sche
 import type { JsonPath, JsonValue, ParseResult } from "../core/types";
 import { debounced } from "../../../kit/debounce";
 import { History } from "../../../kit/history";
+import { carryEdit } from "../../../kit/carry-edit";
 import { getLang, t } from "../../../kit/i18n";
 import { Breadcrumb } from "./Breadcrumb";
 import { makeRepairButton } from "./CodeblockProcessor";
@@ -70,12 +71,16 @@ export const JSON_VIEW_TYPE = "json-editor-view";
 
 type Mode = "tree" | "source";
 
+/** Bewusst nicht die Kit-Ansicht `SourcePreviewView`: deren Vorschau zeigt nur an. Der Baum hier ist selbst ein Editor, jede Änderung an ihm schreibt in den Text zurück, und beide Seiten teilen sich Rückgängig,
+ *  Klappzustand und Schemaprüfung. */
 export class JsonFileView extends GuardedTextFileView {
   private mode: Mode;
   private treeView: TreeView | null = null;
   private sourceView: CodeEditor | null = null;
   private currentValue: JsonValue | null = null;
   private invalid = false;
+  /** Der zuletzt gezeigte Text, mit jeder eigenen Änderung. Bei einer Änderung von außen trägt `data` schon den neuen, wenn Obsidian `setViewData` ruft (`setData`, gelesen an 1.16.2). */
+  private shown = "";
 
   private toolbarEl!: HTMLDivElement;
   private toggleEl!: HTMLDivElement;
@@ -167,7 +172,8 @@ export class JsonFileView extends GuardedTextFileView {
     const active = this.contentEl.ownerDocument.activeElement as HTMLElement | null;
     if (!active) return false;
     if (active.tagName === "INPUT" || active.tagName === "TEXTAREA") return true;
-    return active.closest(".cm-editor") !== null;
+    // Der Quelltext dieser Ansicht hat keinen eigenen Verlauf (`history: false`), dort gilt der des Dokuments.
+    return this.sourceView === null && active.closest(".cm-editor") !== null;
   }
 
   getViewType(): string {
@@ -176,6 +182,11 @@ export class JsonFileView extends GuardedTextFileView {
 
   override getViewData(): string {
     return this.data;
+  }
+
+  protected override setText(text: string): void {
+    super.setText(text);
+    this.shown = this.text;
   }
 
   override setViewData(data: string, clear: boolean): void {
@@ -190,7 +201,10 @@ export class JsonFileView extends GuardedTextFileView {
     // Obsidian's onLoadFile before setViewData; recompute here so leaf reuse
     // (a .json file swapped for a .jsonc one) picks the right path.
     this.isJsonc = this.file?.extension?.toLowerCase() === "jsonc";
+    const was = this.shown;
     this.adoptData(data, clear);
+    this.shown = this.text;
+    if (!clear && this.shown !== was) this.carryHistory(was);
     if (data.trim() === "") {
       this.invalid = false;
       this.currentValue = null;
@@ -265,7 +279,7 @@ export class JsonFileView extends GuardedTextFileView {
     }
     this.invalid = true;
     this.currentValue = null;
-    this.showBanner(`Invalid JSON at line ${parsed.line}, column ${parsed.col}: ${parsed.error}`);
+    this.showInvalid(parsed);
     this.treePillEl.disabled = true;
     return false;
   }
@@ -386,6 +400,7 @@ export class JsonFileView extends GuardedTextFileView {
       this.toolbarEl.appendChild(this.undoBtn);
       this.toolbarEl.appendChild(this.redoBtn);
     }
+    this.contentEl.classList.add("json-file-view");
     this.contentEl.appendChild(this.toolbarEl);
 
     this.schemaBanner = new SchemaBanner();
@@ -507,9 +522,7 @@ export class JsonFileView extends GuardedTextFileView {
         this.currentValue = parsed.value;
       } else {
         this.invalid = true;
-        this.showBanner(
-          `Invalid JSON at line ${parsed.line}, column ${parsed.col}: ${parsed.error}`,
-        );
+        this.showInvalid(parsed);
         this.treePillEl.disabled = true;
         return;
       }
@@ -1053,6 +1066,18 @@ export class JsonFileView extends GuardedTextFileView {
     this.markTyped();
   }
 
+  /** Eine Änderung von außen gehört danach auch zu jedem gemerkten Stand, sonst nähme „Rückgängig“ sie mit zurück. Betrifft sie dieselbe Stelle wie eine eigene, endet der Verlauf dort. */
+  private carryHistory(was: string): void {
+    const kept: string[] = [];
+    for (let old = this.history.undo(was); old !== null; old = this.history.undo(old)) {
+      const carried = carryEdit(old, was, this.text);
+      if (carried === null) break;
+      kept.push(carried);
+    }
+    this.history.clear();
+    for (const text of kept.reverse()) this.history.push(text);
+  }
+
   canUndo(): boolean {
     return this.history.canUndo();
   }
@@ -1081,7 +1106,7 @@ export class JsonFileView extends GuardedTextFileView {
     } else {
       this.currentValue = null;
       this.invalid = true;
-      this.showBanner(`Invalid JSON at line ${parsed.line}, column ${parsed.col}: ${parsed.error}`);
+      this.showInvalid(parsed);
       this.treePillEl.disabled = true;
     }
     this.updateLossyState();
@@ -1090,6 +1115,10 @@ export class JsonFileView extends GuardedTextFileView {
     // A source-mode edit grows the unified history, so the mobile undo button
     // must reflect it immediately (not wait for the next refresh).
     this.refreshUndoButtons();
+  }
+
+  private showInvalid(at: { line: number; col: number; error: string }): void {
+    this.showBanner(t("view.invalid", at.line, at.col, at.error));
   }
 
   private showBanner(message: string): void {

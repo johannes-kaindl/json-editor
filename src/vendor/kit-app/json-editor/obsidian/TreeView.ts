@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/json-editor/obsidian/TreeView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.2, src/apps/json-editor/obsidian/TreeView.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { canHoldInTree, valueAtStrict } from "../../../kit/json-document";
 import { type JsonType, JsonEditError, editValue, jsonTypeOf } from "../../../kit/json-edit";
 import { parsePathStr, pathToString, findMatches } from "../../../kit/json-path";
@@ -380,6 +380,7 @@ export class TreeView {
       },
     });
     this.attachCopyButtons(el);
+    this.markPointedRow(el);
     if (!this.opts.readonly) {
       this.attachStructuralActions(el);
     }
@@ -957,6 +958,23 @@ export class TreeView {
         return;
       }
     }
+  }
+
+  /** Marks the innermost row under the pointer: rows nest, so `:hover` matches all its parents as well, and their buttons would lie on top of each other. */
+  private markPointedRow(treeRoot: HTMLElement): void {
+    if (this.opts.touchMode) return;
+    let pointed: Element | null = null;
+    const mark = (row: Element | null): void => {
+      if (row === pointed) return;
+      pointed?.classList.remove("is-pointed");
+      row?.classList.add("is-pointed");
+      pointed = row;
+    };
+    treeRoot.addEventListener("mouseover", (e) => {
+      const at = e.target as Node | null;
+      mark(at?.instanceOf(Element) ? at.closest(".json-row") : null);
+    });
+    treeRoot.addEventListener("mouseleave", () => { mark(null); });
   }
 
   private attachCopyButtons(treeRoot: HTMLElement): void {

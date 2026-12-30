@@ -1,6 +1,6 @@
-// vendored from obsidian-kit@0.171.0, src/apps/json-editor/obsidian/repair-service.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.2, src/apps/json-editor/obsidian/repair-service.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from "obsidian";
-import { type FenceLang, MODE, type RepairResult, runRepair } from "../core/repair/client";
+import { type FenceLang, MODE, REPAIR_REDACT_RULES, type RepairResult, runRepair } from "../core/repair/client";
 import type { SseTransport } from "../../../kit-obsidian/chat-client";
 import { requestUrlTransport } from "../../../kit-obsidian/chat-transport";
 import { type LlmConnection, createLlmConnection } from "../../../kit-obsidian/llm-connection";
@@ -58,6 +58,7 @@ export class RepairService {
       // Die Antwort wird als JSON aus `content` geparst: ein geschwaerzter, mehrzeiliger
       // Platzhalter (PEM) muss JSON-escaped zurueckkommen.
       restoreContent: "json",
+      redact: { rules: REPAIR_REDACT_RULES },
       maxTokens: () => this.repairBudget,
       lang: () => getLang(),
       getSettings: () => {

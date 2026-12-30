@@ -1,10 +1,11 @@
-// vendored from obsidian-kit@0.171.0, src/apps/json-editor/obsidian/repair-flow.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.2, src/apps/json-editor/obsidian/repair-flow.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { type App, type Editor, type MarkdownFileInfo, type MarkdownPostProcessorContext, Notice } from "obsidian";
 import { jsonc } from "../core/jsonc";
 import type { FenceLang } from "../core/repair/client";
 import { obsidianWritePorts } from "../../../kit-obsidian/write-ports";
 import { BlockChangedError, type BlockLocation, type WritePorts, writeBlockBody } from "../../../kit/block-writer";
 import { closesFence } from "../../../kit/fences";
+import { quietJson } from "../../../kit/quiet-json";
 import { t } from "../../../kit/i18n";
 import { parseJson } from "../../../kit/json-document";
 import { findRepairFence } from "../../../kit/text-repair";
@@ -57,7 +58,7 @@ function wouldCloseBlock(noteText: string, line: number, answer: string): boolea
 /** Beide Wege in eine Notiz: Schlussleerraum der Antwort weg, dann der Kit-Schreiber. Er prueft Zaun-Sprache, Rumpf und Schlusszeile an der Stelle, schreibt ueber den offenen
  *  Editor (Strg+Z wirkt), sonst atomar ueber `vault.process`, und behaelt das Zeilenende der Notiz. */
 async function writeRepair(ports: WritePorts, loc: BlockLocation, noteText: string, expected: string, proposal: string): Promise<ApplyResult> {
-  const answer = proposal.trimEnd();
+  const answer = quietJson(proposal.trimEnd().replace(/\r\n?/g, "\n"), expected);
   if (wouldCloseBlock(noteText, loc.lineStart, answer)) return "closes-fence";
   try {
     await writeBlockBody(ports, loc, expected, answer);

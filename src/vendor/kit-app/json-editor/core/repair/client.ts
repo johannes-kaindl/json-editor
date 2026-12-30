@@ -1,9 +1,10 @@
-// vendored from obsidian-kit@0.171.0, src/apps/json-editor/core/repair/client.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.2, src/apps/json-editor/core/repair/client.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** The app's part of the repair run: sampling mode, the two system prompts, the parser of the block and the mapping of the connection
  *  result. The run itself (windows, truncation, lost lines) is the kit's (code-kit `text-repair`). Pure: no Obsidian import. */
 import { readLlmResult } from "../../../../kit-obsidian/llm-ask";
 import { offsetFromMessage, offsetOfLineCol } from "../../../../kit/json-error-position";
 import { parseJson } from "../../../../kit/json-document";
+import { lostSecrets, type RedactRules, WIDE_REDACT_RULES } from "../../../../kit/redact";
 import {
   type RepairFailure,
   type RepairRequest,
@@ -93,17 +94,26 @@ export function outcomeToAnswer(r: ConnectionOutcome): Answer {
   }
 }
 
-/** One repair run over `source`: a large document goes to the model in windows, the result is always the whole text. */
-export function runRepair(
+/** What the model does not get to see. The connection and the check of the answer have to use the same set. */
+export const REPAIR_REDACT_RULES: RedactRules = WIDE_REDACT_RULES;
+
+/** `detail` of an answer that no longer holds a password or key of the document. */
+export const LOSES_SECRET = "Answer loses a secret";
+
+/** One repair run over `source`: a large document goes to the model in windows, the result is always the whole text. The model sees a placeholder for every secret, the connection puts the value back. An answer
+ *  that left a placeholder out or rewrote it is refused: it would take the place of the value in the file. */
+export async function runRepair(
   source: string,
   errorMessage: string,
   lang: FenceLang,
   ask: (request: RepairRequest) => Promise<ConnectionOutcome>,
 ): Promise<RepairResult> {
-  return repairWindowed<ConnectionError>(source, errorMessage, {
+  const result = await repairWindowed<ConnectionError>(source, errorMessage, {
     parse: (text) => firstError(text, lang),
     prompts:
       lang === "jsonc" ? { whole: SYSTEM_JSONC, excerpt: SYSTEM_EXCERPT_JSONC } : { whole: SYSTEM, excerpt: SYSTEM_EXCERPT },
     ask: async (request) => outcomeToAnswer(await ask(request)),
   });
+  if (!result.ok || lostSecrets(source, result.text, REPAIR_REDACT_RULES) === 0) return result;
+  return { ok: false, error: { kind: "invalid", detail: LOSES_SECRET, answer: result.text } };
 }

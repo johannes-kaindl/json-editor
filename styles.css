@@ -238,6 +238,12 @@
 }
 
 /* ─── Editor body ─────────────────────────────────────────────────── */
+/* On the element that scrolls: older browsers add layout containment to a query container, and an overflow
+   inside a contained child would no longer count towards the scrollable width. */
+.json-file-view {
+  container-type: inline-size;
+  container-name: json-tree;
+}
 .json-editor-body {
   padding: var(--jv-space-5);
   background: var(--jv-bg);
@@ -385,8 +391,15 @@
   /* Floor for the value column. A nested container sits beside its key in the flex
      row, so every level costs the key's width plus the indent; at depth 4 a long
      string kept 38px and wrapped one character per line. With this floor the pane
-     scrolls sideways instead (see .json-content). */
-  min-width: 32ch;
+     scrolls sideways instead (see .json-content). A text shorter than the floor
+     brings its own length (core/render.ts), otherwise its comma stood far off. */
+  min-width: min(32ch, var(--jv-text-width, 32ch));
+}
+/* A narrow leaf (sidebar, split): the wide floor alone would push every row past the edge. */
+@container json-tree (max-width: 34em) {
+  .json-string {
+    min-width: min(16ch, var(--jv-text-width, 16ch));
+  }
 }
 .json-number {
   color: var(--jv-syntax-number);
@@ -433,7 +446,8 @@
   transition: opacity var(--jv-dur-fast) var(--jv-ease), color var(--jv-dur-fast) var(--jv-ease),
     background var(--jv-dur-fast) var(--jv-ease);
 }
-.json-row:hover .json-copy-btn {
+.json-row.is-pointed > .json-copy-btn,
+.json-row.is-pointed > .json-row-actions > .json-copy-btn {
   opacity: 0.7;
 }
 /* Scoped (0,4,0) so opacity:1 wins over the :hover / :focus-within reveal rules
@@ -637,9 +651,10 @@
   position: sticky;
   right: 0;
 }
-.json-row:hover > .json-row-actions,
-.json-row:focus-within > .json-row-actions,
-.json-row:focus > .json-row-actions {
+/* Only the innermost row under the pointer (is-pointed, set by TreeView) shows its buttons: :hover also matches every parent row, and their groups piled up at the right edge. */
+.json-row.is-pointed > .json-row-actions,
+.json-row:focus > .json-row-actions,
+.json-row-actions:focus-within {
   opacity: 1;
 }
 .json-row-action {
@@ -927,7 +942,10 @@
 }
 
 /* ─── Copy button: reveal without hover (keyboard / touch-laptop, 4.3.1) ─── */
-.json-row:focus-within .json-copy-btn {
+.json-row:focus > .json-copy-btn,
+.json-row:focus > .json-row-actions > .json-copy-btn,
+.json-row-actions:focus-within > .json-copy-btn,
+.json-copy-btn:focus-visible {
   opacity: 0.7;
 }
 
@@ -1047,7 +1065,7 @@ body.is-mobile .json-row-branch > .json-container[data-depth="3"]:not(.is-collap
 }
 /* The 32ch floor (desktop) is wider than a phone leaves at depth 7. */
 body.is-mobile .json-string {
-  min-width: 12ch;
+  min-width: min(12ch, var(--jv-text-width, 12ch));
 }
 
 /* Mobile value-editing controls: tapping a value opens an inline field (text /

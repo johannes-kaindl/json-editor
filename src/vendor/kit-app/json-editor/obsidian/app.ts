@@ -1,15 +1,17 @@
-// vendored from obsidian-kit@0.171.0, src/apps/json-editor/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.2, src/apps/json-editor/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, type Plugin, type WorkspaceLeaf } from "obsidian";
+import { claimExtensions } from "../../../kit-obsidian/claim-extensions";
 import { mainMarkdownView } from "../../../kit-obsidian/main-markdown-view";
 import { registerCliActions } from "../../../kit-obsidian/cli-actions";
 import { t } from "../../../kit/i18n";
 import { mergeSettings } from "../../../kit/settings";
+import { check, oneOf, validateSettings } from "../../../kit/settings_schema";
 import { loadLlmSettings } from "../../../kit/llm-settings";
 import { type CollapseStates, capStates, recordFileState } from "../core/collapse-state";
 import { renderJsonCodeblock } from "./CodeblockProcessor";
 import { processJsonFileEmbeds } from "./FileEmbedProcessor";
 import { JSON_VIEW_TYPE, JsonFileView } from "./JsonFileView";
-import { DEFAULT_SETTINGS, type JsonEditorSettings, JsonEditorSettingsTab } from "./SettingsTab";
+import { DEFAULT_SETTINGS, isValidCompanionSuffix, type JsonEditorSettings, JsonEditorSettingsTab } from "./SettingsTab";
 import { cliState, jsonCliActions } from "./cli";
 import { repairAtCursor, repairFromBlock, repairFromFile } from "./repair-flow";
 import { RepairService } from "./repair-service";
@@ -45,7 +47,15 @@ export class JsonEditorApp {
   /** Der eine Prüfweg für das Gespeicherte (Start und externe Änderung); die Einstellungen bleiben dasselbe Objekt, offene Ansichten halten es. */
   private readSettings(stored: { collapseState?: CollapseStates } | null): string[] {
     const { llm, dropped } = loadLlmSettings(stored);
-    Object.assign(this.settings, mergeSettings(DEFAULT_SETTINGS, stored), llm);
+    // `mergeSettings` behält unbekannte Schlüssel (eine neuere Version auf einem anderen Gerät), `validateSettings` prüft die bekannten.
+    const checked = validateSettings(DEFAULT_SETTINGS, stored, {
+      defaultMode: oneOf(["tree", "source"]),
+      indent: oneOf<2 | 4 | "\t">([2, 4, "\t"]),
+      markerStyle: oneOf(["modern", "classic"]),
+      autoCollapseDepth: check((v) => Number.isInteger(v) && (v as number) >= 0),
+      companionSchemaSuffix: check((v) => typeof v === "string" && isValidCompanionSuffix(v)),
+    });
+    Object.assign(this.settings, mergeSettings(DEFAULT_SETTINGS, stored), checked, llm);
     this.collapseStates = capStates(stored?.collapseState ?? {});
     return dropped;
   }
@@ -240,24 +250,10 @@ export class JsonEditorApp {
       },
     );
 
-    // Claim the .json file extension LAST and guard it: registerExtensions
-    // throws hard if another plugin already handles .json. An uncaught throw
-    // would abort onload and take down everything registered above, so we
-    // degrade gracefully — the view + code-block rendering keep working.
-    try {
-      plugin.registerExtensions(["json"], JSON_VIEW_TYPE);
-      this.extensions.json = true;
-    } catch {
-      new Notice(t("main.extTaken", ".json"));
-    }
-    // Separate try/catch so a .jsonc collision doesn't skip the .json claim
-    // (and vice versa) — each extension degrades independently.
-    try {
-      plugin.registerExtensions(["jsonc"], JSON_VIEW_TYPE);
-      this.extensions.jsonc = true;
-    } catch {
-      new Notice(t("main.extTaken", ".jsonc"));
-    }
+    // Zuletzt: hat ein anderes Plugin eine Endung schon, bleiben Ansicht, Codeblöcke und die andere Endung in Betrieb.
+    const { claimed } = claimExtensions(plugin, ["json", "jsonc"], JSON_VIEW_TYPE, (extension) => { new Notice(t("main.extTaken", `.${extension}`)); });
+    this.extensions.json = claimed.includes("json");
+    this.extensions.jsonc = claimed.includes("jsonc");
   }
 
   /**

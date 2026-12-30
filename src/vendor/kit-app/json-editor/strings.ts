@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/json-editor/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.2, src/apps/json-editor/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Texte der Reparatur-Funktion. Die Texte der Verbindung (Endpunkt-Quelle, Endpunkt-Liste,
 // Abschnitt "Anfrage", Abweichungen) kommen seit dem Verbindungs-Tausch aus dem Kit
 // (`llm-connection-strings`) und stehen hier nicht mehr. Die uebrige Oberflaeche des Plugins
@@ -38,6 +38,7 @@ export const JSON_EDITOR_STRINGS = {
     "repair.invalid": "The model's answer is not valid JSON: {0}",
     "repair.truncated": "The model's answer was cut off and was not applied.",
     "repair.dropsLines": "The model's answer drops or changes lines of the document and was not applied.",
+    "repair.losesSecret": "The model's answer changes a password or key in the document and was not applied.",
     "repair.noEndpoint": "No reachable LLM endpoint — set one up in the plugin settings.",
     "repair.http": "The endpoint answered with an error ({0}): {1}",
     "repair.network": "The endpoint could not be reached.",
@@ -52,6 +53,7 @@ export const JSON_EDITOR_STRINGS = {
     "repair.staleFile":
       "The file changed since the request — nothing was written. Run the repair again.",
     "repair.noFile": "The note behind this code block could not be found.",
+    "repair.applyFailed": "The change could not be applied: {0}",
     "repair.closesFence":
       "The answer contains a line that would close the code block — nothing was written. Run the repair again.",
     "repair.aria.del": "Removed",
@@ -60,6 +62,7 @@ export const JSON_EDITOR_STRINGS = {
     "tip.editInSource": "Edit in source to change type",
     "view.showMore": "Show more",
     "view.showFull": "Show the full value",
+    "view.invalid": "Invalid JSON at line {0}, column {1}: {2}",
     "view.tree": "Tree",
     "view.source": "Source",
     "row.copyValue": "Copy value",
@@ -202,6 +205,7 @@ export const JSON_EDITOR_STRINGS = {
     "repair.invalid": "Die Antwort des Modells ist kein gültiges JSON: {0}",
     "repair.truncated": "Die Antwort des Modells ist abgeschnitten und wurde nicht übernommen.",
     "repair.dropsLines": "Die Antwort des Modells verliert oder ändert Zeilen des Dokuments und wurde nicht übernommen.",
+    "repair.losesSecret": "Die Antwort des Modells ändert ein Kennwort oder einen Schlüssel im Dokument und wurde nicht übernommen.",
     "repair.noEndpoint":
       "Kein erreichbarer LLM-Endpunkt — richte einen in den Plugin-Einstellungen ein.",
     "repair.http": "Der Endpunkt antwortete mit einem Fehler ({0}): {1}",
@@ -217,6 +221,7 @@ export const JSON_EDITOR_STRINGS = {
     "repair.staleFile":
       "Die Datei hat sich seit der Anfrage geändert — es wurde nichts geschrieben. Starte die Reparatur neu.",
     "repair.noFile": "Die Notiz zu diesem Codeblock wurde nicht gefunden.",
+    "repair.applyFailed": "Die Änderung ließ sich nicht übernehmen: {0}",
     "repair.closesFence":
       "Die Antwort enthält eine Zeile, die den Codeblock schließen würde — es wurde nichts geschrieben. Starte die Reparatur neu.",
     "repair.aria.del": "Entfernt",
@@ -225,6 +230,7 @@ export const JSON_EDITOR_STRINGS = {
     "tip.editInSource": "In der Quellansicht bearbeiten, um den Typ zu ändern",
     "view.showMore": "Mehr anzeigen",
     "view.showFull": "Ganzen Wert zeigen",
+    "view.invalid": "Ungültiges JSON in Zeile {0}, Spalte {1}: {2}",
     "view.tree": "Baum",
     "view.source": "Quelle",
     "row.copyValue": "Wert kopieren",

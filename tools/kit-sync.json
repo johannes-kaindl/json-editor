@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.171.0"
+      "ref": "0.171.2"
     },
     "code-kit": {
-      "ref": "0.148.1"
+      "ref": "0.149.2"
     }
   },
   "targets": [
@@ -28,7 +28,10 @@
         "lf-edit",
         "editor-write",
         "frontmatter",
-        "strict-text"
+        "strict-text",
+        "quiet-json",
+        "quiet-code",
+        "carry-edit"
       ],
       "rewrite": [["../vendor/code-kit/pure/", "./"], ["../vendor/code-kit/web/", "./"]]
     },
@@ -104,7 +107,11 @@
         "race-abort",
         "data-url",
         "read-value",
-        "sha256"
+        "sha256",
+        "num",
+        "settings_schema",
+        "decode-entities",
+        "quiet-text"
       ]
     },
     {
@@ -179,7 +186,8 @@
         "setting-rows",
         "note-settled",
         "plugin-dir",
-        "settings-file-notices"
+        "settings-file-notices",
+        "claim-extensions"
       ],
       "rewrite": [
         ["../pure/", "../kit/"],

@@ -1,6 +1,6 @@
-// vendored from obsidian-kit@0.171.0, src/apps/json-editor/obsidian/RepairModal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.2, src/apps/json-editor/obsidian/RepairModal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { type App, ButtonComponent, Modal } from "obsidian";
-import type { RepairResult } from "../core/repair/client";
+import { LOSES_SECRET, type RepairResult } from "../core/repair/client";
 import type { FenceLang } from "../core/repair/client";
 import {
   LLM_CONNECTION_STRINGS_DE,
@@ -9,6 +9,7 @@ import {
   managerErrorText,
 } from "../../../kit-obsidian/llm-connection-strings";
 import { renderRedline } from "../../../kit-obsidian/redline";
+import { errorMessage } from "../../../kit/error-message";
 import { getLang, t } from "../../../kit/i18n";
 import { createRunSlot } from "../../../kit/run-slot";
 import { diffWords, wordDiffSegments } from "../../../kit/word-diff";
@@ -80,6 +81,14 @@ export class RepairModal extends Modal {
     this.bodyEl.setAttribute("role", kind === "error" ? "alert" : "status");
   }
 
+  /** Ein Fehler über dem Vergleich: Solange „Anwenden“ frei ist, steht da, was es schreibt. Vorgelesen wird nur die Meldung. */
+  private statusAbove(text: string, proposal: string): void {
+    this.bodyEl.empty();
+    this.bodyEl.removeAttribute("role");
+    this.bodyEl.createEl("p", { cls: "json-repair-status is-error", text, attr: { role: "alert" } });
+    this.drawDiff(proposal);
+  }
+
   private async attempt(): Promise<void> {
     const run = this.runs.begin({ supersede: true });
     if (run === null) return;
@@ -127,6 +136,7 @@ export class RepairModal extends Modal {
       case "invalid":
         if (e.detail === "Truncated answer") return t("repair.truncated");
         if (e.detail === "Answer drops lines") return t("repair.dropsLines");
+        if (e.detail === LOSES_SECRET) return t("repair.losesSecret");
         return t("repair.invalid", e.detail);
       case "aborted":
       case "network":
@@ -137,6 +147,10 @@ export class RepairModal extends Modal {
   private renderDiff(proposal: string): void {
     this.bodyEl.empty();
     this.bodyEl.removeAttribute("role");
+    this.drawDiff(proposal);
+  }
+
+  private drawDiff(proposal: string): void {
     const box = this.bodyEl.createDiv({ cls: "json-repair-diff" });
     box.createDiv({ cls: "json-repair-legend", text: t("repair.legend") });
     const { changes } = diffWords(this.opts.source, proposal);
@@ -147,9 +161,22 @@ export class RepairModal extends Modal {
   }
 
   private async confirm(): Promise<void> {
-    if (this.proposal === null) return;
+    const { proposal } = this;
+    if (proposal === null) return;
     this.applyBtn.setDisabled(true);
-    const result = await this.opts.apply(this.proposal);
+    // Ein neuer Vorschlag währenddessen stünde neben dem Ergebnis des alten.
+    this.retryBtn.setDisabled(true);
+    let result: Awaited<ReturnType<RepairModalOptions["apply"]>>;
+    try {
+      result = await this.opts.apply(proposal);
+    } catch (e) {
+      // Etwa: die Notiz ist gerade beschäftigt oder nicht in UTF-8. Der Vorschlag steht noch da, ein zweiter Versuch ist erlaubt.
+      this.statusAbove(t("repair.applyFailed", errorMessage(e)), proposal);
+      this.applyBtn.setDisabled(false);
+      return;
+    } finally {
+      this.retryBtn.setDisabled(false);
+    }
     if (result === "ok") {
       this.opts.notice(t(this.opts.target === "file" ? "repair.appliedFile" : "repair.applied"));
       this.close();
