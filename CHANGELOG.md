@@ -12,6 +12,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- An API key belongs to the server it was entered for. Endpoints that are already set up keep working. If the address of an entry changes to another server, also through another device, the row names the server of the key and offers **Use it here too**.
+- With an LLM Endpoint Manager that has model profiles, the repair request uses the values of the model's profile where this plugin sets none of its own.
 - The repair sends a placeholder for values in fields named like a password, token, secret or API key.
 - Docs: bugs and questions go to GitHub issues, named the same way in the README, its German version and CONTRIBUTING.
 
@@ -27,6 +29,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Pointing at a deeply nested row shows only the buttons of that row. Before, the buttons of all its parents appeared as well and covered each other.
 - The comma follows a short text directly, and in a narrow leaf fewer rows reach past the edge.
 - A stored setting that is not one of the allowed values falls back to the default.
+- Rare losses of settings: a damaged `data.json` arriving from another device on a device that has none yet is no longer overwritten by your next change, and changes are still saved when the start of the plugin failed after reading its settings.
 
 ## [1.30.4] — 2026-12-25
 

@@ -1,6 +1,6 @@
-// vendored from obsidian-kit@0.171.2, src/apps/json-editor/obsidian/RepairModal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/json-editor/obsidian/RepairModal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { type App, ButtonComponent, Modal } from "obsidian";
-import { LOSES_SECRET, type RepairResult } from "../core/repair/client";
+import { DROPS_LINES, LOSES_SECRET, refusedRepair, type RepairResult } from "../core/repair/client";
 import type { FenceLang } from "../core/repair/client";
 import {
   LLM_CONNECTION_STRINGS_DE,
@@ -8,10 +8,12 @@ import {
   isManagerErrorCode,
   managerErrorText,
 } from "../../../kit-obsidian/llm-connection-strings";
+import { applyDestructive } from "../../../kit-obsidian/confirm";
 import { renderRedline } from "../../../kit-obsidian/redline";
 import { errorMessage } from "../../../kit/error-message";
 import { getLang, t } from "../../../kit/i18n";
 import { createRunSlot } from "../../../kit/run-slot";
+import { copyToClipboard } from "../../../kit-obsidian/clipboard";
 import { diffWords, wordDiffSegments } from "../../../kit/word-diff";
 
 export type ApplyResult = "ok" | "stale" | "no-file" | "closes-fence";
@@ -31,13 +33,15 @@ export interface RepairModalOptions {
 
 /** Bestaetigungs-Modal der Reparatur: links Original, rechts Vorschlag, Zeilen-Diff farbig
  *  darueber gelegt. Anwenden ist erst frei, wenn die Antwort mit demselben Parser gueltig ist —
- *  ein Fehlschlag zeigt seinen Grund statt eines Anwenden-Knopfs. */
+ *  ein Fehlschlag zeigt seinen Grund statt eines Anwenden-Knopfs. Ausnahme: eine Antwort, der Zeilen fehlen, steht mit Vergleich da und laesst sich kopieren oder trotzdem anwenden. */
 export class RepairModal extends Modal {
   private readonly runs = createRunSlot();
   private proposal: string | null = null;
   private bodyEl!: HTMLElement;
   private applyBtn!: ButtonComponent;
   private retryBtn!: ButtonComponent;
+  private copyBtn: ButtonComponent | null = null;
+  private btns!: HTMLElement;
 
   constructor(
     app: App,
@@ -54,6 +58,7 @@ export class RepairModal extends Modal {
     this.bodyEl = c.createDiv({ cls: "json-repair-body" });
     // Cancel links, Bestaetigen rechts (UI-STANDARD §2).
     const btns = c.createDiv({ cls: "modal-button-container" });
+    this.btns = btns;
     new ButtonComponent(btns).setButtonText(t("repair.discard")).onClick(() => {
       this.close();
     });
@@ -93,6 +98,7 @@ export class RepairModal extends Modal {
     const run = this.runs.begin({ supersede: true });
     if (run === null) return;
     this.proposal = null;
+    this.offerRefused(null);
     this.applyBtn.setDisabled(true);
     this.retryBtn.setDisabled(true);
     this.status(t("repair.working"), "working");
@@ -102,6 +108,7 @@ export class RepairModal extends Modal {
     run.finish();
     this.retryBtn.setDisabled(false);
     if (!out.ok) {
+      if (this.showRefused(out)) return;
       this.status(this.errorText(out), "error");
       return;
     }
@@ -112,6 +119,38 @@ export class RepairModal extends Modal {
     this.proposal = out.text;
     this.renderDiff(out.text);
     this.applyBtn.setDisabled(false);
+  }
+
+  /** Abgelehnt, weil Zeilen fehlen: der Vergleich zeigt welche; Uebernehmen bleibt die Entscheidung der Person. */
+  private showRefused(out: Extract<RepairResult, { ok: false }>): boolean {
+    const e = out.error;
+    if (e.kind !== "invalid" || e.detail !== DROPS_LINES) return false;
+    const refused = refusedRepair(this.opts.source, e.answer, this.opts.lang);
+    if (refused === null) return false;
+    this.statusAbove(t(refused.secretLost ? "repair.dropsLinesSecret" : "repair.dropsLinesReview"), refused.text);
+    this.offerRefused(refused.text);
+    if (!refused.secretLost) {
+      this.proposal = refused.text;
+      this.applyBtn.setDisabled(false);
+    }
+    return true;
+  }
+
+  /** „Kopieren“ und der rote Knopf „Trotzdem anwenden“ stehen nur bei einer abgelehnten Antwort da. */
+  private offerRefused(text: string | null): void {
+    this.copyBtn?.buttonEl.remove();
+    this.copyBtn = null;
+    if (text === null) {
+      this.applyBtn.setButtonText(t("repair.apply")).removeDestructive().setCta();
+      return;
+    }
+    this.applyBtn.setButtonText(t("repair.applyAnyway")).removeCta();
+    applyDestructive(this.applyBtn);
+    const copy = new ButtonComponent(this.btns).setButtonText(t("repair.copy")).onClick(() => {
+      void copyToClipboard(text, { onCopied: () => { this.opts.notice(t("repair.copied")); } });
+    });
+    this.btns.insertBefore(copy.buttonEl, this.applyBtn.buttonEl);
+    this.copyBtn = copy;
   }
 
   private errorText(out: Extract<RepairResult, { ok: false }>): string {
@@ -135,7 +174,7 @@ export class RepairModal extends Modal {
         return t("repair.empty");
       case "invalid":
         if (e.detail === "Truncated answer") return t("repair.truncated");
-        if (e.detail === "Answer drops lines") return t("repair.dropsLines");
+        if (e.detail === DROPS_LINES) return t("repair.dropsLines");
         if (e.detail === LOSES_SECRET) return t("repair.losesSecret");
         return t("repair.invalid", e.detail);
       case "aborted":
@@ -166,7 +205,7 @@ export class RepairModal extends Modal {
     this.applyBtn.setDisabled(true);
     // Ein neuer Vorschlag währenddessen stünde neben dem Ergebnis des alten.
     this.retryBtn.setDisabled(true);
-    let result: Awaited<ReturnType<RepairModalOptions["apply"]>>;
+    let result: ApplyResult;
     try {
       result = await this.opts.apply(proposal);
     } catch (e) {

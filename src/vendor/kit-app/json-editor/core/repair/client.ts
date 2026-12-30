@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.2, src/apps/json-editor/core/repair/client.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/json-editor/core/repair/client.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** The app's part of the repair run: sampling mode, the two system prompts, the parser of the block and the mapping of the connection
  *  result. The run itself (windows, truncation, lost lines) is the kit's (code-kit `text-repair`). Pure: no Obsidian import. */
 import { readLlmResult } from "../../../../kit-obsidian/llm-ask";
@@ -10,6 +10,7 @@ import {
   type RepairRequest,
   type RepairResult as KitRepairResult,
   repairWindowed,
+  validateRepair,
 } from "../../../../kit/text-repair";
 import { jsonc } from "../jsonc";
 
@@ -100,6 +101,21 @@ export const REPAIR_REDACT_RULES: RedactRules = WIDE_REDACT_RULES;
 /** `detail` of an answer that no longer holds a password or key of the document. */
 export const LOSES_SECRET = "Answer loses a secret";
 
+/** `detail` of the kit for an answer that dropped or rewrote lines of the document. */
+export const DROPS_LINES = "Answer drops lines";
+
+/** The answer refused for dropping lines, as a document the person may still copy or apply: unwrapped, readable, with the line ends and the final line end of `source`. `secretLost`: a password or
+ *  key of the document is missing, applying it is not offered. `null`: the answer does not parse, there is nothing to show. */
+export function refusedRepair(source: string, answer: string, lang: FenceLang): { text: string; secretLost: boolean } | null {
+  const sent = source.replace(/\r\n/g, "\n");
+  const checked = validateRepair(answer, (text) => firstError(text, lang), sent);
+  if (!checked.ok) return null;
+  const tail = sent.slice(sent.trimEnd().length);
+  const body = checked.text.replace(/\r\n/g, "\n").trimEnd() + tail;
+  const text = source.includes("\r\n") ? body.replace(/\n/g, "\r\n") : body;
+  return { text, secretLost: lostSecrets(source, text, REPAIR_REDACT_RULES, { json: true }) > 0 };
+}
+
 /** One repair run over `source`: a large document goes to the model in windows, the result is always the whole text. The model sees a placeholder for every secret, the connection puts the value back. An answer
  *  that left a placeholder out or rewrote it is refused: it would take the place of the value in the file. */
 export async function runRepair(
@@ -114,6 +130,7 @@ export async function runRepair(
       lang === "jsonc" ? { whole: SYSTEM_JSONC, excerpt: SYSTEM_EXCERPT_JSONC } : { whole: SYSTEM, excerpt: SYSTEM_EXCERPT },
     ask: async (request) => outcomeToAnswer(await ask(request)),
   });
-  if (!result.ok || lostSecrets(source, result.text, REPAIR_REDACT_RULES) === 0) return result;
+  // Werte werden verglichen, wie ein JSON-Leser sie liest: Zeilenumbrüche in einem Wert darf die Reparatur als \n schreiben.
+  if (!result.ok || lostSecrets(source, result.text, REPAIR_REDACT_RULES, { json: true }) === 0) return result;
   return { ok: false, error: { kind: "invalid", detail: LOSES_SECRET, answer: result.text } };
 }

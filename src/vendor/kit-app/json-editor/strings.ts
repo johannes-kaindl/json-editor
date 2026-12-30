@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.2, src/apps/json-editor/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/json-editor/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Texte der Reparatur-Funktion. Die Texte der Verbindung (Endpunkt-Quelle, Endpunkt-Liste,
 // Abschnitt "Anfrage", Abweichungen) kommen seit dem Verbindungs-Tausch aus dem Kit
 // (`llm-connection-strings`) und stehen hier nicht mehr. Die uebrige Oberflaeche des Plugins
@@ -38,6 +38,11 @@ export const JSON_EDITOR_STRINGS = {
     "repair.invalid": "The model's answer is not valid JSON: {0}",
     "repair.truncated": "The model's answer was cut off and was not applied.",
     "repair.dropsLines": "The model's answer drops or changes lines of the document and was not applied.",
+    "repair.dropsLinesReview": "Not applied: the answer drops or changes more lines than the repair needs. Check what is struck through before you take it.",
+    "repair.dropsLinesSecret": "Not applied: the answer drops lines, among them a password or key. It can only be copied.",
+    "repair.applyAnyway": "Apply anyway",
+    "repair.copy": "Copy answer",
+    "repair.copied": "Answer copied.",
     "repair.losesSecret": "The model's answer changes a password or key in the document and was not applied.",
     "repair.noEndpoint": "No reachable LLM endpoint — set one up in the plugin settings.",
     "repair.http": "The endpoint answered with an error ({0}): {1}",
@@ -205,6 +210,11 @@ export const JSON_EDITOR_STRINGS = {
     "repair.invalid": "Die Antwort des Modells ist kein gültiges JSON: {0}",
     "repair.truncated": "Die Antwort des Modells ist abgeschnitten und wurde nicht übernommen.",
     "repair.dropsLines": "Die Antwort des Modells verliert oder ändert Zeilen des Dokuments und wurde nicht übernommen.",
+    "repair.dropsLinesReview": "Nicht übernommen: Die Antwort verliert oder ändert mehr Zeilen, als die Reparatur braucht. Prüfe das Durchgestrichene, bevor du sie nimmst.",
+    "repair.dropsLinesSecret": "Nicht übernommen: Der Antwort fehlen Zeilen, darunter ein Passwort oder Schlüssel. Sie lässt sich nur kopieren.",
+    "repair.applyAnyway": "Trotzdem anwenden",
+    "repair.copy": "Antwort kopieren",
+    "repair.copied": "Antwort kopiert.",
     "repair.losesSecret": "Die Antwort des Modells ändert ein Kennwort oder einen Schlüssel im Dokument und wurde nicht übernommen.",
     "repair.noEndpoint":
       "Kein erreichbarer LLM-Endpunkt — richte einen in den Plugin-Einstellungen ein.",

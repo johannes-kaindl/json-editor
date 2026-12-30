@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.2, src/pure/carry-edit.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/pure/carry-edit.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Einen gemerkten Stand eines Textes um eine Änderung ergänzen, die inzwischen von außen kam (Abgleich, anderes Programm). Damit nimmt „Rückgängig“ nur die eigene Änderung zurück und nicht auch die fremde. Rein. */
 
 /** Das Stück von `was`, das in `now` anders ist: von `from` bis `to` steht dort jetzt `text`. */

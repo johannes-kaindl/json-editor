@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.2, src/obsidian/code-editor.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/obsidian/code-editor.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Texteditor (CodeMirror) in einer eigenen Ansicht, mit Obsidians Farben. Zusammengelegt aus `SourceView` (JSON Editor) und deren Kopie
  * `SourceEditor` (3D Codeblocks), Welle 50.

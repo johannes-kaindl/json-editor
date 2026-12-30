@@ -1483,3 +1483,7 @@ body.is-mobile .json-large-file-load {
   gap: var(--size-4-2);
   margin-top: var(--size-4-2);
 }
+
+/* ── MODAL_TITLE_CSS (src/vendor/kit-obsidian/confirm.ts) ── */
+body:not(.is-phone) .okit-titled-modal .modal-title { padding-inline-end: var(--size-4-8); }
+body.is-phone .okit-titled-modal .modal-title { padding-inline: var(--size-4-16); white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }

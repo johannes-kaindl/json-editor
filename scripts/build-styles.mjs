@@ -18,6 +18,7 @@ const SOURCES = [
   ["src/vendor/kit-obsidian/setting-body-host.ts", "SETTING_BODY_HOST_CSS"],
   ["src/vendor/kit-obsidian/copy-button.ts", "COPY_BUTTON_CSS"],
   ["src/vendor/kit-obsidian/action-notice.ts", "ACTION_NOTICE_CSS"],
+  ["src/vendor/kit-obsidian/confirm.ts", "MODAL_TITLE_CSS"],
 ];
 
 export function buildStyles() {

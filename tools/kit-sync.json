@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.171.2"
+      "ref": "0.172.0"
     },
     "code-kit": {
-      "ref": "0.149.2"
+      "ref": "0.152.0"
     }
   },
   "targets": [
@@ -31,7 +31,8 @@
         "strict-text",
         "quiet-json",
         "quiet-code",
-        "carry-edit"
+        "carry-edit",
+        "edit-confirmed"
       ],
       "rewrite": [["../vendor/code-kit/pure/", "./"], ["../vendor/code-kit/web/", "./"]]
     },
@@ -111,7 +112,9 @@
         "num",
         "settings_schema",
         "decode-entities",
-        "quiet-text"
+        "model-profiles",
+        "quiet-text",
+        "diff"
       ]
     },
     {
@@ -187,7 +190,11 @@
         "note-settled",
         "plugin-dir",
         "settings-file-notices",
-        "claim-extensions"
+        "claim-extensions",
+        "confirm",
+        "edit-note",
+        "device-store",
+        "key-servers"
       ],
       "rewrite": [
         ["../pure/", "../kit/"],

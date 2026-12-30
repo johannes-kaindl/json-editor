@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.2, src/pure/quiet-json.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/pure/quiet-json.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Fremder Text in einem JSON-Codeblock einer Notiz. Rein, ein zweiter Durchgang ändert nichts. */
 import { quietNewMarks } from "./quiet-code";
 
