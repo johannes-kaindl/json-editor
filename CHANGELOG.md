@@ -8,15 +8,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The repair sends a placeholder for values in fields named like a password, token, secret or API key.
 - Docs: bugs and questions go to GitHub issues, named the same way in the README, its German version and CONTRIBUTING.
 
 ### Fixed
 
 - Undo takes back only your own change. If a sync or another program changed the open file in between, undo used to remove that change as well and save the result.
 - `Cmd/Ctrl+Z` and `Cmd/Ctrl+Shift+Z` work in the source text.
-- The repair refuses an answer that changes a password or key of the document.
+- The repair refuses an answer that changes a password or key of the document. Known limit: this also refuses a repair that has to write such a value differently, for example a key block with real line breaks inside a string; fix that spot by hand.
 - If a repair cannot be written, the dialog says why, keeps the comparison and lets you try again.
 - The banner about invalid JSON follows the language of the plugin.
+- A repaired code block only brings in text: where the model adds something another plugin would run, it is written so that it stays text.
+- Pointing at a deeply nested row shows only the buttons of that row. Before, the buttons of all its parents appeared as well and covered each other.
+- The comma follows a short text directly, and in a narrow leaf fewer rows reach past the edge.
+- A stored setting that is not one of the allowed values falls back to the default.
 
 ## [1.30.4] — 2026-12-25
 

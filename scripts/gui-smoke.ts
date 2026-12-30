@@ -229,6 +229,7 @@ const PUNKTE_JE_SECTION: Record<string, readonly string[]> = {
     "G2 PEM als JSON-String (\\n escaped) geht geschwärzt raus und kommt wertgleich zurück",
     "G3 PEM mit echten Zeilenumbrüchen (kaputtes JSON) kommt als gültiges JSON zurück",
     "G4 Kein apiKey in data.json — der Schlüssel liegt im Schlüsselbund",
+    "G5 Werte benannter Felder gehen als Platzhalter hinaus und stehen im Vorschlag wieder",
     "CL1 Claude im Manager: der Endpunkt kommt nur mit Opt-in, das Plugin wählt ihn",
     "CL2 Reparatur gegen den Claude-Stub: Messages-API mit Schlüssel, ohne temperature, Vorschlag im Modal",
     "CL3 Fehler der API (529): das Modal zeigt ihn, Anwenden bleibt gesperrt, die Notiz unberührt",
@@ -2182,6 +2183,19 @@ const SECTIONS: Section[] = [
           Boolean(v3) && letzterRoh() !== "" && !letzterRoh().includes(pemKoerper) && gueltig(v3!.rechts),
           v3
             ? `Draht ${letzterRoh().includes(pemKoerper) ? "TRÄGT den Schlüssel" : "ohne Schlüssel"}, JSON ${gueltig(v3.rechts) ? "gültig" : "UNGÜLTIG"}`
+            : "kein Vorschlag",
+        );
+
+        // Erfundene Werte.
+        const erfunden = ["Wolkenbruchgarten", "Haselnussleiter"];
+        const v5 = await durchsModal(`{"password": "${erfunden[0]}", "clientSecret": "${erfunden[1]}", "a": 1,}`);
+        const amDraht = erfunden.filter((w) => letzterRoh().includes(w));
+        const zurueck = Boolean(v5) && erfunden.every((w) => v5!.rechts.includes(w));
+        check(
+          "G5 Werte benannter Felder gehen als Platzhalter hinaus und stehen im Vorschlag wieder",
+          Boolean(v5) && letzterRoh() !== "" && amDraht.length === 0 && zurueck && gueltig(v5!.rechts),
+          v5
+            ? `Anfrage ${amDraht.length === 0 ? "ohne die Werte" : `TRÄGT ${amDraht.length} von 2 Werten`}, Vorschlag ${zurueck ? "mit beiden Werten" : "OHNE die Werte"}`
             : "kein Vorschlag",
         );
 
