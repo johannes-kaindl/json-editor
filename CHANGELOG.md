@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.31.0] — 2026-12-30
+
 ### Added
 
 - A repair answer that drops or changes more lines than the repair needs is shown as a comparison, with **Copy answer** and **Apply anyway**. If a password or key would be lost, it can only be copied.
