@@ -714,8 +714,13 @@ async function pruefeVergleich(cdp: Cdp, notiz: (block: string) => string, knopf
       await app.vault.modify(app.vault.getAbstractFileByPath(${JSON.stringify(SMOKE_REPAIR_NOTE)}), ${JSON.stringify(vorher)});
       return true;
     `);
-    // Die Karte des NEUEN Blocks (er trägt „sechs“), nicht die noch stehende des vorigen Punkts.
-    const da = await pollUntil<boolean>(cdp, inView(`return root.querySelector(${JSON.stringify(knopfSel)}) && root.querySelector(".markdown-reading-view").textContent.includes("sechs") ? true : null;`), 15_000, 400);
+    // Die Karte des NEUEN Blocks, nicht die noch stehende des vorigen Punkts: sein Fehler steht hinter Position 50, der alte davor.
+    const da = await pollUntil<boolean>(
+      cdp,
+      inView(`const k = root.querySelector(".markdown-reading-view .json-codeblock.is-error .json-codeblock-error"); const m = k && /position (\\d+)/.exec(k.textContent); return m && Number(m[1]) > 50 ? true : null;`),
+      15_000,
+      400,
+    );
     if (!da) { unmeasured(F10, "die Notiz mit dem sechszeiligen Block erschien nicht im Lesemodus"); return; }
     if (!(await klick(cdp, elImView(`return root.querySelector(${JSON.stringify(knopfSel)});`)))) { unmeasured(F10, "der Reparatur-Knopf war nicht klickbar"); return; }
     const stand = await pollUntil<{ gestrichen: string; kopieren: boolean; trotzdem: boolean }>(cdp, `
@@ -744,6 +749,8 @@ async function pruefeVergleich(cdp: Cdp, notiz: (block: string) => string, knopf
   } finally {
     await cdp.evaluate(`document.querySelector(".json-repair-modal .modal-button-container button")?.click(); return true;`).catch(() => undefined);
     await pollUntil<boolean>(cdp, `return document.querySelector(".json-repair-modal") ? null : true;`, 5000, 250).catch(() => null);
+    // Die gestapelten Meldungen dieses Punkts liegen sonst über dem Reparatur-Knopf des nächsten.
+    await cdp.evaluate(`document.querySelectorAll(".notice").forEach((n) => n.remove()); return true;`).catch(() => undefined);
   }
 }
 
